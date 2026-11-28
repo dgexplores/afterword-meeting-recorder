@@ -3,6 +3,7 @@ work/
 .expo/
 dist/
 android/
+/ios/
 ios/Pods/
 ios/build/
 ios/DerivedData/

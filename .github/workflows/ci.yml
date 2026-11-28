@@ -7,13 +7,62 @@ on:
 
 jobs:
   checks:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
       - run: npm ci
+      - run: test ! -e ios && test ! -e android
+      - run: npx expo-doctor
       - run: npm run typecheck
       - run: npm test
+
+  android-release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: npm ci
+      - run: npx expo prebuild --clean --platform android
+      - run: cd android && ./gradlew assembleRelease
+      - run: test -s android/app/build/outputs/apk/release/app-release.apk
+
+  ios-release:
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@v7
+      - name: Select Xcode 27.2
+        run: sudo xcode-select --switch /Applications/Xcode_27.2.app
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx expo prebuild --clean --platform ios
+      - run: cd ios && pod install
+      - run: >-
+          xcodebuild -workspace ios/Afterword.xcworkspace -scheme Afterword
+          -configuration Release -sdk iphonesimulator
+          -destination 'generic/platform=iOS Simulator'
+          -derivedDataPath /tmp/afterword-ios CODE_SIGNING_ALLOWED=NO build
+      - name: Boot iPhone 18 Pro simulator
+        run: |
+          simulator_udid=$(xcrun simctl list devices available --json | python3 -c 'import json,sys; devices=json.load(sys.stdin)["devices"]; print(next(d["udid"] for group in devices.values() for d in group if d["name"] == "iPhone 18 Pro"))')
+          echo "SIMULATOR_UDID=$simulator_udid" >> "$GITHUB_ENV"
+          xcrun simctl boot "$simulator_udid"
+          xcrun simctl bootstatus "$simulator_udid" -b
+      - name: Install and launch Release app
+        run: |
+          xcrun simctl install "$SIMULATOR_UDID" /tmp/afterword-ios/Build/Products/Release-iphonesimulator/Afterword.app
+          xcrun simctl launch "$SIMULATOR_UDID" com.afterword.meetings
+          sleep 8

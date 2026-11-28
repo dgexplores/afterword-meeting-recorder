@@ -1,6 +1,6 @@
 # Afterword
 
-Afterword is a mobile meeting notebook for a small, institute-only pilot. Capture a conversation, review short notes or the speaker transcript, and keep track of follow-ups. The bundled **Sample meetings** contain synthetic speech and are ready to explore without a processor. Real recordings and their notes live in the app's storage. Processing runs on a computer you control. The scene-aware iOS project is checked in. Expo generates the Android project from `app.json`; reinstall dependencies from the lockfiles before building.
+Afterword is a mobile meeting notebook for a small, institute-only pilot. Capture a conversation, review short notes or the speaker transcript, and keep track of follow-ups. The bundled **Sample meetings** contain synthetic speech and are ready to explore without a processor. Real recordings and their notes live in the app's storage. Processing runs on a computer you control. This repository uses Expo Continuous Native Generation (CNG): `app.json` and its config plugins define the native projects, while generated `ios/` and `android/` folders stay out of version control. Generate them from a clean checkout before building.
 
 ## Try the app
 
@@ -16,10 +16,10 @@ Install Node.js 22 or 24 and run `npm ci` from this directory. This release uses
 
 ### Android
 
-Install Android Studio, Android SDK 36, JDK 17 and the SDK build tools. Gradle can install the required NDK using accepted SDK licenses. Set `ANDROID_HOME` and put its `platform-tools` directory on your PATH.
+Install Android Studio, Android SDK 37, JDK 17 and the SDK build tools. Gradle can install the required NDK using accepted SDK licenses. Set `ANDROID_HOME` and put its `platform-tools` directory on your PATH.
 
 ```sh
-npx expo prebuild --platform android --clean
+npx expo prebuild --clean --platform android
 (cd android && ./gradlew assembleRelease)
 adb install -r android/app/build/outputs/apk/release/app-release.apk
 ```
@@ -30,10 +30,10 @@ The standalone prototype APK bundles JavaScript and uses the generated Expo temp
 
 ### iOS
 
-Use a Mac with Xcode, an installed iOS Simulator runtime, and CocoaPods. Regenerate the scene-aware native project from `app.json`, install Pods, then build and install it on a booted iPhone simulator:
+Use a Mac with Xcode, an installed iOS Simulator runtime, and CocoaPods. Generate the scene-aware native project from `app.json`, install Pods, then build and install it on a booted iPhone simulator:
 
 ```sh
-npx expo prebuild --platform ios --clean
+npx expo prebuild --clean --platform ios
 (cd ios && pod install)
 xcodebuild -workspace ios/Afterword.xcworkspace -scheme Afterword \
   -configuration Release -sdk iphonesimulator \
@@ -46,9 +46,9 @@ For a physical iPhone, connect it, enable Developer Mode when prompted, then ope
 
 #### Current build verification
 
-The SDK 58 iOS Release app built for the ARM64 iPhone 18 Pro simulator (iOS 27.2), installed and launched. Its meeting desk and synthetic sample sessions rendered; the updated capture is `outputs/Afterword-iOS-simulator.png`. Expo SDK 58 provides `ExpoAppSceneDelegate`, with `Info.plist` naming `Afterword.SceneDelegate`; this preserves the iOS 27 scene-based launch needed by the earlier native lifecycle fix. The installable simulator app is in `outputs/Afterword-iOS-Simulator.zip`.
+The SDK 58 iOS Release app built for the ARM64 iPhone 18 Pro simulator (iOS 27.2), installed and launched. Its meeting desk and synthetic sample sessions rendered; the updated capture is `outputs/Afterword-iOS-simulator.png`. A fresh `expo prebuild --clean` generates `ExpoAppSceneDelegate`, with `Info.plist` naming `Afterword.SceneDelegate`; this preserves the iOS 27 scene-based launch needed by the earlier native lifecycle fix. The installable simulator app is in `outputs/Afterword-iOS-Simulator.zip`.
 
-The iOS check covered Release build, install and visible home screen launch. Android SDK 58 Release build succeeded, the universal APK installed on the connected ARM64 emulator, and the running app rendered the meeting desk. That emulator already had a short local test recording from earlier work; it was left untouched and excluded from deliverables. No physical iPhone is connected, and simulator interactions with sample navigation, microphone capture, playback, and Reduce Motion remain to be verified. TypeScript and both server tests pass. `npm audit` reports zero issues in the full and production dependency trees. `npx expo-doctor` passes 19/20 checks; its one advisory is expected for a project that checks in `ios/` while keeping shared app config in `app.json`. The documented build regenerates the native project with `expo prebuild` before compiling, so those fields are synchronized.
+The iOS check covered clean CNG generation, Release build, install and visible home screen launch. Android SDK 58 Release build succeeded from a clean CNG generation, the universal APK installed on the connected ARM64 emulator, and the running app rendered the meeting desk. That emulator already had a short local test recording from earlier work; it was left untouched and excluded from deliverables. No physical iPhone is connected, and simulator interactions with sample navigation, microphone capture, playback, and Reduce Motion remain to be verified. TypeScript and both server tests pass. `npm audit` reports zero issues in the full and production dependency trees. `npx expo-doctor` passes all 20 checks from the CNG checkout. GitHub Actions generates clean Android/iOS projects before native Release builds, and runs the iOS app on the Xcode 27 simulator.
 
 ## Run the zero-cost local processor
 
@@ -84,6 +84,7 @@ HTTP carries both the access code and audio in cleartext. Use it for loopback, e
 ## Verify and prepare the private pilot
 
 ```sh
+npx expo-doctor  # From a clean checkout before prebuild creates ignored native directories
 npm run typecheck
 npm test
 node server/smoke-local.mjs  # Run after setup-local.sh
@@ -91,6 +92,6 @@ node server/smoke-local.mjs  # Run after setup-local.sh
 
 The local smoke uses only the bundled synthetic sample. On each physical target, walk through microphone access, pause and resume, lock screen and interruptions, stop and reopen, upload retry, speaker correction, minute jumps, playback, follow-up persistence, and manually opening a previous meeting. Include a longer consented test with multiple speakers on the institute’s intended network. Confirm device backups and retention meet institute requirements. The prototype stores recordings in the application sandbox and disables Android app backup, while iOS device-backup policy needs institute review.
 
-For a broader pilot, plan per-user authentication, institute signing, enforceable retention, job status and queueing, and validation on representative meeting audio. The source is in the private GitHub repository [dgexplores/afterword-meeting-recorder](https://github.com/dgexplores/afterword-meeting-recorder). GitHub Actions runs TypeScript and processor API checks on pushes to `main` and pull requests. The project includes no service credentials or real recordings; the two bundled speech samples are synthetic.
+For a broader pilot, plan per-user authentication, institute signing, enforceable retention, job status and queueing, and validation on representative meeting audio. The source is in the private GitHub repository [dgexplores/afterword-meeting-recorder](https://github.com/dgexplores/afterword-meeting-recorder). GitHub Actions runs Expo Doctor, TypeScript, processor API tests, and clean Android/iOS Release builds on pushes to `main` and pull requests. The project includes no service credentials or real recordings; the two bundled speech samples are synthetic.
 
 The demo audio can be regenerated with `node server/make-sample.mjs` using eSpeak NG and FFmpeg.

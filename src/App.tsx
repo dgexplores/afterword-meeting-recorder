@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  AccessibilityInfo, Alert, Animated, BackHandler, Platform, Pressable, ScrollView, StatusBar, StyleSheet, Text, TextInput, View,
+  AccessibilityInfo, Alert, Animated, BackHandler, Linking, Platform, Pressable, ScrollView, StatusBar, StyleSheet, Text, TextInput, View,
 } from 'react-native';
+import * as LocalAuthentication from 'expo-local-authentication';
+import { getRecordingPermissionsAsync } from 'expo-audio';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
@@ -10,12 +12,12 @@ import { actionId, clock, speakerName, type Highlight, type Meeting, type Refere
 import { feedback, ReduceMotion, useSystemReduceMotion, useTransition } from './motion';
 import { processMeeting, processorUrl } from './processing';
 import { useRecording } from './recording';
-import { getProcessorUrl, listContacts, listMeetings, recoverRecordings, removeMeeting, saveContact, saveMeeting, saveProcessorUrl } from './storage';
+import { getLocalProfile, getProcessorUrl, isDeviceLockEnabled, listContacts, listMeetings, recoverRecordings, removeMeeting, saveContact, saveLocalProfile, saveMeeting, saveProcessorUrl, setDeviceLockEnabled, type LocalProfile } from './storage';
 import { Button, color, Icon, IconButton, s, Sheet, Tag } from './ui';
 
 type Route = { meetingId: string; tab: DetailTab; jump?: Jump };
 type Dialog =
-  | { type: 'settings' } | { type: 'participants' } | { type: 'share'; meeting: Meeting } | { type: 'title'; meeting: Meeting }
+  | { type: 'settings' } | { type: 'profile' } | { type: 'participants' } | { type: 'share'; meeting: Meeting } | { type: 'title'; meeting: Meeting }
   | { type: 'assignment'; meeting: Meeting; highlight: Highlight }
   | { type: 'turn'; meeting: Meeting; turn: Turn }
   | { type: 'rename'; meeting: Meeting; turn: Turn }
@@ -35,6 +37,10 @@ export default function App() {
 function Workspace() {
   const [meetings, setMeetings] = useState<Meeting[]>([]);
   const [ready, setReady] = useState(false);
+  const [profile, setProfile] = useState<LocalProfile>();
+  const [deviceLock, setDeviceLock] = useState(false);
+  const [unlocked, setUnlocked] = useState(true);
+  const [micPermission, setMicPermission] = useState('Check when opened');
   const [home, setHome] = useState<'Meetings' | 'Actions'>('Meetings');
   const [route, setRoute] = useState<Route>();
   const [trail, setTrail] = useState<Route[]>([]);
@@ -42,6 +48,9 @@ function Workspace() {
   const [contacts, setContacts] = useState<string[]>([]);
   const [participants, setParticipants] = useState<string[]>([]);
   const [input, setInput] = useState('');
+  const [nameInput, setNameInput] = useState('');
+  const [instituteInput, setInstituteInput] = useState('');
+  const [emailInput, setEmailInput] = useState('');
   const [accessCode, setAccessCode] = useState('');
   const [url, setUrl] = useState('');
   const [token, setToken] = useState('');
@@ -66,6 +75,14 @@ function Workspace() {
       setMeetings(listMeetings());
       setUrl(getProcessorUrl());
       setContacts(listContacts());
+      const savedProfile = getLocalProfile();
+      const lock = isDeviceLockEnabled();
+      setProfile(savedProfile);
+      setDeviceLock(lock);
+      setUnlocked(!lock);
+      setNameInput(savedProfile?.name ?? '');
+      setInstituteInput(savedProfile?.institute ?? '');
+      setEmailInput(savedProfile?.email ?? '');
       setReady(true);
     } catch {
       setError('Your meeting library could not open.');
@@ -133,6 +150,58 @@ function Workspace() {
     setInput(url);
     setAccessCode(token);
     setDialog({ type: 'settings' });
+  }
+
+  function openProfile() {
+    setNameInput(profile?.name ?? '');
+    setInstituteInput(profile?.institute ?? '');
+    setEmailInput(profile?.email ?? '');
+    setDialog({ type: 'profile' });
+    void getRecordingPermissionsAsync().then(permission => setMicPermission(permission.granted ? 'Allowed' : permission.canAskAgain ? 'Not granted' : 'Blocked in device settings'))
+      .catch(() => setMicPermission('Status unavailable'));
+  }
+
+  function saveProfile() {
+    const value = { name: nameInput.trim().replace(/\s+/g, ' '), institute: instituteInput.trim().replace(/\s+/g, ' '), email: emailInput.trim() };
+    if (value.name.length < 2 || value.name.length > 60) return Alert.alert('Profile name', 'Enter a name between 2 and 60 characters.');
+    if (value.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.email)) return Alert.alert('Work email', 'Enter a valid email address or leave it blank.');
+    try {
+      saveLocalProfile(value);
+      setProfile(value);
+      setDialog(undefined);
+      setError('');
+    } catch (issue) { setError(errorMessage(issue)); }
+  }
+
+  async function enableDeviceLock() {
+    const [hasHardware, enrolled] = await Promise.all([
+      LocalAuthentication.hasHardwareAsync(), LocalAuthentication.isEnrolledAsync(),
+    ]);
+    if (!hasHardware || !enrolled) {
+      Alert.alert('Set up device biometrics first', 'Enable Face ID, Touch ID, or fingerprint unlock in your device settings, then try again.');
+      return;
+    }
+    try { setDeviceLockEnabled(true); setDeviceLock(true); setDialog(undefined); }
+    catch (issue) { setError(errorMessage(issue)); }
+  }
+
+  async function unlockDevice() {
+    const result = await LocalAuthentication.authenticateAsync({
+      promptMessage: 'Unlock your Afterword library', cancelLabel: 'Cancel', fallbackLabel: 'Use device passcode',
+    });
+    if (result.success) { setUnlocked(true); setError(''); }
+    else if (result.error === 'not_available' || result.error === 'not_enrolled') {
+      setError('Device authentication is unavailable. Turn off the Afterword lock in device settings or set up biometrics.');
+    }
+  }
+
+  function lockDevice() {
+    if (capturing) return Alert.alert('Recording in progress', 'Stop and save the recording before locking Afterword.');
+    setToken('');
+    setAccessCode('');
+    setRoute(undefined);
+    setDialog(undefined);
+    setUnlocked(false);
   }
 
   function toggleParticipant(name: string) {
@@ -275,7 +344,22 @@ function Workspace() {
       <IconButton icon="close" label="Dismiss message" action={() => setError('')} />
     </View> : null}
     {!ready ? <View style={s.content}><Text style={s.sectionTitle}>Meeting library</Text>
-      <Button label="Retry" action={load} /></View> : current && route ?
+      <Button label="Retry" action={load} /></View> : !profile ? <ScrollView contentContainerStyle={[s.content, { flexGrow: 1, justifyContent: 'center' }]}>
+        <View style={styles.brand}><Icon name="pulse" size={24} tint={color.lavender} /></View>
+        <Text accessibilityRole="header" style={s.title}>Set up this device</Text>
+        <Text style={s.muted}>Create a local profile for this phone. It helps label your workspace; it is not an online account and does not sync to other people.</Text>
+        <View style={s.field}><Text style={s.fieldLabel}>Your name</Text><TextInput style={s.input} autoComplete="name" value={nameInput} onChangeText={setNameInput} placeholder="Name" /></View>
+        <View style={s.field}><Text style={s.fieldLabel}>Institute or team · optional</Text><TextInput style={s.input} value={instituteInput} onChangeText={setInstituteInput} placeholder="Institute" /></View>
+        <View style={s.field}><Text style={s.fieldLabel}>Work email · optional</Text><TextInput style={s.input} autoCapitalize="none" keyboardType="email-address" value={emailInput} onChangeText={setEmailInput} placeholder="name@institute.edu" /></View>
+        <Button label="Create local profile" disabled={nameInput.trim().length < 2} action={saveProfile} />
+        <Text style={s.small}>Meeting audio and notes stay on this device unless you choose to process or share them.</Text>
+      </ScrollView> : deviceLock && !unlocked ? <View style={[s.content, { flex: 1, justifyContent: 'center' }]}>
+        <View style={styles.brand}><Icon name="lock-closed-outline" size={23} tint={color.lavender} /></View>
+        <Text accessibilityRole="header" style={s.title}>Welcome back, {profile.name.split(' ')[0]}</Text>
+        <Text style={s.muted}>Unlock with the biometrics enabled on this device to open your local meeting library.</Text>
+        <Button label="Unlock Afterword" icon="finger-print-outline" action={() => void unlockDevice()} />
+        <Button label="Device settings" icon="settings-outline" variant="outline" action={() => void Linking.openSettings()} />
+      </View> : current && route ?
       <Detail key={current.id} meeting={current} meetings={meetings} tab={route.tab} jump={route.jump}
         setTab={tab => setRoute({ meetingId: current.id, tab })} goBack={back} edit={() => editMeeting(current)}
         share={() => setDialog({ type: 'share', meeting: current })}
@@ -289,7 +373,10 @@ function Workspace() {
           <View style={s.row}>
             <View style={s.inline}><View style={styles.brand}><Icon name="pulse" size={24} tint={color.lavender} /></View>
               <Text style={styles.brandText}>Afterword</Text></View>
-            {!capturing && <IconButton icon="settings-outline" label="Processor settings" action={settings} />}
+            {!capturing && <View style={s.inline}>
+              <IconButton icon="person-circle-outline" label="Profile and privacy settings" action={openProfile} />
+              <IconButton icon="server-outline" label="Processor settings" action={settings} />
+            </View>}
           </View>
           <View style={{ gap: 6, paddingTop: 5 }}>
             <Text accessibilityRole="header" style={s.title}>{home === 'Meetings' ? 'Meeting desk' : 'Follow-ups'}</Text>
@@ -370,7 +457,7 @@ function Workspace() {
         </View>
       </>}
     {dialog && <Sheet close={() => setDialog(undefined)} title={({
-      settings: 'Local processor', participants: 'People in this meeting', share: 'Share meeting', title: 'Meeting options', turn: 'Transcript turn',
+      settings: 'Local processor', profile: 'Profile & privacy', participants: 'People in this meeting', share: 'Share meeting', title: 'Meeting options', turn: 'Transcript turn',
       assignment: 'Assign follow-up',
       rename: 'Rename speaker', link: 'Link an earlier moment',
     })[dialog.type]}>
@@ -391,6 +478,35 @@ function Workspace() {
               saveProcessorUrl(valid); setUrl(valid); setToken(accessCode.trim()); setDialog(undefined); setError('');
             } catch (issue) { Alert.alert('Connection settings', errorMessage(issue)); }
           }} />
+        </>}
+        {dialog.type === 'profile' && <>
+          <Text style={s.muted}>This profile belongs to this device only. It is not a verified institute account and does not grant access to other people’s meetings.</Text>
+          <View style={s.field}><Text style={s.fieldLabel}>Your name</Text><TextInput style={s.input} value={nameInput} onChangeText={setNameInput} maxLength={60} /></View>
+          <View style={s.field}><Text style={s.fieldLabel}>Institute or team · optional</Text><TextInput style={s.input} value={instituteInput} onChangeText={setInstituteInput} maxLength={100} /></View>
+          <View style={s.field}><Text style={s.fieldLabel}>Work email · optional</Text><TextInput style={s.input} autoCapitalize="none" keyboardType="email-address" value={emailInput} onChangeText={setEmailInput} maxLength={254} /></View>
+          <Button label="Save profile" action={saveProfile} />
+          <View style={s.card}>
+            <Text style={s.fieldLabel}>Permissions</Text>
+            <Text style={s.muted}>Microphone · {micPermission}. Requested only when you start recording. No contacts, camera, or location access is requested.</Text>
+            <Button label="Open device permission settings" icon="settings-outline" variant="outline" action={() => void Linking.openSettings()} />
+          </View>
+          <View style={s.card}>
+            <Text style={s.fieldLabel}>App lock</Text>
+            <Text style={s.muted}>{deviceLock ? 'Biometric lock is enabled. Locking clears the in-memory processor access code.' : 'Optional device biometrics can protect the app when you lock it. This does not replace an institute login.'}</Text>
+            {deviceLock ? <>
+              <Button label="Lock Afterword now" icon="lock-closed-outline" variant="outline" action={lockDevice} />
+              <Button label="Turn off biometric lock" variant="outline" action={() => Alert.alert('Turn off app lock?', 'Anyone who can open this phone can then open Afterword.', [
+                { text: 'Keep lock', style: 'cancel' }, { text: 'Turn off', style: 'destructive', onPress: () => {
+                  setDeviceLockEnabled(false); setDeviceLock(false); setUnlocked(true); setDialog(undefined);
+                } },
+              ])} />
+            </> : <Button label="Enable Face ID / fingerprint lock" icon="finger-print-outline" action={() => void enableDeviceLock()} />}
+          </View>
+          <View style={s.card}>
+            <Text style={s.fieldLabel}>Your meeting data</Text>
+            <Text style={s.muted}>Meetings, participant names, speaker corrections, and follow-up status are stored in this app on this device. Sharing or processing sends only what you select.</Text>
+          </View>
+          <Button label="Processor connection settings" icon="server-outline" variant="outline" action={() => { setDialog(undefined); settings(); }} />
         </>}
         {dialog.type === 'participants' && <>
           <Text style={s.muted}>Choose people before recording. Names stay on this device; after processing, assign diarized speakers to these people yourself. Afterword does not recognize a person by voice.</Text>

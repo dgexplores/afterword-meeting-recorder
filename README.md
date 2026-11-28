@@ -2,6 +2,8 @@
 
 Afterword is a mobile meeting notebook for a small, institute-only pilot. Capture a conversation, review short notes or the speaker transcript, and keep track of follow-ups. The bundled **Sample meetings** contain synthetic speech and are ready to explore without a processor. Real recordings and their notes live in the app's storage. Processing runs on a computer you control. This repository uses Expo Continuous Native Generation (CNG): `app.json` and its config plugins define the native projects, while generated `ios/` and `android/` folders stay out of version control. Generate them from a clean checkout before building.
 
+On first launch, the app asks for a device-local profile name, with optional institute/team and work email fields. **This is a profile label, not sign-in**: no account is created, the email is not verified, and the profile does not sync. Profile & privacy settings show microphone permission status and link to the operating system settings. Users can optionally protect the local library with device biometrics and manually lock it; the processor access code is cleared on lock. There is no central identity provider, organization membership, role/permission service, automatic background lock, or cross-device account recovery in this pilot build.
+
 ## Try the app
 
 1. Open **Pilot launch planning** under **Your meetings**.
@@ -10,6 +12,15 @@ Afterword is a mobile meeting notebook for a small, institute-only pilot. Captur
 4. In **Follow-ups**, filter by assigned person or unassigned, and switch between **Open** and **Done**. Mark an item complete with its checkbox. Owner assignment is explicit and local; it remains distinct from the speaker who originally said it. Sample actions are labeled.
 5. For your own session, tap **Start recording**, then **Pause**, **Resume**, or **Stop & save**. Playback works locally. Choose **Process recording** when you're ready to send the file to the configured processor.
 6. From a meeting, tap **Share** and choose the brief, decisions and follow-ups, or the full transcript. Afterword prepares a text file and opens the operating system share sheet; choose WhatsApp or another installed app and select recipients there. Audio is not included and nothing is sent until you select a destination.
+
+## Profile, access and permissions
+
+- The first-run profile stays on this phone. It is editable under **Profile & privacy** and is not an institute identity or verified email.
+- The only runtime-sensitive permission requested by the app is microphone access, and it is requested when recording starts. The profile screen displays its status and opens the OS app settings. Afterword does not request access to the system contacts, camera, or location.
+- Optional Face ID, Touch ID, or fingerprint lock uses the device's native biometric prompt. It protects this app only when the user manually locks it; it does not encrypt or sync the database by itself. Device access controls and backups remain important.
+- **Lock Afterword** clears the in-memory processor access code. It does not sign out of an institute account because this app has no server account system.
+- There are no organization roles or shared permissions yet. Meetings and notes are visible to anyone who can access this app on the unlocked device. Do not use shared devices for confidential recordings without the institute's device-management and account controls.
+- A real multi-person deployment needs an institute identity provider, verified account lifecycle, server authorization per user/team, secure token storage, recovery/revocation, and a policy for transferring and deleting meeting data. These require an approved institute endpoint and administrator decisions; they are not simulated by the local profile.
 
 ## Build locally
 

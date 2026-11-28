@@ -41,7 +41,7 @@ For a physical iPhone, connect it, enable Developer Mode when prompted, then ope
 
 #### Current build verification
 
-The iOS app built successfully for the ARM64 simulator and is included in `outputs/Afterword-iOS-Simulator.zip`. Runtime installation and launching could not be completed in this environment: the existing `xcodebuild -downloadPlatform iOS` process (PID 77336) remained alive, but `xcrun simctl list runtimes` and `xcrun simctl list devices` both reported none, and `~/Library/Developer/CoreSimulator` remained empty. No physical iOS devices were connected. Thus the iOS artifact is build-verified, not simulator-run-verified. `src/motion.ts` subscribes to the system Reduce Motion setting and switches transitions to immediate state changes; that fallback is code-reviewed but not exercised on an iOS simulator/device here.
+The iOS app builds for the ARM64 simulator. On the current iOS 27.2 runtime, the first launch exposed a required scene lifecycle configuration. The native iOS project now includes that configuration. The rebuilt app stays running in the simulator, but its screen remains blank, so the iOS interface and recording workflow are not yet verified. `src/motion.ts` subscribes to the system Reduce Motion setting and switches transitions to immediate state changes. Physical iPhone testing and signing remain outstanding.
 
 ## Run the zero-cost local processor
 

@@ -39,6 +39,10 @@ npm run ios -- --configuration Release
 
 For a physical iPhone, connect it, enable Developer Mode when prompted, then open `ios/Afterword.xcworkspace`. In Xcode, select the device and a team under **Signing & Capabilities**. Adjust the bundle identifier if your team cannot use the example identifier. A free Personal Team can install on test devices with short-lived provisioning, currently seven days. Institute-wide device distribution typically needs the institute’s Apple Developer team and its chosen private distribution method. Accredited institutes may qualify for a fee waiver. An iOS Simulator `.app` runs on compatible Mac simulators. Unzip it, boot an ARM64 iPhone simulator, then run `xcrun simctl install booted Afterword.app` and `xcrun simctl launch booted com.afterword.meetings`. [Apple Personal Team limits](https://developer.apple.com/help/account/basics/about-your-developer-account) · [Institute enrollment](https://developer.apple.com/help/account/membership/program-enrollment/)
 
+#### Current build verification
+
+The iOS app built successfully for the ARM64 simulator and is included in `outputs/Afterword-iOS-Simulator.zip`. Runtime installation and launching could not be completed in this environment: the existing `xcodebuild -downloadPlatform iOS` process (PID 77336) remained alive, but `xcrun simctl list runtimes` and `xcrun simctl list devices` both reported none, and `~/Library/Developer/CoreSimulator` remained empty. No physical iOS devices were connected. Thus the iOS artifact is build-verified, not simulator-run-verified. `src/motion.ts` subscribes to the system Reduce Motion setting and switches transitions to immediate state changes; that fallback is code-reviewed but not exercised on an iOS simulator/device here.
+
 ## Run the zero-cost local processor
 
 Install [uv](https://docs.astral.sh/uv/) on the processing computer. The first run needs internet for dependencies and model downloads. Once installed, the worker loads the downloaded files from disk for inference. No API account or paid inference service is needed.

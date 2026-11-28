@@ -33,12 +33,12 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - run: npm ci
+      - run: npx expo prebuild --clean --platform android
       - name: Setup Gradle cache
         uses: gradle/actions/setup-gradle@v6
         with:
           cache-provider: basic
-      - run: npm ci
-      - run: npx expo prebuild --clean --platform android
       - run: cd android && ./gradlew assembleRelease
       - run: test -s android/app/build/outputs/apk/release/app-release.apk
       - name: Upload Android release APK

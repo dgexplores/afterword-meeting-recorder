@@ -23,11 +23,12 @@ test('notes include each speaker and retain evidence for explicit decisions and 
   assert.equal(summarize([{ ...frames[1], text: 'Will you finish this?' }]).highlights.some(item => item.kind === 'action'), false);
 });
 
-test('brief preserves categorized details in every turn and links back to transcript evidence', () => {
+test('minute brief keeps important source-linked messages selective; chat keeps the full record', () => {
   const meeting = [
     { id: 'a', start: 8, end: 16, speaker: '1', text: 'We agreed to launch the trial. Jamie will send the invite by Tuesday. One risk is the data import.' },
     { id: 'b', start: 64, end: 72, speaker: '2', text: 'How will we know if the pilot worked? I disagree with cutting the support window.' },
     { id: 'c', start: 126, end: 132, speaker: '1', text: 'The handoff is still unclear.' },
+    { id: 'd', start: 30, end: 36, speaker: '1', text: 'The room has four chairs near the window.' },
   ];
   const notes = summarize(meeting);
   assert(notes.highlights.some(item => item.kind === 'decision' && item.turnIds[0] === 'a'));
@@ -35,7 +36,9 @@ test('brief preserves categorized details in every turn and links back to transc
   assert(notes.highlights.some(item => item.kind === 'risk' && item.turnIds[0] === 'a'));
   assert(notes.highlights.some(item => item.kind === 'question' && item.turnIds[0] === 'b'));
   assert(notes.highlights.some(item => item.kind === 'disagreement' && item.turnIds[0] === 'b'));
-  assert.deepEqual(new Set(notes.highlights.flatMap(item => item.turnIds)), new Set(meeting.map(turn => turn.id)));
+  const sourceIds = new Set(notes.highlights.flatMap(item => item.turnIds));
+  assert(sourceIds.has('a') && sourceIds.has('b') && sourceIds.has('c'));
+  assert(!sourceIds.has('d'), 'an incidental detail should not be promoted into the short Brief');
 });
 
 test('processing endpoint authenticates, validates uploads, limits concurrency and returns linked notes', async t => {

@@ -7,19 +7,19 @@ import { sampleAudio } from './sample';
 import { audioFile } from './storage';
 import { Button, Icon, IconButton, Tag, color, s } from './ui';
 
-export type DetailTab = 'Brief' | 'Transcript';
+export type DetailTab = 'Brief' | 'Chat';
 export type Jump = { turnId: string; nonce: number };
 
 type Props = {
   meeting: Meeting; meetings: Meeting[]; tab: DetailTab; jump?: Jump; processing: boolean;
   setTab: (tab: DetailTab) => void; goBack: () => void; edit: () => void; share: () => void; process: () => void; cancel: () => void;
-  toggleAction: (highlight: Highlight) => void; editTurn: (turn: Turn) => void;
+  toggleAction: (highlight: Highlight) => void; assignAction: (highlight: Highlight) => void; editTurn: (turn: Turn) => void;
   openTurn: (meetingId: string, turnId: string) => void; removeLink: (reference: Reference) => void;
   onError: (message: string) => void;
 };
 
-export function ActionRow({ meeting, highlight, toggle, open }: {
-  meeting: Meeting; highlight: Highlight; toggle: () => void; open: () => void;
+export function ActionRow({ meeting, highlight, toggle, open, assign }: {
+  meeting: Meeting; highlight: Highlight; toggle: () => void; open: () => void; assign?: () => void;
 }) {
   const done = meeting.completed.includes(actionId(highlight));
   const turn = meeting.turns?.find(item => item.id === highlight.turnIds[0]);
@@ -31,9 +31,14 @@ export function ActionRow({ meeting, highlight, toggle, open }: {
     </Pressable>
     <View style={[s.fill, { gap: 3 }]}>
       <Text style={[s.bodyText, done && detail.done]}>{highlight.text}</Text>
-      <Pressable onPress={open} accessibilityRole="button" hitSlop={6}>
-        <Text style={s.link}>{turn ? speakerName(meeting, turn.speaker) + ' · ' + clock(turn.start) : 'Open meeting'}</Text>
-      </Pressable>
+      <View style={s.inline}>
+        <Pressable onPress={open} accessibilityRole="button" hitSlop={6}>
+          <Text style={s.link}>{turn ? 'From ' + speakerName(meeting, turn.speaker) + ' · ' + clock(turn.start) : 'Open meeting'}</Text>
+        </Pressable>
+        {assign && <Pressable onPress={assign} accessibilityRole="button" accessibilityLabel={meeting.actionOwners?.[actionId(highlight)] ? 'Change follow-up owner' : 'Assign follow-up owner'}>
+          <Text style={detail.assignLink}>{meeting.actionOwners?.[actionId(highlight)] ? 'For ' + meeting.actionOwners[actionId(highlight)] : 'Assign person'}</Text>
+        </Pressable>}
+      </View>
     </View>
   </View>;
 }
@@ -58,10 +63,13 @@ export function Detail(props: Props) {
   const targetY = useRef<Record<string, number>>({});
   const pendingScroll = useRef<string | undefined>(undefined);
   const lastFollowed = useRef<string | undefined>(undefined);
-  const playerHeight = useRef(76);
+  const playerHeight = useRef(0);
   const [minute, setMinute] = useState(0);
   const [highlighted, setHighlighted] = useState<string>();
   const [follow, setFollow] = useState(true);
+  const [showAudio, setShowAudio] = useState(false);
+  const [voiceClips, setVoiceClips] = useState(false);
+  const [clipEnd, setClipEnd] = useState<number>();
   const activeId = status.playing ? meeting.turns?.find(turn =>
     status.currentTime >= turn.start && status.currentTime < turn.end)?.id : undefined;
   const visible = meeting.turns?.filter(turn => turn.start < minute + 60 &&
@@ -70,7 +78,14 @@ export function Detail(props: Props) {
   const pageStarts = minutes({ ...meeting, duration });
 
   useEffect(() => {
-    if (tab !== 'Transcript' || !jump) return;
+    if (clipEnd !== undefined && status.playing && status.currentTime >= clipEnd) {
+      player.pause();
+      setClipEnd(undefined);
+    }
+  }, [clipEnd, player, status.currentTime, status.playing]);
+
+  useEffect(() => {
+    if (tab !== 'Chat' || !jump) return;
     const turn = meeting.turns?.find(item => item.id === jump.turnId);
     if (!turn) return;
     const page = Math.floor(turn.start / 60) * 60;
@@ -89,7 +104,7 @@ export function Detail(props: Props) {
   }, [jump, tab]);
 
   useEffect(() => {
-    if (!activeId || !follow || tab !== 'Transcript') {
+    if (!activeId || !follow || tab !== 'Chat') {
       lastFollowed.current = undefined;
       return;
     }
@@ -110,7 +125,7 @@ export function Detail(props: Props) {
     }
   }, [activeId, follow, meeting.turns, minute, reduced, tab]);
 
-  async function playAt(seconds?: number) {
+  async function playAt(seconds?: number, end?: number) {
     if (!audio || !status.isLoaded) return props.onError('Audio is still loading or is unavailable.');
     try {
       await setAudioModeAsync({ allowsRecording: false, allowsBackgroundRecording: false, playsInSilentMode: true });
@@ -121,6 +136,8 @@ export function Detail(props: Props) {
         return;
       }
       setFollow(true);
+      setShowAudio(true);
+      setClipEnd(end);
       feedback.selection();
       player.play();
     } catch {
@@ -162,7 +179,7 @@ export function Detail(props: Props) {
       <Text style={s.muted}>{new Date(meeting.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })} · {clock(duration)}{meeting.turns?.length ? ' · ' + new Set(meeting.turns.filter(turn => turn.speaker !== 'unknown').map(turn => turn.speaker)).size + ' speakers' : ''}</Text>
       {!!meeting.participants?.length && <Text style={s.small}>Planned participants · {meeting.participants.join(', ')}</Text>}
     </View>
-    <View style={detail.playerDock} onLayout={({ nativeEvent }) => { playerHeight.current = nativeEvent.layout.height; }}>
+    {tab === 'Chat' && showAudio && <View style={detail.playerDock} onLayout={({ nativeEvent }) => { playerHeight.current = nativeEvent.layout.height; }}>
     <View style={detail.player}>
       <Pressable accessibilityRole="button" accessibilityLabel={status.playing ? 'Pause audio' : 'Play audio'}
         onPress={() => void playAt()} style={detail.play}>
@@ -176,7 +193,7 @@ export function Detail(props: Props) {
         </View>
       </View>
     </View>
-    </View>
+    </View>}
     {meeting.turns === undefined ? <View style={s.card}>
       <Text style={s.sectionTitle}>{processing ? 'Preparing your notes' : 'Ready to process'}</Text>
       <Text style={s.muted}>{processing ? 'The local processor is listening for speech and identifying speakers.' : 'Generate speaker-by-speaker notes and a timestamped transcript with your local processor.'}</Text>
@@ -185,10 +202,10 @@ export function Detail(props: Props) {
         action={processing ? props.cancel : props.process} variant={processing ? 'outline' : 'primary'} />
     </View> : <>
       <View accessibilityRole="tablist" style={detail.tabs}>
-        {(['Brief', 'Transcript'] as const).map(item => <Pressable key={item} accessibilityRole="tab"
+        {(['Brief', 'Chat'] as const).map(item => <Pressable key={item} accessibilityRole="tab"
           accessibilityState={{ selected: item === tab }} onPress={() => props.setTab(item)}
           style={[detail.tab, item === tab && detail.selectedTab]}>
-          <Icon name={item === 'Brief' ? 'document-text-outline' : 'list-outline'}
+          <Icon name={item === 'Brief' ? 'document-text-outline' : 'chatbubbles-outline'}
             size={17} tint={item === tab ? color.purple : color.muted} />
           <Text style={[s.link, item !== tab && { color: color.muted }]}>{item}</Text>
         </Pressable>)}
@@ -205,8 +222,9 @@ export function Detail(props: Props) {
           </View>
           {actions.length > 0 && <View style={s.card}>
             <View style={s.row}><Text style={s.sectionTitle}>Action items</Text><Tag green>{meeting.completed.length}/{actions.length} done</Tag></View>
-            {actions.map(item => <ActionRow key={actionId(item)} meeting={meeting} highlight={item}
-              toggle={() => props.toggleAction(item)} open={() => openTurn(meeting.id, item.turnIds[0])} />)}
+          {actions.map(item => <ActionRow key={actionId(item)} meeting={meeting} highlight={item}
+              toggle={() => props.toggleAction(item)} open={() => openTurn(meeting.id, item.turnIds[0])}
+              assign={() => props.assignAction(item)} />)}
           </View>}
           {!!minuteBrief.size && <View style={s.card}>
             <Text style={s.sectionTitle}>Minute-by-minute brief</Text>
@@ -216,20 +234,33 @@ export function Detail(props: Props) {
               {items.map((item, index) => {
                 const turn = meeting.turns?.find(candidate => candidate.id === item.turnIds[0]);
                 return item.kind === 'action' ? <ActionRow key={actionId(item) + index} meeting={meeting} highlight={item}
-                  toggle={() => props.toggleAction(item)} open={() => openTurn(meeting.id, item.turnIds[0])} /> :
-                  <View key={actionId(item) + index} style={detail.note}>
-                    <View style={s.row}><Tag>{kindLabel[item.kind]}</Tag>
-                      {turn && <Text style={s.small}>{speakerName(meeting, turn.speaker)}</Text>}</View>
+                  toggle={() => props.toggleAction(item)} open={() => openTurn(meeting.id, item.turnIds[0])}
+                  assign={() => props.assignAction(item)} /> :
+                  <View key={actionId(item) + index} style={[detail.briefMessage, turn && [...new Set(meeting.turns?.map(part => part.speaker))].indexOf(turn.speaker) % 2 === 1 && detail.bubbleRight]}>
+                    <View style={s.row}><View style={s.inline}><Tag>{kindLabel[item.kind]}</Tag>
+                      {turn && <Text style={s.link}>{speakerName(meeting, turn.speaker)}</Text>}</View></View>
                     <Text style={s.bodyText}>{item.text}</Text>
                     <Evidence highlight={item} meeting={meeting} open={openTurn} />
                   </View>;
               })}
             </View>)}
-            <Text style={s.small}>This brief selects source lines; the transcript is the complete record. Confirm important wording and speaker labels before sharing.</Text>
+            <Text style={s.small}>Only source-linked key messages are shown here. Open Chat for every spoken turn, and verify important wording before sharing.</Text>
           </View>}
         </> : <>
           <View style={{ gap: 7 }}>
-            <Text style={s.sectionTitle}>Jump to minute</Text>
+            <View style={[s.inline, { justifyContent: 'flex-end' }]}>
+                <Button label={voiceClips ? 'Voice clips on' : 'Voice clips'} icon="volume-medium-outline"
+                  variant={voiceClips ? 'primary' : 'outline'} action={() => {
+                    setVoiceClips(value => !value);
+                    if (voiceClips && clipEnd !== undefined) { player.pause(); setClipEnd(undefined); }
+                  }} />
+                <Button label={showAudio ? 'Hide player' : 'Full audio'} icon={showAudio ? 'volume-mute-outline' : 'play'}
+                  variant="outline" action={() => setShowAudio(value => {
+                    if (value && status.playing) player.pause();
+                    if (value) setClipEnd(undefined);
+                    return !value;
+                  })} />
+            </View>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 7 }}>
               {pageStarts.map(start => <Pressable key={start} accessibilityRole="button"
                 accessibilityLabel={'Minute ' + Math.floor(start / 60)}
@@ -238,10 +269,10 @@ export function Detail(props: Props) {
                 <Text style={s.link}>{clock(start)}</Text>
               </Pressable>)}
             </ScrollView>
-            <Text style={s.small}>Tap a timestamp to play. Use the pencil to correct a speaker or link an earlier moment.</Text>
+            <Text style={s.small}>{voiceClips ? 'Voice clips are on. Play a single speaker turn; the clip stops at the end of that turn.' : 'Words only. Turn on Voice clips to hear individual speaker turns, or choose Full audio for the whole meeting.'} Use the pencil to correct a speaker or link an earlier moment.</Text>
           </View>
           {!visible.length && <Text style={s.muted}>No transcript turns in this minute.</Text>}
-          {visible.map(turn => <TranscriptCard key={turn.id} focused={highlighted === turn.id} playing={activeId === turn.id}
+          {visible.map(turn => <TranscriptCard key={turn.id} side={[...new Set(meeting.turns?.map(part => part.speaker))].indexOf(turn.speaker) % 2 === 1 ? 'right' : 'left'} focused={highlighted === turn.id} playing={activeId === turn.id}
             onLayout={({ nativeEvent }) => {
               targetY.current[turn.id] = nativeEvent.layout.y;
               if (pendingScroll.current === turn.id) {
@@ -252,10 +283,10 @@ export function Detail(props: Props) {
             <View style={s.row}>
               <View style={[s.inline, s.fill]}><Tag>{speakerName(meeting, turn.speaker)}</Tag>
                 {activeId === turn.id && <Text style={s.link}>Playing</Text>}
-                <Pressable accessibilityRole="button" accessibilityLabel={'Play from ' + clock(turn.start)}
-                  onPress={() => void playAt(turn.start)} style={detail.evidence}>
-                  <Icon name="play" tint={color.purple} size={13} /><Text style={s.link}>{clock(turn.start)}</Text>
-                </Pressable></View>
+                {voiceClips && <Pressable accessibilityRole="button" accessibilityLabel={'Play voice clip from ' + clock(turn.start)}
+                  onPress={() => void playAt(turn.start, turn.end)} style={detail.evidence}>
+                  <Icon name="volume-medium" tint={color.purple} size={13} /><Text style={s.link}>Listen · {clock(turn.start)}</Text>
+                </Pressable>}</View>
               <IconButton icon="pencil-outline" label={'Edit turn at ' + clock(turn.start)} action={() => props.editTurn(turn)} />
             </View>
             <Text style={s.bodyText}>{turn.text}</Text>
@@ -278,11 +309,11 @@ export function Detail(props: Props) {
   </ScrollView>;
 }
 
-function TranscriptCard({ focused, playing, children, onLayout }: React.ComponentProps<typeof View> & {
-  focused: boolean; playing: boolean;
+function TranscriptCard({ focused, playing, side, children, onLayout }: React.ComponentProps<typeof View> & {
+  focused: boolean; playing: boolean; side: 'left' | 'right';
 }) {
   const tint = useTransition(playing, 210);
-  return <View onLayout={onLayout} style={[s.card, focused && detail.focus, detail.clip]}>
+  return <View onLayout={onLayout} style={[detail.bubble, side === 'right' ? detail.bubbleRight : detail.bubbleLeft, focused && detail.focus, detail.clip]}>
     <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: color.pale, opacity: tint }]} />
     {children}
   </View>;
@@ -308,6 +339,11 @@ const detail = StyleSheet.create({
   checked: { backgroundColor: color.mint },
   done: { textDecorationLine: 'line-through', color: color.muted },
   note: { borderTopWidth: 1, borderColor: color.line, paddingTop: 9, gap: 5 },
+  briefMessage: { maxWidth: '96%', alignSelf: 'flex-start', backgroundColor: '#F7F5F1', borderRadius: 15, borderTopLeftRadius: 5, padding: 12, gap: 7, borderWidth: 1, borderColor: color.line },
+  bubble: { maxWidth: '92%', padding: 13, gap: 8, borderRadius: 18, borderWidth: 1, borderColor: color.line },
+  bubbleLeft: { alignSelf: 'flex-start', backgroundColor: color.white, borderTopLeftRadius: 5 },
+  bubbleRight: { alignSelf: 'flex-end', backgroundColor: color.pale, borderTopRightRadius: 5 },
+  assignLink: { color: color.purple, fontSize: 12, lineHeight: 18, fontWeight: '800' },
   evidence: { backgroundColor: color.pale, paddingHorizontal: 10, minHeight: 40, borderRadius: 12, flexDirection: 'row',
     alignItems: 'center', justifyContent: 'center', gap: 5 },
   minute: { paddingHorizontal: 14, minHeight: 44, justifyContent: 'center', borderRadius: 11, backgroundColor: color.white,

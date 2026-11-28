@@ -40,7 +40,6 @@ export function summarize(turns) {
   const opening = candidates.find(({ text }) => /\b(?:agenda|focus|discuss|goal|today|purpose)\b/i.test(text));
 
   const highlights = [];
-  const coveredTurns = new Set();
   const kinds = [
     ['decision', decision], ['action', action], ['question', question],
     ['risk', risk], ['disagreement', disagreement],
@@ -53,7 +52,6 @@ export function summarize(turns) {
       if (seen.has(key)) continue;
       seen.add(key);
       highlights.push(makeHighlight(kind, candidate));
-      coveredTurns.add(candidate.turn.id);
     }
   }
 
@@ -67,17 +65,10 @@ export function summarize(turns) {
     if (highlights.some(item => item.turnIds[0] === candidate.turn.id && item.text === candidate.text)) continue;
     highlights.push(makeHighlight('point', candidate));
     pointSlots.add(slot);
-    coveredTurns.add(candidate.turn.id);
   }
 
-  // A turn that was not caught by a cue still gets an extractive source quote.
-  // The brief therefore points to every speaking turn; the transcript remains
-  // the complete record for details between these selected lines.
-  for (const turn of turns) {
-    if (coveredTurns.has(turn.id)) continue;
-    const candidate = candidates.find(item => item.turn.id === turn.id);
-    if (candidate) highlights.push(makeHighlight('point', candidate));
-  }
+  // Keep the Brief selective: category cues and one main point per speaker per
+  // minute are enough. Chat remains the complete, chronological record.
 
   highlights.sort((a, b) => {
     const ta = turns.find(turn => turn.id === a.turnIds[0]);

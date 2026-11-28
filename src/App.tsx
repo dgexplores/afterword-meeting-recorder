@@ -16,6 +16,7 @@ import { Button, color, Icon, IconButton, s, Sheet, Tag } from './ui';
 type Route = { meetingId: string; tab: DetailTab; jump?: Jump };
 type Dialog =
   | { type: 'settings' } | { type: 'participants' } | { type: 'share'; meeting: Meeting } | { type: 'title'; meeting: Meeting }
+  | { type: 'assignment'; meeting: Meeting; highlight: Highlight }
   | { type: 'turn'; meeting: Meeting; turn: Turn }
   | { type: 'rename'; meeting: Meeting; turn: Turn }
   | { type: 'link'; meeting: Meeting; turn: Turn };
@@ -47,6 +48,7 @@ function Workspace() {
   const [error, setError] = useState('');
   const [processing, setProcessing] = useState<string>();
   const [doneOnly, setDoneOnly] = useState(false);
+  const [personFilter, setPersonFilter] = useState('All people');
   const [linkMeeting, setLinkMeeting] = useState<string>();
   const [filter, setFilter] = useState('');
   const job = useRef<AbortController | null>(null);
@@ -106,7 +108,7 @@ function Workspace() {
 
   function openTurn(meetingId: string, turnId: string) {
     if (route && route.meetingId !== meetingId) setTrail(previous => [...previous, route]);
-    setRoute({ meetingId, tab: 'Transcript', jump: { turnId, nonce: ++generation.current } });
+    setRoute({ meetingId, tab: 'Chat', jump: { turnId, nonce: ++generation.current } });
     setError('');
   }
 
@@ -167,7 +169,7 @@ function Workspace() {
         .sort((a, b) => a.turn.start - b.turn.start);
       lines = [heading, '', mode === 'brief' ? 'Minute-by-minute brief' : 'Decisions and follow-ups',
         meeting.summary?.topic ? `Topic: ${meeting.summary.topic}` : '', '',
-        ...ordered.map(({ item, turn }) => `[${clock(Math.floor(turn.start / 60) * 60)}] ${labels[item.kind]} · ${speakerName(meeting, turn.speaker)} · ${clock(turn.start)}\n${item.text}`),
+        ...ordered.map(({ item, turn }) => `[${clock(Math.floor(turn.start / 60) * 60)}] ${labels[item.kind]} · From ${speakerName(meeting, turn.speaker)} · ${clock(turn.start)}${item.kind === 'action' && meeting.actionOwners?.[actionId(item)] ? ' · For ' + meeting.actionOwners[actionId(item)] : item.kind === 'action' ? ' · Unassigned' : ''}\n${item.text}`),
         '', 'Source-linked brief. Check the transcript for full wording and confirm speaker labels.'];
     }
     const message = lines.filter((line, index) => line || (index > 0 && lines[index - 1])).join('\n');
@@ -218,6 +220,20 @@ function Workspace() {
       ? old.completed.filter(value => value !== key) : [...old.completed, key] }))) feedback.selection();
   }
 
+  function assignAction(meeting: Meeting, item: Highlight) {
+    setDialog({ type: 'assignment', meeting, highlight: item });
+  }
+
+  function saveActionOwner(meeting: Meeting, item: Highlight, owner?: string) {
+    const key = actionId(item);
+    if (patch(meeting.id, old => {
+      const actionOwners = { ...old.actionOwners };
+      if (owner) actionOwners[key] = owner;
+      else delete actionOwners[key];
+      return { ...old, actionOwners };
+    })) setDialog(undefined);
+  }
+
   function editMeeting(meeting: Meeting) {
     setInput(meeting.title);
     setDialog({ type: 'title', meeting });
@@ -239,7 +255,12 @@ function Workspace() {
   const actions = meetings.flatMap(meeting => (meeting.summary?.highlights ?? []).filter(item => item.kind === 'action')
     .map(item => ({ meeting, item, complete: meeting.completed.includes(actionId(item)) })));
   const openCount = actions.filter(item => !item.complete && !item.meeting.sample).length;
-  const filteredActions = actions.filter(item => item.complete === doneOnly);
+  const people = [...new Set(meetings.flatMap(meeting => [
+    ...(meeting.participants ?? []), ...Object.values(meeting.speakerNames),
+  ]))].sort((a, b) => a.localeCompare(b));
+  const peopleWithActions = people.filter(person => actions.some(item => item.meeting.actionOwners?.[actionId(item.item)] === person));
+  const filteredActions = actions.filter(item => item.complete === doneOnly && (personFilter === 'All people' ||
+    (personFilter === 'Unassigned' ? !item.meeting.actionOwners?.[actionId(item.item)] : item.meeting.actionOwners?.[actionId(item.item)] === personFilter)));
   const actualCount = meetings.filter(item => !item.sample).length;
   const selectedLinkMeeting = meetings.find(item => item.id === linkMeeting);
   const earlierMeetings = dialog?.type === 'link' ? meetings.filter(item => item.turns?.length &&
@@ -260,6 +281,7 @@ function Workspace() {
         share={() => setDialog({ type: 'share', meeting: current })}
         processing={processing === current.id} process={() => void process(current)}
         cancel={() => job.current?.abort()} toggleAction={item => toggleAction(current, item)}
+        assignAction={item => assignAction(current, item)}
         editTurn={turn => setDialog({ type: 'turn', meeting: current, turn })}
         openTurn={openTurn} removeLink={reference => unlink(current, reference)} onError={setError} /> :
       <>
@@ -320,6 +342,11 @@ function Workspace() {
             {!actualCount && <Text style={s.small}>Recordings are saved on this device.</Text>}
           </>}
           {home === 'Actions' && <>
+            <Text style={s.small}>Choose a person to see their follow-ups. Unclear ownership stays unassigned until you choose.</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 7 }}>
+              {['All people', ...peopleWithActions, 'Unassigned'].map(person => <Button key={person}
+                label={person} variant={personFilter === person ? 'primary' : 'outline'} action={() => setPersonFilter(person)} />)}
+            </ScrollView>
             <View style={s.inline}>
               <Button label={'Open · ' + actions.filter(item => !item.complete).length} variant={doneOnly ? 'outline' : 'primary'} action={() => setDoneOnly(false)} />
               <Button label={'Done · ' + actions.filter(item => item.complete).length} variant={doneOnly ? 'primary' : 'outline'} action={() => setDoneOnly(true)} />
@@ -328,7 +355,8 @@ function Workspace() {
             {filteredActions.map(({ meeting, item }) => <View key={meeting.id + actionId(item)} style={s.card}>
               <View style={s.row}><Text style={[s.small, s.fill]}>{meeting.title}</Text>{meeting.sample && <Tag>Sample</Tag>}</View>
               <ActionRow meeting={meeting} highlight={item} toggle={() => toggleAction(meeting, item)}
-                open={() => { if (!capturing && !recording.busy) openTurn(meeting.id, item.turnIds[0]); }} />
+                open={() => { if (!capturing && !recording.busy) openTurn(meeting.id, item.turnIds[0]); }}
+                assign={() => assignAction(meeting, item)} />
             </View>)}
           </>}
         </ScrollView>
@@ -337,12 +365,13 @@ function Workspace() {
             accessibilityState={{ selected: item === home }} onPress={() => setHome(item)} style={styles.navItem}>
             <Icon name={item === 'Meetings' ? 'albums-outline' : 'checkbox-outline'}
               tint={item === home ? color.purple : color.muted} />
-            <Text style={[s.link, item !== home && { color: color.muted }]}>{item}</Text>
+            <Text style={[s.link, item !== home && { color: color.muted }]}>{item === 'Actions' ? 'Follow-ups' : item}</Text>
           </Pressable>)}
         </View>
       </>}
     {dialog && <Sheet close={() => setDialog(undefined)} title={({
       settings: 'Local processor', participants: 'People in this meeting', share: 'Share meeting', title: 'Meeting options', turn: 'Transcript turn',
+      assignment: 'Assign follow-up',
       rename: 'Rename speaker', link: 'Link an earlier moment',
     })[dialog.type]}>
       <View style={{ flexShrink: 1 }}>
@@ -390,6 +419,15 @@ function Workspace() {
             variant="outline" action={() => void shareMeeting(dialog.meeting, 'actions')} />
           <Button label="Share full transcript" icon="document-text-outline" disabled={!dialog.meeting.turns?.length}
             variant="outline" action={() => void shareMeeting(dialog.meeting, 'transcript')} />
+        </>}
+        {dialog.type === 'assignment' && <>
+          <Text style={s.muted}>The source speaker stays shown as the person who said this. Assign an owner only when the meeting makes it clear; otherwise leave it unassigned.</Text>
+          <Text style={s.bodyText}>{dialog.highlight.text}</Text>
+          <Button label="Leave unassigned" variant="outline" action={() => saveActionOwner(dialog.meeting, dialog.highlight)} />
+          {[...new Set([...(dialog.meeting.participants ?? []), ...Object.values(dialog.meeting.speakerNames)])].map(name => (
+            <Button key={name} label={`${dialog.meeting.actionOwners?.[actionId(dialog.highlight)] === name ? '✓ ' : ''}Assign to ${name}`}
+              variant="outline" action={() => saveActionOwner(dialog.meeting, dialog.highlight, name)} />
+          ))}
         </>}
         {dialog.type === 'title' && <>
           <Text style={s.fieldLabel}>Meeting title</Text>

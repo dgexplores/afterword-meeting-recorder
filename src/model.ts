@@ -16,6 +16,8 @@ export type Meeting = {
   participants?: string[];
   turns?: Turn[];
   summary?: Summary;
+  /** Explicit local assignment of follow-up highlights; the source speaker is not assumed to be the owner. */
+  actionOwners?: Record<string, string>;
   speakerNames: Record<string, string>;
   completed: string[];
   references: Reference[];

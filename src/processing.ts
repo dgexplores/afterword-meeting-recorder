@@ -28,7 +28,7 @@ export async function processMeeting(meeting: Meeting, url: string, token: strin
   try {
     response = await fetch(processorUrl(url) + '/process', {
       method: 'POST', redirect: 'error', headers: { 'Content-Type': 'audio/mp4', Authorization: 'Bearer ' + token },
-      body: file, signal,
+      body: await file.arrayBuffer(), signal,
     });
   } catch (error) {
     if (signal.aborted) throw error;

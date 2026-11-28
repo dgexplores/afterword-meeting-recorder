@@ -3,6 +3,7 @@ name: CI
 on:
   push:
     branches: [main]
+    tags: ['pilot-*']
   pull_request:
 
 concurrency:
@@ -39,7 +40,7 @@ jobs:
           java-version: 17
       - run: npm ci
       - run: npx expo prebuild --clean --platform android
-      - name: Configure optional Android release signing
+      - name: Configure stable Android pilot signing
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -47,7 +48,7 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           if [ -z "$ANDROID_KEYSTORE_BASE64" ] && [ -z "$ANDROID_KEYSTORE_PASSWORD" ] && [ -z "$ANDROID_KEY_ALIAS" ] && [ -z "$ANDROID_KEY_PASSWORD" ]; then
-            echo "No institute signing key configured; building the development-signed pilot APK."
+            echo "No Android signing key configured; building a development-signed verification APK."
             exit 0
           fi
           if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
@@ -62,6 +63,18 @@ jobs:
             echo "AFTERWORD_KEY_ALIAS=$ANDROID_KEY_ALIAS"
             echo "AFTERWORD_KEY_PASSWORD=$ANDROID_KEY_PASSWORD"
           } >> "$GITHUB_ENV"
+      - name: Require stable signing for published pilot builds
+        if: startsWith(github.ref, 'refs/tags/pilot-')
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
+            echo "Pilot prereleases require the stable Android signing key secrets." >&2
+            exit 1
+          fi
       - name: Setup Gradle cache
         uses: gradle/actions/setup-gradle@v6
         with:
@@ -117,3 +130,46 @@ jobs:
           path: /tmp/Afterword-iOS-Simulator.zip
           if-no-files-found: error
           retention-days: 30
+
+  publish-pilot-release:
+    if: startsWith(github.ref, 'refs/tags/pilot-')
+    needs: [checks, android-release, ios-release]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Download signed Android APK
+        uses: actions/download-artifact@v6
+        with:
+          name: afterword-android-release-apk
+          path: release
+      - name: Download iOS Simulator app
+        uses: actions/download-artifact@v6
+        with:
+          name: afterword-ios-simulator-release
+          path: release
+      - name: Assemble release bundle
+        run: |
+          git archive --format=zip --output=release/Afterword-source.zip "$GITHUB_SHA"
+          cp docs/media/Afterword-current-preview.mp4 release/Afterword-current-preview.mp4
+          cp README.md release/Afterword-README.md
+          cd release
+          mv app-release.apk Afterword-Android-universal.apk
+          sha256sum Afterword-Android-universal.apk Afterword-iOS-Simulator.zip Afterword-source.zip Afterword-current-preview.mp4 Afterword-README.md > Afterword-SHA256.txt
+      - name: Publish private pilot prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh release create "$GITHUB_REF_NAME"
+          release/Afterword-Android-universal.apk
+          release/Afterword-iOS-Simulator.zip
+          release/Afterword-source.zip
+          release/Afterword-current-preview.mp4
+          release/Afterword-README.md
+          release/Afterword-SHA256.txt
+          --repo "$GITHUB_REPOSITORY"
+          --title "Afterword private pilot preview · $GITHUB_REF_NAME"
+          --notes-file docs/PILOT_RELEASE_NOTES.md
+          --prerelease
+          --verify-tag

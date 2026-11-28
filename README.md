@@ -26,7 +26,17 @@ adb install -r android/app/build/outputs/apk/release/app-release.apk
 
 On Apple Silicon, if the SDK CMake rejects the cross-architecture build, use `(cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a)` for ARM64 phones and emulators.
 
-The standalone prototype APK bundles JavaScript and uses the generated Expo template’s development signing key. For sustained institute distribution, keep a stable institute-owned signing key in its secure build environment. Android requires matching signatures when updating an installed package. `npm run android` is the Metro-based development loop. [Expo Android APK guide](https://docs.expo.dev/build-reference/apk/)
+The standalone prototype APK bundles JavaScript. Unless you configure an institute upload key, GitHub Actions signs it with the generated Expo development key. That is suitable for a short pilot install, but Android requires the same signing key to update an installed package. Keep the institute key backed up and outside the repository.
+
+To configure repeatable institute-signed APKs, create a PKCS12 upload key and store it in the private repository’s **Settings → Secrets and variables → Actions**:
+
+```sh
+keytool -genkeypair -v -keystore afterword-upload.p12 -storetype PKCS12 \
+  -keyalg RSA -keysize 3072 -validity 10000 -alias afterword
+base64 < afterword-upload.p12 | tr -d '\n'
+```
+
+Add the Base64 output as `ANDROID_KEYSTORE_BASE64`, plus `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD`. GitHub Actions writes the key to the runner’s temporary directory and signs the Release APK; it never enters the repository or uploaded artifact. Configure all four secrets or leave all four unset. `npm run android` is the Metro-based development loop. [Expo Android APK guide](https://docs.expo.dev/build-reference/apk/)
 
 ### iOS
 

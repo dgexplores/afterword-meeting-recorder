@@ -48,7 +48,7 @@ For a physical iPhone, connect it, enable Developer Mode when prompted, then ope
 
 The SDK 58 iOS Release app built for the ARM64 iPhone 18 Pro simulator (iOS 27.2), installed and launched. Its meeting desk and synthetic sample sessions rendered; the updated capture is `outputs/Afterword-iOS-simulator.png`. A fresh `expo prebuild --clean` generates `ExpoAppSceneDelegate`, with `Info.plist` naming `Afterword.SceneDelegate`; this preserves the iOS 27 scene-based launch needed by the earlier native lifecycle fix. The installable simulator app is in `outputs/Afterword-iOS-Simulator.zip`.
 
-The iOS check covered clean CNG generation, Release build, install and visible home screen launch. Android SDK 58 Release build succeeded from a clean CNG generation, the universal APK installed on the connected ARM64 emulator, and the running app rendered the meeting desk. That emulator already had a short local test recording from earlier work; it was left untouched and excluded from deliverables. No physical iPhone is connected, and simulator interactions with sample navigation, microphone capture, playback, and Reduce Motion remain to be verified. TypeScript and both server tests pass. `npm audit` reports zero issues in the full and production dependency trees. `npx expo-doctor` passes all 20 checks from the CNG checkout. GitHub Actions generates clean Android/iOS projects before native Release builds, and runs the iOS app on the Xcode 27 simulator.
+The iOS check covered clean CNG generation, Release build, install and visible home screen launch. Android SDK 58 Release build succeeded from a clean CNG generation, the universal APK installed on the connected ARM64 emulator, and the running app rendered the meeting desk. That emulator already had a short local test recording from earlier work; it was left untouched and excluded from deliverables. No physical iPhone is connected, and simulator interactions with sample navigation, microphone capture, playback, and Reduce Motion remain to be verified. TypeScript and both server tests pass. `npm audit` reports zero issues in the full and production dependency trees. `npx expo-doctor` passes all 20 checks from the CNG checkout. GitHub Actions generates clean Android/iOS projects before native Release builds, and runs the iOS app on the Xcode 27 simulator. The local processor smoke test also passed with the bundled synthetic M4A: upload, voice separation, ordered timestamps, and transcript-linked notes were verified end to end without an external service.
 
 ## Run the zero-cost local processor
 
@@ -87,7 +87,7 @@ HTTP carries both the access code and audio in cleartext. Use it for loopback, e
 npx expo-doctor  # From a clean checkout before prebuild creates ignored native directories
 npm run typecheck
 npm test
-node server/smoke-local.mjs  # Run after setup-local.sh
+node server/smoke-local.mjs  # Run after setup-local.sh; verifies synthetic audio end to end
 ```
 
 The local smoke uses only the bundled synthetic sample. On each physical target, walk through microphone access, pause and resume, lock screen and interruptions, stop and reopen, upload retry, speaker correction, minute jumps, playback, follow-up persistence, and manually opening a previous meeting. Include a longer consented test with multiple speakers on the institute’s intended network. Confirm device backups and retention meet institute requirements. The prototype stores recordings in the application sandbox and disables Android app backup, while iOS device-backup policy needs institute review.

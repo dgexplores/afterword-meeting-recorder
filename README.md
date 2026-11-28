@@ -1,6 +1,6 @@
 # Afterword
 
-Afterword is a mobile meeting notebook for a small, institute-only pilot. Capture a conversation, review short notes or the speaker transcript, and keep track of follow-ups. The bundled **Sample meetings** contain synthetic speech and are ready to explore without a processor. Real recordings and their notes live in the app's storage. Processing runs on a computer you control.
+Afterword is a mobile meeting notebook for a small, institute-only pilot. Capture a conversation, review short notes or the speaker transcript, and keep track of follow-ups. The bundled **Sample meetings** contain synthetic speech and are ready to explore without a processor. Real recordings and their notes live in the app's storage. Processing runs on a computer you control. Native platform projects are checked in; reinstall dependencies from the lockfiles before building.
 
 ## Try the app
 
@@ -30,18 +30,28 @@ The standalone prototype APK bundles JavaScript and uses the generated Expo temp
 
 ### iOS
 
-Use a Mac with Xcode, an installed iOS Simulator runtime, and CocoaPods. Start an iPhone simulator and run:
+Use a Mac with Xcode, an installed iOS Simulator runtime, and CocoaPods. Install Pods, build the checked-in scene-aware iOS project, and install it on a booted iPhone simulator:
 
 ```sh
-npx expo prebuild --platform ios
-npm run ios -- --configuration Release
+(cd ios && pod install)
+xcodebuild -workspace ios/Afterword.xcworkspace -scheme Afterword \
+  -configuration Release -sdk iphonesimulator \
+  -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build
+xcrun simctl install booted build/ios/Build/Products/Release-iphonesimulator/Afterword.app
+xcrun simctl launch booted com.afterword.meetings
 ```
 
 For a physical iPhone, connect it, enable Developer Mode when prompted, then open `ios/Afterword.xcworkspace`. In Xcode, select the device and a team under **Signing & Capabilities**. Adjust the bundle identifier if your team cannot use the example identifier. A free Personal Team can install on test devices with short-lived provisioning, currently seven days. Institute-wide device distribution typically needs the institute’s Apple Developer team and its chosen private distribution method. Accredited institutes may qualify for a fee waiver. An iOS Simulator `.app` runs on compatible Mac simulators. Unzip it, boot an ARM64 iPhone simulator, then run `xcrun simctl install booted Afterword.app` and `xcrun simctl launch booted com.afterword.meetings`. [Apple Personal Team limits](https://developer.apple.com/help/account/basics/about-your-developer-account) · [Institute enrollment](https://developer.apple.com/help/account/membership/program-enrollment/)
 
 #### Current build verification
 
-The iOS app builds for the ARM64 simulator. On the current iOS 27.2 runtime, the first launch exposed a required scene lifecycle configuration. The native iOS project now includes that configuration. The rebuilt app stays running in the simulator, but its screen remains blank, so the iOS interface and recording workflow are not yet verified. `src/motion.ts` subscribes to the system Reduce Motion setting and switches transitions to immediate state changes. Physical iPhone testing and signing remain outstanding.
+The latest ARM64 iOS Release app built, installed and launched on an iPhone 18 Pro simulator running iOS 27.2. The landing screen and both bundled sample meetings rendered; see `outputs/Afterword-iOS-simulator.png`. The black launch screen was caused by the native React window being created outside the active UIKit scene. `ios/Afterword/AppDelegate.swift` now creates the React window from an explicit `UIWindowSceneDelegate`, and `Info.plist` names that delegate. The installable simulator app is in `outputs/Afterword-iOS-Simulator.zip`.
+
+The simulator check covered launch and the visible home screen only. Sample navigation, microphone permission, capture, playback, and the Reduce Motion switch still need interactive iOS verification; the motion fallback is present in `src/motion.ts` and code-reviewed. No physical iPhone was connected, so device signing and microphone behavior on hardware remain unverified. Android emulator end-to-end checks, TypeScript checks and server tests passed earlier; rerun `npm run typecheck` and `npm test` after changes when preparing a pilot build.
+
+#### Current build verification
+
+The iOS app builds for the ARM64 simulator. On the current iOS 27.2 runtime, the first launch exposed a required scene lifecycle configuration; the native project includes it. The app process stays running, but the simulator renders a black screen. I reproduced this with both the Release bundle and Metro, so the iOS UI, recording workflow, and Reduce Motion behavior are not verified. Do not use this build for an iOS pilot yet. Physical iPhone testing and signing also remain outstanding.
 
 ## Run the zero-cost local processor
 

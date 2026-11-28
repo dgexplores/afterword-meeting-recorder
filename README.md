@@ -1,5 +1,25 @@
 # Afterword
 
+![CI](https://github.com/dgexplores/afterword-meeting-recorder/actions/workflows/ci.yml/badge.svg?branch=main)
+![Android](https://img.shields.io/badge/Android-APK%20pilot-3DDC84?logo=android&logoColor=white)
+![iOS](https://img.shields.io/badge/iOS-Simulator%20build-111111?logo=apple&logoColor=white)
+
+> **Private pilot preview · 29 November 2026.** Afterword turns a meeting recording into a source-linked brief, a full speaker-labelled chat, and trackable follow-ups. Start with the synthetic sample meetings; real meeting use needs institute hosting and consent approval.
+
+| Download | What it is |
+| --- | --- |
+| [Android APK](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-preview-2026-11-29) | Install directly on compatible Android phones. See the release notes for signing and updates. |
+| [iOS Simulator app](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-preview-2026-11-29) | Runs in the Mac Simulator. It is not an iPhone-installable build. |
+| [Current preview video](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-preview-2026-11-29) | Silent screen preview using synthetic sample content. |
+| [Source archive](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-preview-2026-11-29) | Source snapshot and checksum manifest for this pilot tag. |
+
+<p>
+  <img src="docs/screenshots/android-chat.png" alt="Android meeting chat, words-only mode" height="520" />
+  <img src="docs/screenshots/android-profile-privacy.png" alt="Android profile, microphone permissions and optional biometric lock" height="520" />
+</p>
+
+**Current boundary:** the profile is local to one device, not an online account. Meetings do not sync, and the app has no institute login or shared access controls. Do not use real institute meetings until the hosting, consent, and retention requirements below are in place.
+
 Afterword is a mobile meeting notebook for a small, institute-only pilot. Capture a conversation, review short notes or the speaker transcript, and keep track of follow-ups. The bundled **Sample meetings** contain synthetic speech and are ready to explore without a processor. Real recordings and their notes live in the app's storage. Processing runs on a computer you control. This repository uses Expo Continuous Native Generation (CNG): `app.json` and its config plugins define the native projects, while generated `ios/` and `android/` folders stay out of version control. Generate them from a clean checkout before building.
 
 On first launch, the app asks for a device-local profile name, with optional institute/team and work email fields. **This is a profile label, not sign-in**: no account is created, the email is not verified, and the profile does not sync. Profile & privacy settings show microphone permission status and link to the operating system settings. Users can optionally protect the local library with device biometrics and manually lock it; the processor access code is cleared on lock. There is no central identity provider, organization membership, role/permission service, automatic background lock, or cross-device account recovery in this pilot build.
@@ -38,7 +58,7 @@ adb install -r android/app/build/outputs/apk/release/app-release.apk
 
 On Apple Silicon, if the SDK CMake rejects the cross-architecture build, use `(cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a)` for ARM64 phones and emulators.
 
-The standalone prototype APK bundles JavaScript. Unless you configure an institute upload key, GitHub Actions signs it with the generated Expo development key. That is suitable for a short pilot install, but Android requires the same signing key to update an installed package. Keep the institute key backed up and outside the repository.
+The standalone pilot APK bundles JavaScript. The attached GitHub Release APK is built locally and signed with the generated Android debug key. Keep using the same signing key for direct APK updates; Android will reject an update signed by a different key. GitHub-hosted CI artifacts are temporary build outputs and are not the supported update channel unless you configure a stable signing key. Keep any signing key backed up and outside the repository.
 
 To configure repeatable institute-signed APKs, create a PKCS12 upload key and store it in the private repository’s **Settings → Secrets and variables → Actions**:
 

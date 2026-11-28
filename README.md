@@ -1,6 +1,6 @@
 # Afterword
 
-Afterword is a mobile meeting notebook for a small, institute-only pilot. Capture a conversation, review short notes or the speaker transcript, and keep track of follow-ups. The bundled **Sample meetings** contain synthetic speech and are ready to explore without a processor. Real recordings and their notes live in the app's storage. Processing runs on a computer you control. Native platform projects are checked in; reinstall dependencies from the lockfiles before building.
+Afterword is a mobile meeting notebook for a small, institute-only pilot. Capture a conversation, review short notes or the speaker transcript, and keep track of follow-ups. The bundled **Sample meetings** contain synthetic speech and are ready to explore without a processor. Real recordings and their notes live in the app's storage. Processing runs on a computer you control. The scene-aware iOS project is checked in. Expo generates the Android project from `app.json`; reinstall dependencies from the lockfiles before building.
 
 ## Try the app
 
@@ -12,7 +12,7 @@ Afterword is a mobile meeting notebook for a small, institute-only pilot. Captur
 
 ## Build locally
 
-Install Node.js 22 or 24 and run `npm ci` from this directory. Expo generates the platform projects from `app.json`. Minimum build targets are Android 7 (API 24) and iOS 15.1.
+Install Node.js 22 or 24 and run `npm ci` from this directory. Minimum build targets are Android 7 (API 24) and iOS 15.1.
 
 ### Android
 

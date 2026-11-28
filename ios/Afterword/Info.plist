@@ -46,6 +46,8 @@
 	<string>Connect to the Afterword processor on your trusted local network.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Allow Afterword to record meetings you start.</string>
+	<key>RCTMetroPort</key>
+	<string>$(RCT_METRO_PORT)</string>
 	<key>RCTNewArchEnabled</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>
@@ -94,6 +96,6 @@
 	<key>UIUserInterfaceStyle</key>
 	<string>Light</string>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
-	<false/>
+	<true/>
 </dict>
 </plist>

@@ -1,5 +1,5 @@
 import { useContext, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Animated, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { actionId, clock, minutes, speakerName, type Highlight, type Meeting, type Reference, type Turn } from './model';
 import { feedback, ReduceMotion, useTransition } from './motion';
@@ -54,7 +54,7 @@ export function Detail(props: Props) {
   const audio = meeting.sample ? sampleAudio[meeting.id] : meeting.filename ? audioFile(meeting.filename).uri : null;
   const player = useAudioPlayer(audio, { updateInterval: 250 });
   const status = useAudioPlayerStatus(player);
-  const scroll = useRef<ScrollView>(null);
+  const scroll = useRef<ScrollViewInstance | null>(null);
   const targetY = useRef<Record<string, number>>({});
   const pendingScroll = useRef<string | undefined>(undefined);
   const lastFollowed = useRef<string | undefined>(undefined);

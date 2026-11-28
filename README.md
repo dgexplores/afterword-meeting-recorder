@@ -12,14 +12,14 @@ Afterword is a mobile meeting notebook for a small, institute-only pilot. Captur
 
 ## Build locally
 
-Install Node.js 22 or 24 and run `npm ci` from this directory. Minimum build targets are Android 7 (API 24) and iOS 15.1.
+Install Node.js 22 or 24 and run `npm ci` from this directory. This release uses Expo SDK 58, React Native 0.88 and React 19.3. Minimum build targets are Android 7 (API 24) and iOS 16.4.
 
 ### Android
 
 Install Android Studio, Android SDK 36, JDK 17 and the SDK build tools. Gradle can install the required NDK using accepted SDK licenses. Set `ANDROID_HOME` and put its `platform-tools` directory on your PATH.
 
 ```sh
-npx expo prebuild --platform android
+npx expo prebuild --platform android --clean
 (cd android && ./gradlew assembleRelease)
 adb install -r android/app/build/outputs/apk/release/app-release.apk
 ```
@@ -30,14 +30,15 @@ The standalone prototype APK bundles JavaScript and uses the generated Expo temp
 
 ### iOS
 
-Use a Mac with Xcode, an installed iOS Simulator runtime, and CocoaPods. Install Pods, build the checked-in scene-aware iOS project, and install it on a booted iPhone simulator:
+Use a Mac with Xcode, an installed iOS Simulator runtime, and CocoaPods. Regenerate the scene-aware native project from `app.json`, install Pods, then build and install it on a booted iPhone simulator:
 
 ```sh
+npx expo prebuild --platform ios --clean
 (cd ios && pod install)
 xcodebuild -workspace ios/Afterword.xcworkspace -scheme Afterword \
   -configuration Release -sdk iphonesimulator \
-  -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build
-xcrun simctl install booted build/ios/Build/Products/Release-iphonesimulator/Afterword.app
+  -derivedDataPath /tmp/afterword-ios CODE_SIGNING_ALLOWED=NO build
+xcrun simctl install booted /tmp/afterword-ios/Build/Products/Release-iphonesimulator/Afterword.app
 xcrun simctl launch booted com.afterword.meetings
 ```
 
@@ -45,9 +46,9 @@ For a physical iPhone, connect it, enable Developer Mode when prompted, then ope
 
 #### Current build verification
 
-The latest ARM64 iOS Release app built, installed and launched on an iPhone 18 Pro simulator running iOS 27.2. The landing screen and both bundled sample meetings rendered; see `outputs/Afterword-iOS-simulator.png`. The black launch screen was caused by the native React window being created outside the active UIKit scene. `ios/Afterword/AppDelegate.swift` now creates the React window from an explicit `UIWindowSceneDelegate`, and `Info.plist` names that delegate. The installable simulator app is in `outputs/Afterword-iOS-Simulator.zip`.
+The SDK 58 iOS Release app built for the ARM64 iPhone 18 Pro simulator (iOS 27.2), installed and launched. Its meeting desk and synthetic sample sessions rendered; the updated capture is `outputs/Afterword-iOS-simulator.png`. Expo SDK 58 provides `ExpoAppSceneDelegate`, with `Info.plist` naming `Afterword.SceneDelegate`; this preserves the iOS 27 scene-based launch needed by the earlier native lifecycle fix. The installable simulator app is in `outputs/Afterword-iOS-Simulator.zip`.
 
-The simulator check covered launch and the visible home screen only. Sample navigation, microphone permission, capture, playback, and the Reduce Motion switch still need interactive iOS verification; the motion fallback is present in `src/motion.ts` and code-reviewed. No physical iPhone was connected, so device signing and microphone behavior on hardware remain unverified. Android emulator end-to-end checks, TypeScript checks and server tests passed earlier; rerun `npm run typecheck` and `npm test` after changes when preparing a pilot build.
+The iOS check covered Release build, install and visible home screen launch. Android SDK 58 Release build succeeded, the universal APK installed on the connected ARM64 emulator, and the running app rendered the meeting desk. That emulator already had a short local test recording from earlier work; it was left untouched and excluded from deliverables. No physical iPhone is connected, and simulator interactions with sample navigation, microphone capture, playback, and Reduce Motion remain to be verified. TypeScript and both server tests pass. `npm audit` reports zero issues in the full and production dependency trees. `npx expo-doctor` passes 19/20 checks; its one advisory is expected for a project that checks in `ios/` while keeping shared app config in `app.json`. The documented build regenerates the native project with `expo prebuild` before compiling, so those fields are synchronized.
 
 ## Run the zero-cost local processor
 

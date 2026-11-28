@@ -26,7 +26,7 @@ function errorMessage(error: unknown) {
 
 export default function App() {
   const reduced = useSystemReduceMotion();
-  return <SafeAreaProvider><ReduceMotion.Provider value={reduced}><StatusBar barStyle="dark-content" backgroundColor={color.paper} /><Workspace /></ReduceMotion.Provider></SafeAreaProvider>;
+  return <SafeAreaProvider><ReduceMotion.Provider value={reduced}><StatusBar barStyle="dark-content" /><Workspace /></ReduceMotion.Provider></SafeAreaProvider>;
 }
 
 function Workspace() {

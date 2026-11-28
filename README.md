@@ -64,12 +64,12 @@ Put the generated value in `PROCESSING_TOKEN` in `server/.env`, then run `npm ru
 
 | Test setup | Server URL and bind setting |
 | --- | --- |
-| Android emulator on the same computer | `http://10.0.2.2:8787`, keep the default `HOST=127.0.0.1` |
-| iOS Simulator on the same Mac | `http://127.0.0.1:8787`, keep the default host |
-| Physical devices on a trusted private demonstration network | Set `HOST` to the computer’s private IPv4 address, then enter that address and port. Some Wi-Fi networks isolate client devices. On iOS, grant local-network access if prompted. |
+| Android emulator on the same computer | In a debug build, use `http://10.0.2.2:8787` and keep the default `HOST=127.0.0.1`. |
+| iOS Simulator on the same Mac | In a debug build, use `http://127.0.0.1:8787` and keep the default host. |
+| Physical devices or any Release build | Use an HTTPS endpoint with a certificate trusted by the device. For local development, a trusted private network is also required; some Wi-Fi networks isolate client devices. On iOS, grant local-network access if prompted. |
 | Institute pilot | Use institute-managed HTTPS with a trusted certificate and access restricted to its internal network or VPN. Bind Node to loopback behind the proxy. Allow uploads up to 24 MB and a response window of 15 minutes. |
 
-HTTP carries both the access code and audio in cleartext. Use it for loopback, emulator routing, or a controlled demo with synthetic material. Use institute-approved HTTPS and recording consent procedures for actual meetings. The server accepts one job at a time, processes up to 24 MB and 60 minutes per recording, and holds request data in memory for the job. Source recordings remain playable if a job fails, is canceled, or the connection times out.
+HTTP carries both the access code and audio in cleartext. Android debug builds allow it for private local addresses; Release builds reject HTTP and disable cleartext traffic. Use institute-approved HTTPS and recording consent procedures for actual meetings. The server accepts one job at a time, processes up to 24 MB and 60 minutes per recording, and holds request data in memory for the job. Source recordings remain playable if a job fails, is canceled, or the connection times out.
 
 ## How it works
 

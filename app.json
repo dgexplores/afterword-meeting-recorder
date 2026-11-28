@@ -42,15 +42,7 @@
         }
       ],
       "expo-sqlite",
-      "expo-build-properties",
-      [
-        "expo-build-properties",
-        {
-          "android": {
-            "usesCleartextTraffic": true
-          }
-        }
-      ],
+      "./plugins/withReleaseHttps",
       "expo-asset",
       "expo-font"
     ],

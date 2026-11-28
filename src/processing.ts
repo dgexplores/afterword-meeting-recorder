@@ -12,6 +12,7 @@ export function processorUrl(input: string) {
       /^(?:10|127)\.\d+\.\d+\.\d+$/.test(host) ||
       /^192\.168\.\d+\.\d+$/.test(host) || /^172\.(?:1[6-9]|2[0-9]|3[01])\.\d+\.\d+$/.test(host);
     if (!privateHost) throw new Error('Use HTTPS for addresses outside the local network.');
+    if (!__DEV__) throw new Error('Release builds require HTTPS. Use a debug build for local HTTP processing.');
   }
   return url.origin;
 }

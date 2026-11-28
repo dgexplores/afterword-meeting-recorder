@@ -49,10 +49,6 @@ The latest ARM64 iOS Release app built, installed and launched on an iPhone 18 P
 
 The simulator check covered launch and the visible home screen only. Sample navigation, microphone permission, capture, playback, and the Reduce Motion switch still need interactive iOS verification; the motion fallback is present in `src/motion.ts` and code-reviewed. No physical iPhone was connected, so device signing and microphone behavior on hardware remain unverified. Android emulator end-to-end checks, TypeScript checks and server tests passed earlier; rerun `npm run typecheck` and `npm test` after changes when preparing a pilot build.
 
-#### Current build verification
-
-The iOS app builds for the ARM64 simulator. On the current iOS 27.2 runtime, the first launch exposed a required scene lifecycle configuration; the native project includes it. The app process stays running, but the simulator renders a black screen. I reproduced this with both the Release bundle and Metro, so the iOS UI, recording workflow, and Reduce Motion behavior are not verified. Do not use this build for an iOS pilot yet. Physical iPhone testing and signing also remain outstanding.
-
 ## Run the zero-cost local processor
 
 Install [uv](https://docs.astral.sh/uv/) on the processing computer. The first run needs internet for dependencies and model downloads. Once installed, the worker loads the downloaded files from disk for inference. No API account or paid inference service is needed.

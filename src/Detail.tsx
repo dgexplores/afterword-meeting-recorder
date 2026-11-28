@@ -7,12 +7,12 @@ import { sampleAudio } from './sample';
 import { audioFile } from './storage';
 import { Button, Icon, IconButton, Tag, color, s } from './ui';
 
-export type DetailTab = 'Notes' | 'Transcript';
+export type DetailTab = 'Brief' | 'Transcript';
 export type Jump = { turnId: string; nonce: number };
 
 type Props = {
   meeting: Meeting; meetings: Meeting[]; tab: DetailTab; jump?: Jump; processing: boolean;
-  setTab: (tab: DetailTab) => void; goBack: () => void; edit: () => void; process: () => void; cancel: () => void;
+  setTab: (tab: DetailTab) => void; goBack: () => void; edit: () => void; share: () => void; process: () => void; cancel: () => void;
   toggleAction: (highlight: Highlight) => void; editTurn: (turn: Turn) => void;
   openTurn: (meetingId: string, turnId: string) => void; removeLink: (reference: Reference) => void;
   onError: (message: string) => void;
@@ -139,15 +139,28 @@ export function Detail(props: Props) {
 
   const notes = meeting.summary;
   const actions = notes?.highlights.filter(item => item.kind === 'action') ?? [];
+  const minuteBrief = new Map<number, Highlight[]>();
+  for (const item of notes?.highlights ?? []) {
+    const source = meeting.turns?.find(turn => turn.id === item.turnIds[0]);
+    if (!source) continue;
+    const start = Math.floor(source.start / 60) * 60;
+    minuteBrief.set(start, [...(minuteBrief.get(start) ?? []), item]);
+  }
+  const kindLabel: Record<Highlight['kind'], string> = {
+    point: 'Key point', decision: 'Decision', action: 'Follow-up',
+    question: 'Open question', risk: 'Risk or concern', disagreement: 'Different view',
+  };
   return <ScrollView ref={scroll} onScrollBeginDrag={() => { if (status.playing) setFollow(false); }} stickyHeaderIndices={[2]} style={s.fill} contentContainerStyle={s.content}>
     <View style={s.row}>
       <IconButton icon="arrow-back" label="Back to meetings" action={props.goBack} />
       {meeting.sample && <Tag>Sample meeting</Tag>}
+      <IconButton icon="share-outline" label="Share meeting" action={props.share} />
       <IconButton icon="ellipsis-horizontal" label="Meeting options" action={props.edit} />
     </View>
     <View style={{ gap: 6 }}>
       <Text accessibilityRole="header" style={s.title}>{meeting.title}</Text>
       <Text style={s.muted}>{new Date(meeting.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })} · {clock(duration)}{meeting.turns?.length ? ' · ' + new Set(meeting.turns.filter(turn => turn.speaker !== 'unknown').map(turn => turn.speaker)).size + ' speakers' : ''}</Text>
+      {!!meeting.participants?.length && <Text style={s.small}>Planned participants · {meeting.participants.join(', ')}</Text>}
     </View>
     <View style={detail.playerDock} onLayout={({ nativeEvent }) => { playerHeight.current = nativeEvent.layout.height; }}>
     <View style={detail.player}>
@@ -172,10 +185,10 @@ export function Detail(props: Props) {
         action={processing ? props.cancel : props.process} variant={processing ? 'outline' : 'primary'} />
     </View> : <>
       <View accessibilityRole="tablist" style={detail.tabs}>
-        {(['Notes', 'Transcript'] as const).map(item => <Pressable key={item} accessibilityRole="tab"
+        {(['Brief', 'Transcript'] as const).map(item => <Pressable key={item} accessibilityRole="tab"
           accessibilityState={{ selected: item === tab }} onPress={() => props.setTab(item)}
           style={[detail.tab, item === tab && detail.selectedTab]}>
-          <Icon name={item === 'Notes' ? 'document-text-outline' : 'list-outline'}
+          <Icon name={item === 'Brief' ? 'document-text-outline' : 'list-outline'}
             size={17} tint={item === tab ? color.purple : color.muted} />
           <Text style={[s.link, item !== tab && { color: color.muted }]}>{item}</Text>
         </Pressable>)}
@@ -183,7 +196,7 @@ export function Detail(props: Props) {
       {meeting.turns.length === 0 ? <View style={s.card}>
         <Text style={s.sectionTitle}>No speech detected</Text><Text style={s.muted}>You can still listen to the recording.</Text>
         <Button label="Try processing again" variant="outline" action={props.process} disabled={processing} />
-      </View> : tab === 'Notes' ?
+      </View> : tab === 'Brief' ?
         <>
           <View style={detail.topic}>
             <View style={s.inline}><Icon name="sparkles-outline" size={15} tint={color.purple} /><Text style={s.link}>Discussion topic</Text></View>
@@ -195,20 +208,25 @@ export function Detail(props: Props) {
             {actions.map(item => <ActionRow key={actionId(item)} meeting={meeting} highlight={item}
               toggle={() => props.toggleAction(item)} open={() => openTurn(meeting.id, item.turnIds[0])} />)}
           </View>}
-          {(['decision', 'point'] as const).map(kind => {
-            const items = notes?.highlights.filter(item => item.kind === kind) ?? [];
-            return !!items.length && <View key={kind} style={s.card}>
-              <Text style={s.sectionTitle}>{kind === 'decision' ? 'Decisions' : 'Main points by speaker'}</Text>
+          {!!minuteBrief.size && <View style={s.card}>
+            <Text style={s.sectionTitle}>Minute-by-minute brief</Text>
+            <Text style={s.small}>Key points, decisions, follow-ups, open questions and concerns in discussion order. Tap a source time to check the full transcript.</Text>
+            {[...minuteBrief.entries()].sort(([a], [b]) => a - b).map(([start, items]) => <View key={start} style={detail.minuteSection}>
+              <Text style={detail.minuteHeading}>{clock(start)}–{clock(Math.min(duration, start + 60))}</Text>
               {items.map((item, index) => {
                 const turn = meeting.turns?.find(candidate => candidate.id === item.turnIds[0]);
-                return <View key={actionId(item) + index} style={detail.note}>
-                  {kind === 'point' && turn && <Text style={s.link}>{speakerName(meeting, turn.speaker)}</Text>}
-                  <Text style={s.bodyText}>{item.text}</Text>
-                  <Evidence highlight={item} meeting={meeting} open={openTurn} />
-                </View>;
+                return item.kind === 'action' ? <ActionRow key={actionId(item) + index} meeting={meeting} highlight={item}
+                  toggle={() => props.toggleAction(item)} open={() => openTurn(meeting.id, item.turnIds[0])} /> :
+                  <View key={actionId(item) + index} style={detail.note}>
+                    <View style={s.row}><Tag>{kindLabel[item.kind]}</Tag>
+                      {turn && <Text style={s.small}>{speakerName(meeting, turn.speaker)}</Text>}</View>
+                    <Text style={s.bodyText}>{item.text}</Text>
+                    <Evidence highlight={item} meeting={meeting} open={openTurn} />
+                  </View>;
               })}
-            </View>;
-          })}
+            </View>)}
+            <Text style={s.small}>This brief selects source lines; the transcript is the complete record. Confirm important wording and speaker labels before sharing.</Text>
+          </View>}
         </> : <>
           <View style={{ gap: 7 }}>
             <Text style={s.sectionTitle}>Jump to minute</Text>
@@ -284,6 +302,8 @@ const detail = StyleSheet.create({
   topic: { padding: 17, borderRadius: 20, backgroundColor: color.pale, gap: 7 },
   topicText: { color: color.hero, fontWeight: '800', fontSize: 23, lineHeight: 29, letterSpacing: -0.5 },
   actionRow: { flexDirection: 'row', gap: 8, paddingVertical: 7, alignItems: 'center' },
+  minuteSection: { gap: 9, paddingTop: 13, borderTopWidth: 1, borderColor: color.line },
+  minuteHeading: { color: color.purple, fontSize: 15, fontWeight: '800', fontVariant: ['tabular-nums'] },
   checkbox: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 13, backgroundColor: color.pale },
   checked: { backgroundColor: color.mint },
   done: { textDecorationLine: 'line-through', color: color.muted },

@@ -1,19 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  AccessibilityInfo, Alert, Animated, BackHandler, KeyboardAvoidingView, Platform, Pressable, ScrollView, StatusBar, StyleSheet, Text, TextInput, View,
+  AccessibilityInfo, Alert, Animated, BackHandler, Platform, Pressable, ScrollView, StatusBar, StyleSheet, Text, TextInput, View,
 } from 'react-native';
+import { File, Paths } from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { ActionRow, Detail, type DetailTab, type Jump } from './Detail';
 import { actionId, clock, speakerName, type Highlight, type Meeting, type Reference, type Turn } from './model';
 import { feedback, ReduceMotion, useSystemReduceMotion, useTransition } from './motion';
 import { processMeeting, processorUrl } from './processing';
 import { useRecording } from './recording';
-import { getProcessorUrl, listMeetings, recoverRecordings, removeMeeting, saveMeeting, saveProcessorUrl } from './storage';
+import { getProcessorUrl, listContacts, listMeetings, recoverRecordings, removeMeeting, saveContact, saveMeeting, saveProcessorUrl } from './storage';
 import { Button, color, Icon, IconButton, s, Sheet, Tag } from './ui';
 
 type Route = { meetingId: string; tab: DetailTab; jump?: Jump };
 type Dialog =
-  | { type: 'settings' } | { type: 'title'; meeting: Meeting }
+  | { type: 'settings' } | { type: 'participants' } | { type: 'share'; meeting: Meeting } | { type: 'title'; meeting: Meeting }
   | { type: 'turn'; meeting: Meeting; turn: Turn }
   | { type: 'rename'; meeting: Meeting; turn: Turn }
   | { type: 'link'; meeting: Meeting; turn: Turn };
@@ -36,6 +38,8 @@ function Workspace() {
   const [route, setRoute] = useState<Route>();
   const [trail, setTrail] = useState<Route[]>([]);
   const [dialog, setDialog] = useState<Dialog>();
+  const [contacts, setContacts] = useState<string[]>([]);
+  const [participants, setParticipants] = useState<string[]>([]);
   const [input, setInput] = useState('');
   const [accessCode, setAccessCode] = useState('');
   const [url, setUrl] = useState('');
@@ -59,6 +63,7 @@ function Workspace() {
       recoverRecordings();
       setMeetings(listMeetings());
       setUrl(getProcessorUrl());
+      setContacts(listContacts());
       setReady(true);
     } catch {
       setError('Your meeting library could not open.');
@@ -95,7 +100,7 @@ function Workspace() {
   function openMeeting(meeting: Meeting) {
     setMeetings(listMeetings());
     setTrail([]);
-    setRoute({ meetingId: meeting.id, tab: 'Notes' });
+    setRoute({ meetingId: meeting.id, tab: 'Brief' });
     setError('');
   }
 
@@ -126,6 +131,57 @@ function Workspace() {
     setInput(url);
     setAccessCode(token);
     setDialog({ type: 'settings' });
+  }
+
+  function toggleParticipant(name: string) {
+    setParticipants(previous => previous.includes(name) ? previous.filter(item => item !== name) : [...previous, name]);
+  }
+
+  function addContact() {
+    try {
+      const name = input.trim().replace(/\s+/g, ' ');
+      const updated = saveContact(name);
+      const savedName = updated.find(contact => contact.toLocaleLowerCase() === name.toLocaleLowerCase()) ?? name;
+      setContacts(updated);
+      setParticipants(previous => previous.includes(savedName) ? previous : [...previous, savedName]);
+      setInput('');
+    } catch (issue) { Alert.alert('Participant', errorMessage(issue)); }
+  }
+
+  async function shareMeeting(meeting: Meeting, mode: 'brief' | 'transcript' | 'actions') {
+    const turns = meeting.turns ?? [];
+    const highlights = meeting.summary?.highlights ?? [];
+    const labels: Record<Highlight['kind'], string> = {
+      point: 'Key point', decision: 'Decision', action: 'Follow-up',
+      question: 'Open question', risk: 'Risk or concern', disagreement: 'Different view',
+    };
+    const heading = `Afterword · ${meeting.title}`;
+    let lines: string[];
+    if (mode === 'transcript') {
+      lines = [heading, '', 'Full timestamped transcript', ...turns.map(turn =>
+        `[${clock(turn.start)}] ${speakerName(meeting, turn.speaker)}: ${turn.text}`)];
+    } else {
+      const selected = highlights.filter(item => mode === 'brief' || item.kind === 'action' || item.kind === 'decision');
+      const ordered = selected.map(item => ({ item, turn: turns.find(turn => turn.id === item.turnIds[0]) }))
+        .filter((entry): entry is { item: Highlight; turn: Turn } => !!entry.turn)
+        .sort((a, b) => a.turn.start - b.turn.start);
+      lines = [heading, '', mode === 'brief' ? 'Minute-by-minute brief' : 'Decisions and follow-ups',
+        meeting.summary?.topic ? `Topic: ${meeting.summary.topic}` : '', '',
+        ...ordered.map(({ item, turn }) => `[${clock(Math.floor(turn.start / 60) * 60)}] ${labels[item.kind]} · ${speakerName(meeting, turn.speaker)} · ${clock(turn.start)}\n${item.text}`),
+        '', 'Source-linked brief. Check the transcript for full wording and confirm speaker labels.'];
+    }
+    const message = lines.filter((line, index) => line || (index > 0 && lines[index - 1])).join('\n');
+    const safeTitle = meeting.title.replace(/[^a-z0-9-_]+/gi, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'meeting';
+    const filename = `Afterword-${safeTitle}-${mode}.txt`;
+    const exportFile = new File(Paths.cache, filename);
+    try {
+      await exportFile.write(message);
+      await Sharing.shareAsync(exportFile.uri, {
+        mimeType: 'text/plain', UTI: 'public.plain-text', dialogTitle: `Share ${safeTitle}`,
+      });
+      setDialog(undefined);
+    } catch { setError('The share sheet could not open. Your original meeting is unchanged.'); }
+    finally { if (exportFile.exists) exportFile.delete(); }
   }
 
   async function process(meeting: Meeting) {
@@ -201,6 +257,7 @@ function Workspace() {
       <Button label="Retry" action={load} /></View> : current && route ?
       <Detail key={current.id} meeting={current} meetings={meetings} tab={route.tab} jump={route.jump}
         setTab={tab => setRoute({ meetingId: current.id, tab })} goBack={back} edit={() => editMeeting(current)}
+        share={() => setDialog({ type: 'share', meeting: current })}
         processing={processing === current.id} process={() => void process(current)}
         cancel={() => job.current?.abort()} toggleAction={item => toggleAction(current, item)}
         editTurn={turn => setDialog({ type: 'turn', meeting: current, turn })}
@@ -235,8 +292,12 @@ function Workspace() {
                   variant="light" disabled={recording.busy} action={() => void recording.togglePause()} /></View>}
               <View style={s.fill}><Button label={recording.phase === 'saving' ? 'Retry save' : 'Stop & save'} icon="stop"
                 variant="danger" disabled={recording.busy} action={() => void recording.finish()} /></View>
-            </View> : <Button label="Start recording" icon="mic" variant="light"
-              disabled={recording.busy} action={() => { setError(''); void recording.start(); }} />}
+            </View> : <>
+              <Button label="Start recording" icon="mic" variant="light"
+                disabled={recording.busy} action={() => { setError(''); void recording.start(participants); }} />
+              <Button label={participants.length ? `Participants · ${participants.length}` : 'Add participants'}
+                icon="people-outline" variant="outline" action={() => { setInput(''); setDialog({ type: 'participants' }); }} />
+            </>}
           </View>}
           {home === 'Meetings' && <>
             {openCount > 0 && <Pressable style={[s.card, s.row]} onPress={() => setHome('Actions')} accessibilityRole="button">
@@ -252,7 +313,7 @@ function Workspace() {
               <View style={[s.fill, { gap: 4 }]}>
                 <Text style={styles.meetingTitle}>{meeting.title}</Text>
                 <Text style={s.small}>{meeting.sample ? 'Sample meeting' : new Date(meeting.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
-                  {' · ' + clock(meeting.duration)}{processing === meeting.id ? ' · Processing' : meeting.turns === undefined ? ' · Audio saved' : meeting.sample ? '' : ' · Notes ready'}</Text>
+                  {' · ' + clock(meeting.duration)}{processing === meeting.id ? ' · Processing' : meeting.turns === undefined ? ' · Audio saved' : meeting.sample ? '' : ' · Brief ready'}</Text>
               </View>
               <Icon name="chevron-forward" size={17} tint={color.muted} />
             </Pressable>)}
@@ -281,10 +342,10 @@ function Workspace() {
         </View>
       </>}
     {dialog && <Sheet close={() => setDialog(undefined)} title={({
-      settings: 'Local processor', title: 'Meeting options', turn: 'Transcript turn',
+      settings: 'Local processor', participants: 'People in this meeting', share: 'Share meeting', title: 'Meeting options', turn: 'Transcript turn',
       rename: 'Rename speaker', link: 'Link an earlier moment',
     })[dialog.type]}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flexShrink: 1 }}>
+      <View style={{ flexShrink: 1 }}>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10, paddingBottom: 4 }}>
         {dialog.type === 'settings' && <>
           <Text style={s.muted}>Connect to Afterword running on your computer. The access code is cleared when the app closes.</Text>
@@ -301,6 +362,34 @@ function Workspace() {
               saveProcessorUrl(valid); setUrl(valid); setToken(accessCode.trim()); setDialog(undefined); setError('');
             } catch (issue) { Alert.alert('Connection settings', errorMessage(issue)); }
           }} />
+        </>}
+        {dialog.type === 'participants' && <>
+          <Text style={s.muted}>Choose people before recording. Names stay on this device; after processing, assign diarized speakers to these people yourself. Afterword does not recognize a person by voice.</Text>
+          <View style={s.row}>
+            <TextInput style={[s.input, s.fill]} accessibilityLabel="Add participant name" value={input}
+              onChangeText={setInput} placeholder="Add a person" placeholderTextColor={color.muted} maxLength={60}
+              returnKeyType="done" onSubmitEditing={addContact} />
+            <IconButton icon="add" label="Add participant to contacts" action={addContact} />
+          </View>
+          {!contacts.length && <Text style={s.small}>Your private participant list will grow as you add people.</Text>}
+          {contacts.map(name => {
+            const chosen = participants.includes(name);
+            return <Pressable key={name} accessibilityRole="checkbox" accessibilityState={{ checked: chosen }}
+              onPress={() => toggleParticipant(name)} style={[s.card, s.row]}>
+              <Icon name={chosen ? 'checkmark-circle' : 'ellipse-outline'} tint={chosen ? color.green : color.muted} />
+              <Text style={[s.bodyText, s.fill]}>{name}</Text><Text style={s.small}>{chosen ? 'Joining' : 'Tap to add'}</Text>
+            </Pressable>;
+          })}
+          <Button label={`Done · ${participants.length} selected`} action={() => setDialog(undefined)} />
+        </>}
+        {dialog.type === 'share' && <>
+          <Text style={s.muted}>Choose exactly what to send. Your phone’s share sheet lets you select WhatsApp or another app and recipient. Audio is never attached.</Text>
+          <Button label="Share minute-by-minute brief" icon="sparkles-outline" disabled={!dialog.meeting.summary?.highlights.length}
+            action={() => void shareMeeting(dialog.meeting, 'brief')} />
+          <Button label="Share decisions & follow-ups" icon="checkbox-outline" disabled={!dialog.meeting.summary?.highlights.some(item => item.kind === 'action' || item.kind === 'decision')}
+            variant="outline" action={() => void shareMeeting(dialog.meeting, 'actions')} />
+          <Button label="Share full transcript" icon="document-text-outline" disabled={!dialog.meeting.turns?.length}
+            variant="outline" action={() => void shareMeeting(dialog.meeting, 'transcript')} />
         </>}
         {dialog.type === 'title' && <>
           <Text style={s.fieldLabel}>Meeting title</Text>
@@ -323,6 +412,15 @@ function Workspace() {
             setInput(speakerName(dialog.meeting, dialog.turn.speaker));
             setDialog({ ...dialog, type: 'rename' });
           }} />
+          {!!dialog.meeting.participants?.length && <>
+            <Text style={s.fieldLabel}>Assign this diarized voice to a participant</Text>
+            <Text style={s.small}>This changes the speaker name throughout this meeting. The app does not save voiceprints or auto-identify people across meetings.</Text>
+            <View style={s.inline}>{dialog.meeting.participants.map(name => <Button key={name} variant="outline"
+              label={`${speakerName(dialog.meeting, dialog.turn.speaker) === name ? '✓ ' : ''}${name}`}
+              action={() => {
+                if (patch(dialog.meeting.id, old => ({ ...old, speakerNames: { ...old.speakerNames, [dialog.turn.speaker]: name } }))) setDialog(undefined);
+              }} />)}</View>
+          </>}
           <Text style={s.fieldLabel}>Assign just this turn to</Text>
           <View style={s.inline}>{[...new Set(dialog.meeting.turns?.map(turn => turn.speaker))].filter(speaker =>
             speaker !== dialog.turn.speaker).map(speaker => <Button key={speaker} variant="outline"
@@ -345,9 +443,13 @@ function Workspace() {
         {dialog.type === 'rename' && <>
           <TextInput style={s.input} accessibilityLabel="Speaker name" maxLength={50} value={input} onChangeText={setInput} />
           <Button label="Save speaker name" disabled={!input.trim()} action={() => {
-            if (patch(dialog.meeting.id, old => ({ ...old, speakerNames: {
-              ...old.speakerNames, [dialog.turn.speaker]: input.trim(),
-            } }))) setDialog(undefined);
+            try {
+              const name = input.trim().replace(/\s+/g, ' ');
+              setContacts(saveContact(name));
+              if (patch(dialog.meeting.id, old => ({ ...old, speakerNames: {
+                ...old.speakerNames, [dialog.turn.speaker]: name,
+              } }))) setDialog(undefined);
+            } catch (issue) { Alert.alert('Speaker name', errorMessage(issue)); }
           }} />
         </>}
         {dialog.type === 'link' && <>
@@ -367,7 +469,7 @@ function Workspace() {
             ? 'This meeting' : item.title + (item.sample ? ' · Sample' : '')} action={() => setLinkMeeting(item.id)} />)}
         </>}
         </ScrollView>
-      </KeyboardAvoidingView>
+      </View>
     </Sheet>}
   </SafeAreaView>;
 }

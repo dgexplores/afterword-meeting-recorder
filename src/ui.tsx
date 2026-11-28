@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useContext, type ComponentProps, type ReactNode } from 'react';
-import { Animated, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ReduceMotion, usePressMotion } from './motion';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -49,6 +49,7 @@ export function Tag({ children, green }: { children: ReactNode; green?: boolean 
 export function Sheet({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
   const reduced = useContext(ReduceMotion);
   return <Modal transparent animationType={reduced ? "none" : "slide"} onRequestClose={close}>
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
     <SafeAreaView style={s.overlay} edges={['bottom']}>
       <Pressable style={s.backdrop} onPress={close} accessible={false} />
       <View style={s.sheet}>
@@ -57,6 +58,7 @@ export function Sheet({ title, close, children }: { title: string; close: () => 
         {children}
       </View>
     </SafeAreaView>
+    </KeyboardAvoidingView>
   </Modal>;
 }
 

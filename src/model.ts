@@ -1,5 +1,9 @@
 export type Turn = { id: string; start: number; end: number; speaker: string; text: string };
-export type Highlight = { kind: 'point' | 'decision' | 'action'; text: string; turnIds: string[] };
+export type Highlight = {
+  kind: 'point' | 'decision' | 'action' | 'question' | 'risk' | 'disagreement';
+  text: string;
+  turnIds: string[];
+};
 export type Summary = { topic: string; highlights: Highlight[] };
 export type Reference = { sourceTurn: string; meetingId: string; turnId: string };
 export type Meeting = {
@@ -9,6 +13,7 @@ export type Meeting = {
   duration: number;
   filename?: string;
   sample?: true;
+  participants?: string[];
   turns?: Turn[];
   summary?: Summary;
   speakerNames: Record<string, string>;

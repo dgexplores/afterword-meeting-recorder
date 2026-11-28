@@ -15,12 +15,27 @@ const frames = [
 test('notes include each speaker and retain evidence for explicit decisions and actions', () => {
   const notes = summarize(frames);
   assert.match(notes.topic, /onboarding/);
-  assert.deepEqual(notes.highlights.filter(item => item.kind === 'point').map(item =>
-    frames.find(turn => turn.id === item.turnIds[0]).speaker).sort(), ['1', '2']);
+  assert.deepEqual(new Set(notes.highlights.map(item =>
+    frames.find(turn => turn.id === item.turnIds[0]).speaker)), new Set(['1', '2']));
   assert(notes.highlights.some(item => item.kind === 'decision' && item.turnIds[0] === '1'));
   assert(notes.highlights.some(item => item.kind === 'action' && item.turnIds[0] === '2'));
   assert.deepEqual(summarize([]), { topic: '', highlights: [] });
   assert.equal(summarize([{ ...frames[1], text: 'Will you finish this?' }]).highlights.some(item => item.kind === 'action'), false);
+});
+
+test('brief preserves categorized details in every turn and links back to transcript evidence', () => {
+  const meeting = [
+    { id: 'a', start: 8, end: 16, speaker: '1', text: 'We agreed to launch the trial. Jamie will send the invite by Tuesday. One risk is the data import.' },
+    { id: 'b', start: 64, end: 72, speaker: '2', text: 'How will we know if the pilot worked? I disagree with cutting the support window.' },
+    { id: 'c', start: 126, end: 132, speaker: '1', text: 'The handoff is still unclear.' },
+  ];
+  const notes = summarize(meeting);
+  assert(notes.highlights.some(item => item.kind === 'decision' && item.turnIds[0] === 'a'));
+  assert(notes.highlights.some(item => item.kind === 'action' && item.text.includes('Tuesday')));
+  assert(notes.highlights.some(item => item.kind === 'risk' && item.turnIds[0] === 'a'));
+  assert(notes.highlights.some(item => item.kind === 'question' && item.turnIds[0] === 'b'));
+  assert(notes.highlights.some(item => item.kind === 'disagreement' && item.turnIds[0] === 'b'));
+  assert.deepEqual(new Set(notes.highlights.flatMap(item => item.turnIds)), new Set(meeting.map(turn => turn.id)));
 });
 
 test('processing endpoint authenticates, validates uploads, limits concurrency and returns linked notes', async t => {

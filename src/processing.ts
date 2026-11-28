@@ -49,7 +49,7 @@ export async function processMeeting(meeting: Meeting, url: string, token: strin
     previousStart = turn.start;
   }
   for (const item of data.summary.highlights) {
-    if (!['point', 'decision', 'action'].includes(item?.kind) || typeof item?.text !== 'string' ||
+    if (!['point', 'decision', 'action', 'question', 'risk', 'disagreement'].includes(item?.kind) || typeof item?.text !== 'string' ||
         !Array.isArray(item.turnIds) || !item.turnIds.length || !item.turnIds.every((id: string) => ids.has(id))) {
       throw new Error('The processor returned invalid summary links.');
     }

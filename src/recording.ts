@@ -29,6 +29,7 @@ export function useRecording(onSaved: (meeting: Meeting) => void, onError: (mess
   const locked = useRef(false);
   const started = useRef(0);
   const activeMeetingId = useRef<string | null>(null);
+  const activeParticipants = useRef<string[]>([]);
   const pending = useRef<Pending | null>(null);
   const nativeWasRecording = useRef(false);
   const recorder = useAudioRecorder(options, status => {
@@ -67,7 +68,7 @@ export function useRecording(onSaved: (meeting: Meeting) => void, onError: (mess
     }
   }
 
-  async function start() {
+  async function start(participants: string[] = []) {
     await run(async () => {
       if (phase !== 'idle') return;
       const permission = await requestRecordingPermissionsAsync();
@@ -78,6 +79,7 @@ export function useRecording(onSaved: (meeting: Meeting) => void, onError: (mess
       }
       const meetingId = randomUUID();
       activeMeetingId.current = meetingId;
+      activeParticipants.current = [...new Set(participants.map(name => name.trim()).filter(Boolean))];
       let background = true;
       if (Platform.OS === 'android' && Number(Platform.Version) >= 33) {
         background = await requestNotificationPermissionsAsync().then(result => result.granted).catch(() => false);
@@ -100,6 +102,7 @@ export function useRecording(onSaved: (meeting: Meeting) => void, onError: (mess
         if (recorder.getStatus().canRecord) await recorder.stop().catch(() => {});
         await setAudioModeAsync({ allowsRecording: false, allowsBackgroundRecording: false }).catch(() => {});
         activeMeetingId.current = null;
+        activeParticipants.current = [];
         throw new Error('The microphone could not start. Please try again.');
       }
       nativeWasRecording.current = false;
@@ -139,6 +142,7 @@ export function useRecording(onSaved: (meeting: Meeting) => void, onError: (mess
           if (!recorder.uri) {
             setPhase('idle');
             activeMeetingId.current = null;
+            activeParticipants.current = [];
             throw new Error('The microphone stopped before it produced a recording.');
           }
         } finally {
@@ -148,17 +152,21 @@ export function useRecording(onSaved: (meeting: Meeting) => void, onError: (mess
         if (!uri || !new File(uri).size) {
           setPhase('idle');
           activeMeetingId.current = null;
+          activeParticipants.current = [];
           throw new Error('No audio was captured. Start a new recording and try again.');
         }
         const id = activeMeetingId.current ?? randomUUID();
         pending.current = { uri, meeting: {
           id, filename: 'meeting-' + id + '.m4a', title: 'Untitled meeting', duration,
+          participants: activeParticipants.current,
           createdAt: started.current || Date.now(), speakerNames: {}, completed: [], references: [],
         } };
         setElapsed(duration * 1000);
         setPhase('saving');
       }
-      const { uri, meeting } = pending.current;
+      const pendingRecording = pending.current;
+      if (!pendingRecording) throw new Error('The recording could not be finalized. Retry saving it.');
+      const { uri, meeting } = pendingRecording;
       try {
         const target = audioFile(meeting.filename!);
         if (!target.exists) new File(uri).move(target);
@@ -168,6 +176,7 @@ export function useRecording(onSaved: (meeting: Meeting) => void, onError: (mess
       }
       pending.current = null;
       activeMeetingId.current = null;
+      activeParticipants.current = [];
       setPhase('idle');
       feedback.saved();
       onSaved(meeting);

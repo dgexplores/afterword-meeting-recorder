@@ -10,6 +10,7 @@ export const sample: Meeting = {
   id: 'sample-pilot',
   title: 'Pilot launch planning',
   sample: true,
+  participants: ['Maya', 'Jordan'],
   createdAt: new Date(2026, 10, 27, 10).getTime(),
   duration: 86,
   turns: script.turns,
@@ -21,6 +22,7 @@ export const sample: Meeting = {
     highlights: [
       { kind: 'point', text: 'Start with a small group and watch where admins get stuck.', turnIds: ['1'] },
       { kind: 'point', text: 'Use the pilot to improve support coverage and the setup checklist.', turnIds: ['2', '4'] },
+      { kind: 'risk', text: 'The main risk is support coverage; the small pilot gives the team room to answer questions while improving the setup checklist.', turnIds: ['2'] },
       { kind: 'decision', text: 'Invite ten workspace admins on Thursday with live onboarding.', turnIds: ['3'] },
       { kind: 'decision', text: 'Review onboarding feedback together at a Friday debrief.', turnIds: ['6'] },
       { kind: 'action', text: 'Send the invites by Wednesday afternoon.', turnIds: ['3'] },
@@ -34,6 +36,7 @@ export const earlierSample: Meeting = {
   id: 'sample-earlier',
   title: 'Support coverage check',
   sample: true,
+  participants: ['Maya', 'Jordan'],
   createdAt: new Date(2026, 10, 25, 10).getTime(),
   duration: 30,
   turns: earlier.turns,

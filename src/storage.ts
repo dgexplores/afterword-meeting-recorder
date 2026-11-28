@@ -12,6 +12,7 @@ function db() {
     PRAGMA journal_mode = WAL;
     CREATE TABLE IF NOT EXISTS meetings (id TEXT PRIMARY KEY, data TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS preferences (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS local_contacts (name TEXT PRIMARY KEY COLLATE NOCASE);
   `);
   connection.withTransactionSync(() => {
     if (connection.getFirstSync('SELECT value FROM preferences WHERE key = ?', 'seed_v1')) return;
@@ -83,4 +84,15 @@ export function getProcessorUrl() {
 export function saveProcessorUrl(url: string) {
   db().runSync('INSERT INTO preferences VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value',
     'processor_url', url);
+}
+
+export function listContacts() {
+  return db().getAllSync<{ name: string }>('SELECT name FROM local_contacts ORDER BY name COLLATE NOCASE').map(row => row.name);
+}
+
+export function saveContact(name: string) {
+  const normalized = name.trim().replace(/\s+/g, ' ');
+  if (!normalized || normalized.length > 60) throw new Error('Enter a name between 1 and 60 characters.');
+  db().runSync('INSERT OR IGNORE INTO local_contacts (name) VALUES (?)', normalized);
+  return listContacts();
 }

@@ -1,0 +1,393 @@
+import { useEffect, useRef, useState } from 'react';
+import {
+  AccessibilityInfo, Alert, Animated, BackHandler, KeyboardAvoidingView, Platform, Pressable, ScrollView, StatusBar, StyleSheet, Text, TextInput, View,
+} from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { ActionRow, Detail, type DetailTab, type Jump } from './Detail';
+import { actionId, clock, speakerName, type Highlight, type Meeting, type Reference, type Turn } from './model';
+import { feedback, ReduceMotion, useSystemReduceMotion, useTransition } from './motion';
+import { processMeeting, processorUrl } from './processing';
+import { useRecording } from './recording';
+import { getProcessorUrl, listMeetings, recoverRecordings, removeMeeting, saveMeeting, saveProcessorUrl } from './storage';
+import { Button, color, Icon, IconButton, s, Sheet, Tag } from './ui';
+
+type Route = { meetingId: string; tab: DetailTab; jump?: Jump };
+type Dialog =
+  | { type: 'settings' } | { type: 'title'; meeting: Meeting }
+  | { type: 'turn'; meeting: Meeting; turn: Turn }
+  | { type: 'rename'; meeting: Meeting; turn: Turn }
+  | { type: 'link'; meeting: Meeting; turn: Turn };
+
+const waveform = [9, 17, 23, 15, 31, 44, 29, 40, 51, 29, 17, 34, 42, 54, 39, 25, 16, 32, 45, 34, 21, 12, 18, 10];
+
+function errorMessage(error: unknown) {
+  return error instanceof Error ? error.message : 'Something went wrong. Try again.';
+}
+
+export default function App() {
+  const reduced = useSystemReduceMotion();
+  return <SafeAreaProvider><ReduceMotion.Provider value={reduced}><StatusBar barStyle="dark-content" backgroundColor={color.paper} /><Workspace /></ReduceMotion.Provider></SafeAreaProvider>;
+}
+
+function Workspace() {
+  const [meetings, setMeetings] = useState<Meeting[]>([]);
+  const [ready, setReady] = useState(false);
+  const [home, setHome] = useState<'Meetings' | 'Actions'>('Meetings');
+  const [route, setRoute] = useState<Route>();
+  const [trail, setTrail] = useState<Route[]>([]);
+  const [dialog, setDialog] = useState<Dialog>();
+  const [input, setInput] = useState('');
+  const [accessCode, setAccessCode] = useState('');
+  const [url, setUrl] = useState('');
+  const [token, setToken] = useState('');
+  const [error, setError] = useState('');
+  const [processing, setProcessing] = useState<string>();
+  const [doneOnly, setDoneOnly] = useState(false);
+  const [linkMeeting, setLinkMeeting] = useState<string>();
+  const [filter, setFilter] = useState('');
+  const job = useRef<AbortController | null>(null);
+  const generation = useRef(0);
+  const recording = useRecording(openMeeting, setError);
+  const current = meetings.find(item => item.id === route?.meetingId);
+  const capturing = recording.phase !== 'idle';
+  const captureTransition = useTransition(capturing, 210);
+  const bars = capturing ? waveform.map((_, index) => recording.levels[index - (waveform.length - recording.levels.length)] ?? 0) : waveform.map(height => height / 60);
+
+  function load() {
+    setError('');
+    try {
+      recoverRecordings();
+      setMeetings(listMeetings());
+      setUrl(getProcessorUrl());
+      setReady(true);
+    } catch {
+      setError('Your meeting library could not open.');
+    }
+  }
+
+  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    if (Platform.OS !== 'ios' || recording.phase === 'idle') return;
+    const announcements = {
+      recording: 'Recording', paused: 'Recording paused', interrupted: 'Recording interrupted', saving: 'Saving recording',
+    };
+    AccessibilityInfo.announceForAccessibility(announcements[recording.phase]);
+  }, [recording.phase]);
+
+  function mutate(update: (meetings: Meeting[]) => void) {
+    try {
+      update(listMeetings());
+      setMeetings(listMeetings());
+      return true;
+    } catch (issue) {
+      setError(errorMessage(issue));
+      return false;
+    }
+  }
+
+  function patch(meetingId: string, update: (meeting: Meeting) => Meeting) {
+    return mutate(items => {
+      const item = items.find(entry => entry.id === meetingId);
+      if (item) saveMeeting(update(item));
+    });
+  }
+
+  function openMeeting(meeting: Meeting) {
+    setMeetings(listMeetings());
+    setTrail([]);
+    setRoute({ meetingId: meeting.id, tab: 'Notes' });
+    setError('');
+  }
+
+  function openTurn(meetingId: string, turnId: string) {
+    if (route && route.meetingId !== meetingId) setTrail(previous => [...previous, route]);
+    setRoute({ meetingId, tab: 'Transcript', jump: { turnId, nonce: ++generation.current } });
+    setError('');
+  }
+
+  function back() {
+    if (trail.length) {
+      const previous = trail[trail.length - 1];
+      setTrail(trail.slice(0, -1));
+      setRoute(previous);
+    } else setRoute(undefined);
+    setError('');
+  }
+
+  useEffect(() => {
+    const listener = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (route) { back(); return true; }
+      return capturing;
+    });
+    return () => listener.remove();
+  }, [route, trail, capturing]);
+
+  function settings() {
+    setInput(url);
+    setAccessCode(token);
+    setDialog({ type: 'settings' });
+  }
+
+  async function process(meeting: Meeting) {
+    if (job.current) return;
+    if (!token || !url) return settings();
+    setError('');
+    const confirmed = await new Promise<boolean>(resolve => Alert.alert(
+      'Process this recording?', 'Audio is sent to the processor you configured at ' + url + '.',
+      [{ text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
+        { text: 'Process', onPress: () => resolve(true) }],
+      { cancelable: true, onDismiss: () => resolve(false) },
+    ));
+    if (!confirmed || job.current) return;
+    const controller = new AbortController();
+    job.current = controller;
+    const timeout = setTimeout(() => controller.abort('timeout'), 15 * 60_000);
+    setProcessing(meeting.id);
+    try {
+      const result = await processMeeting(meeting, url, token, controller.signal);
+      if (!controller.signal.aborted) patch(meeting.id, old => ({ ...old, ...result }));
+    } catch (issue) {
+      if (!controller.signal.aborted) setError(errorMessage(issue));
+      else if (controller.signal.reason === 'timeout') setError('Processing timed out. Your audio is still saved.');
+    } finally {
+      clearTimeout(timeout);
+      job.current = null;
+      setProcessing(undefined);
+    }
+  }
+
+  function toggleAction(meeting: Meeting, item: Highlight) {
+    const key = actionId(item);
+    if (patch(meeting.id, old => ({ ...old, completed: old.completed.includes(key)
+      ? old.completed.filter(value => value !== key) : [...old.completed, key] }))) feedback.selection();
+  }
+
+  function editMeeting(meeting: Meeting) {
+    setInput(meeting.title);
+    setDialog({ type: 'title', meeting });
+  }
+
+  function applyLink(source: Meeting, turn: Turn, target: Meeting, targetTurn: Turn) {
+    if (patch(source.id, old => ({
+      ...old, references: [...old.references.filter(item => item.sourceTurn !== turn.id ||
+        item.meetingId !== target.id || item.turnId !== targetTurn.id),
+      { sourceTurn: turn.id, meetingId: target.id, turnId: targetTurn.id }],
+    }))) setDialog(undefined);
+  }
+
+  function unlink(meeting: Meeting, reference: Reference) {
+    patch(meeting.id, old => ({ ...old, references: old.references.filter(item => item.sourceTurn !== reference.sourceTurn ||
+      item.meetingId !== reference.meetingId || item.turnId !== reference.turnId) }));
+  }
+
+  const actions = meetings.flatMap(meeting => (meeting.summary?.highlights ?? []).filter(item => item.kind === 'action')
+    .map(item => ({ meeting, item, complete: meeting.completed.includes(actionId(item)) })));
+  const openCount = actions.filter(item => !item.complete && !item.meeting.sample).length;
+  const filteredActions = actions.filter(item => item.complete === doneOnly);
+  const actualCount = meetings.filter(item => !item.sample).length;
+  const selectedLinkMeeting = meetings.find(item => item.id === linkMeeting);
+  const earlierMeetings = dialog?.type === 'link' ? meetings.filter(item => item.turns?.length &&
+    (item.id === dialog.meeting.id || item.createdAt < dialog.meeting.createdAt)) : [];
+  const matchingTurns = dialog?.type === 'link' ? (selectedLinkMeeting?.turns ?? []).filter(turn =>
+    (selectedLinkMeeting?.id !== dialog.meeting.id || turn.start < dialog.turn.start) &&
+    (!filter.trim() || (turn.text + ' ' + clock(turn.start)).toLowerCase().includes(filter.toLowerCase().trim()))) : [];
+
+  return <SafeAreaView style={s.body}>
+    {error ? <View accessibilityRole="alert" style={styles.error}>
+      <Text style={[s.bodyText, s.fill, { color: color.red }]}>{error}</Text>
+      <IconButton icon="close" label="Dismiss message" action={() => setError('')} />
+    </View> : null}
+    {!ready ? <View style={s.content}><Text style={s.sectionTitle}>Meeting library</Text>
+      <Button label="Retry" action={load} /></View> : current && route ?
+      <Detail key={current.id} meeting={current} meetings={meetings} tab={route.tab} jump={route.jump}
+        setTab={tab => setRoute({ meetingId: current.id, tab })} goBack={back} edit={() => editMeeting(current)}
+        processing={processing === current.id} process={() => void process(current)}
+        cancel={() => job.current?.abort()} toggleAction={item => toggleAction(current, item)}
+        editTurn={turn => setDialog({ type: 'turn', meeting: current, turn })}
+        openTurn={openTurn} removeLink={reference => unlink(current, reference)} onError={setError} /> :
+      <>
+        <ScrollView style={s.fill} contentContainerStyle={s.content}>
+          <View style={s.row}>
+            <View style={s.inline}><View style={styles.brand}><Icon name="pulse" size={24} tint={color.lavender} /></View>
+              <Text style={styles.brandText}>Afterword</Text></View>
+            {!capturing && <IconButton icon="settings-outline" label="Processor settings" action={settings} />}
+          </View>
+          <View style={{ gap: 6, paddingTop: 5 }}>
+            <Text accessibilityRole="header" style={s.title}>{home === 'Meetings' ? 'Meeting desk' : 'Follow-ups'}</Text>
+            <Text style={s.muted}>{home === 'Meetings' ? 'Record a meeting and come back to what matters.' : 'See what needs attention and what’s already done.'}</Text>
+          </View>
+          {(home === 'Meetings' || capturing) && <View style={styles.hero}>
+            <View style={s.row}>
+              <View style={styles.heroLabel}><View style={[styles.dot, capturing && { backgroundColor: '#FF819A' }]} />
+                <Text accessibilityLiveRegion="polite" style={styles.heroStatus}>{({
+                  idle: 'Microphone ready', recording: 'Recording', paused: 'Paused', interrupted: 'Interrupted', saving: 'Save pending',
+                })[recording.phase]}</Text></View>
+              {capturing && <Text accessibilityLabel={'Elapsed ' + clock(recording.seconds)} style={styles.timer}>{clock(recording.seconds)}</Text>}
+            </View>
+            <Animated.View style={[styles.wave, { transform: [{ scaleY: captureTransition.interpolate({ inputRange: [0, 1], outputRange: [0.87, 1] }) }] }]} accessible={false}>
+              {bars.map((level, i) => <View key={i}
+                style={[styles.bar, { height: 5 + level * 46,
+                  backgroundColor: i % 3 === 0 ? '#D1BFFF' : '#9F83E5', opacity: i < 3 || i > 20 ? 0.45 : 0.9 }]} />)}
+            </Animated.View>
+            {capturing ? <View style={s.inline}>
+              {(recording.phase === 'recording' || recording.phase === 'paused') && <View style={s.fill}>
+                <Button label={recording.phase === 'paused' ? 'Resume' : 'Pause'} icon={recording.phase === 'paused' ? 'play' : 'pause'}
+                  variant="light" disabled={recording.busy} action={() => void recording.togglePause()} /></View>}
+              <View style={s.fill}><Button label={recording.phase === 'saving' ? 'Retry save' : 'Stop & save'} icon="stop"
+                variant="danger" disabled={recording.busy} action={() => void recording.finish()} /></View>
+            </View> : <Button label="Start recording" icon="mic" variant="light"
+              disabled={recording.busy} action={() => { setError(''); void recording.start(); }} />}
+          </View>}
+          {home === 'Meetings' && <>
+            {openCount > 0 && <Pressable style={[s.card, s.row]} onPress={() => setHome('Actions')} accessibilityRole="button">
+              <View style={[s.inline, s.fill]}><Icon name="checkbox-outline" tint={color.purple} /><Text style={s.bodyText}>{openCount} open {openCount === 1 ? 'action' : 'actions'}</Text></View>
+              <Icon name="chevron-forward" size={18} tint={color.purple} />
+            </Pressable>}
+            <View style={s.row}><Text accessibilityRole="header" style={s.sectionTitle}>Your meetings</Text>
+              <Text style={s.small}>{actualCount} {actualCount === 1 ? 'recording' : 'recordings'}</Text></View>
+            {meetings.map(meeting => <Pressable key={meeting.id} accessibilityRole="button"
+              disabled={capturing || recording.busy} onPress={() => openMeeting(meeting)} style={({ pressed }) => [s.card, styles.meeting,
+                (pressed || capturing || recording.busy) && { opacity: 0.61 }]}>
+              <View style={styles.meetingIcon}><Icon name={meeting.sample ? 'document-text-outline' : 'mic-outline'} tint={color.purple} /></View>
+              <View style={[s.fill, { gap: 4 }]}>
+                <Text style={styles.meetingTitle}>{meeting.title}</Text>
+                <Text style={s.small}>{meeting.sample ? 'Sample meeting' : new Date(meeting.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                  {' · ' + clock(meeting.duration)}{processing === meeting.id ? ' · Processing' : meeting.turns === undefined ? ' · Audio saved' : meeting.sample ? '' : ' · Notes ready'}</Text>
+              </View>
+              <Icon name="chevron-forward" size={17} tint={color.muted} />
+            </Pressable>)}
+            {!actualCount && <Text style={s.small}>Recordings are saved on this device.</Text>}
+          </>}
+          {home === 'Actions' && <>
+            <View style={s.inline}>
+              <Button label={'Open · ' + actions.filter(item => !item.complete).length} variant={doneOnly ? 'outline' : 'primary'} action={() => setDoneOnly(false)} />
+              <Button label={'Done · ' + actions.filter(item => item.complete).length} variant={doneOnly ? 'primary' : 'outline'} action={() => setDoneOnly(true)} />
+            </View>
+            {!filteredActions.length && <View style={s.card}><Text style={s.muted}>{doneOnly ? 'No completed actions yet.' : 'No open actions.'}</Text></View>}
+            {filteredActions.map(({ meeting, item }) => <View key={meeting.id + actionId(item)} style={s.card}>
+              <View style={s.row}><Text style={[s.small, s.fill]}>{meeting.title}</Text>{meeting.sample && <Tag>Sample</Tag>}</View>
+              <ActionRow meeting={meeting} highlight={item} toggle={() => toggleAction(meeting, item)}
+                open={() => { if (!capturing && !recording.busy) openTurn(meeting.id, item.turnIds[0]); }} />
+            </View>)}
+          </>}
+        </ScrollView>
+        <View style={styles.navigation}>
+          {(['Meetings', 'Actions'] as const).map(item => <Pressable key={item} accessibilityRole="tab"
+            accessibilityState={{ selected: item === home }} onPress={() => setHome(item)} style={styles.navItem}>
+            <Icon name={item === 'Meetings' ? 'albums-outline' : 'checkbox-outline'}
+              tint={item === home ? color.purple : color.muted} />
+            <Text style={[s.link, item !== home && { color: color.muted }]}>{item}</Text>
+          </Pressable>)}
+        </View>
+      </>}
+    {dialog && <Sheet close={() => setDialog(undefined)} title={({
+      settings: 'Local processor', title: 'Meeting options', turn: 'Transcript turn',
+      rename: 'Rename speaker', link: 'Link an earlier moment',
+    })[dialog.type]}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flexShrink: 1 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10, paddingBottom: 4 }}>
+        {dialog.type === 'settings' && <>
+          <Text style={s.muted}>Connect to Afterword running on your computer. The access code is cleared when the app closes.</Text>
+          <View style={s.field}><Text style={s.fieldLabel}>Server URL</Text>
+            <TextInput style={s.input} accessibilityLabel="Server URL" autoCapitalize="none" autoCorrect={false} keyboardType="url"
+              value={input} placeholder="http://192.168.1.10:8787" placeholderTextColor={color.muted} onChangeText={setInput} /></View>
+          <View style={s.field}><Text style={s.fieldLabel}>Access code</Text>
+            <TextInput style={s.input} accessibilityLabel="Access code" secureTextEntry autoCapitalize="none" maxLength={256}
+              value={accessCode} onChangeText={setAccessCode} /></View>
+          <Button label="Save connection" action={() => {
+            try {
+              const valid = processorUrl(input);
+              if (accessCode.trim().length < 24) throw new Error('Enter a processing access code of at least 24 characters.');
+              saveProcessorUrl(valid); setUrl(valid); setToken(accessCode.trim()); setDialog(undefined); setError('');
+            } catch (issue) { Alert.alert('Connection settings', errorMessage(issue)); }
+          }} />
+        </>}
+        {dialog.type === 'title' && <>
+          <Text style={s.fieldLabel}>Meeting title</Text>
+          <TextInput style={s.input} accessibilityLabel="Meeting title" value={input} onChangeText={setInput} maxLength={100} />
+          <Button label="Save title" disabled={!input.trim()} action={() => {
+            if (patch(dialog.meeting.id, old => ({ ...old, title: input.trim() }))) setDialog(undefined);
+          }} />
+          {processing !== dialog.meeting.id && <Button label="Delete meeting" icon="trash-outline" variant="outline"
+            action={() => Alert.alert('Delete this meeting?', 'This removes its audio and notes from this device.',
+              [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: () => {
+                if (mutate(items => {
+                  const selected = items.find(item => item.id === dialog.meeting.id);
+                  if (selected) removeMeeting(selected);
+                })) { setDialog(undefined); back(); }
+              } }])} />}
+        </>}
+        {dialog.type === 'turn' && <>
+          <Text style={s.muted}>{speakerName(dialog.meeting, dialog.turn.speaker) + ' · ' + clock(dialog.turn.start)}</Text>
+          <Button label="Rename this speaker everywhere" variant="outline" icon="person-outline" action={() => {
+            setInput(speakerName(dialog.meeting, dialog.turn.speaker));
+            setDialog({ ...dialog, type: 'rename' });
+          }} />
+          <Text style={s.fieldLabel}>Assign just this turn to</Text>
+          <View style={s.inline}>{[...new Set(dialog.meeting.turns?.map(turn => turn.speaker))].filter(speaker =>
+            speaker !== dialog.turn.speaker).map(speaker => <Button key={speaker} variant="outline"
+              label={speakerName(dialog.meeting, speaker)} action={() => {
+                if (patch(dialog.meeting.id, old => ({ ...old, turns: old.turns?.map(turn =>
+                  turn.id === dialog.turn.id ? { ...turn, speaker } : turn) }))) setDialog(undefined);
+              }} />)}
+            <Button label="New speaker" variant="outline" icon="add" action={() => {
+              if (patch(dialog.meeting.id, old => {
+                const nums = old.turns?.map(turn => Number(turn.speaker)).filter(Number.isFinite) ?? [];
+                const used = Object.keys(old.speakerNames).map(Number).filter(Number.isFinite);
+                const speaker = String(Math.max(0, ...nums, ...used) + 1);
+                return { ...old, turns: old.turns?.map(turn => turn.id === dialog.turn.id ? { ...turn, speaker } : turn) };
+              })) setDialog(undefined);
+            }} /></View>
+          <Button label="Link an earlier moment" icon="link-outline" action={() => {
+            setFilter(''); setLinkMeeting(undefined); setDialog({ ...dialog, type: 'link' });
+          }} />
+        </>}
+        {dialog.type === 'rename' && <>
+          <TextInput style={s.input} accessibilityLabel="Speaker name" maxLength={50} value={input} onChangeText={setInput} />
+          <Button label="Save speaker name" disabled={!input.trim()} action={() => {
+            if (patch(dialog.meeting.id, old => ({ ...old, speakerNames: {
+              ...old.speakerNames, [dialog.turn.speaker]: input.trim(),
+            } }))) setDialog(undefined);
+          }} />
+        </>}
+        {dialog.type === 'link' && <>
+          <Text style={s.muted}>Choose a transcript turn to attach as a manual reference.</Text>
+          {selectedLinkMeeting ? <>
+            <Button label="Change meeting" variant="outline" icon="arrow-back" action={() => { setLinkMeeting(undefined); setFilter(''); }} />
+            <TextInput style={s.input} accessibilityLabel="Search transcript" placeholder="Search words or time" placeholderTextColor={color.muted}
+              value={filter} onChangeText={setFilter} />
+            {!matchingTurns.length && <Text style={s.muted}>No matching earlier turns.</Text>}
+            {matchingTurns.slice(0, 40).map(turn => <Pressable key={turn.id} style={s.card} accessibilityRole="button"
+              onPress={() => applyLink(dialog.meeting, dialog.turn, selectedLinkMeeting, turn)}>
+              <Text style={s.link}>{clock(turn.start) + ' · ' + speakerName(selectedLinkMeeting, turn.speaker)}</Text>
+              <Text style={s.bodyText} numberOfLines={3}>{turn.text}</Text>
+            </Pressable>)}
+            {matchingTurns.length > 40 && <Text style={s.small}>Showing the first 40 matches. Search to narrow the list.</Text>}
+          </> : earlierMeetings.map(item => <Button key={item.id} variant="outline" label={item.id === dialog.meeting.id
+            ? 'This meeting' : item.title + (item.sample ? ' · Sample' : '')} action={() => setLinkMeeting(item.id)} />)}
+        </>}
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </Sheet>}
+  </SafeAreaView>;
+}
+
+const styles = StyleSheet.create({
+  brand: { width: 43, height: 43, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: color.hero },
+  brandText: { color: color.ink, fontWeight: '800', fontSize: 20, letterSpacing: -0.5 },
+  hero: { backgroundColor: color.hero, padding: 17, borderRadius: 25, gap: 12 },
+  heroLabel: { flexDirection: 'row', alignItems: 'center', gap: 7, alignSelf: 'flex-start',
+    backgroundColor: '#403551', borderRadius: 50, paddingHorizontal: 11, paddingVertical: 6 },
+  heroStatus: { color: color.white, fontSize: 12, fontWeight: '700' },
+  dot: { width: 7, height: 7, borderRadius: 7, backgroundColor: '#D5BFFF' },
+  timer: { color: color.white, fontSize: 24, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  wave: { height: 55, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 4 },
+  bar: { width: 4, borderRadius: 4 },
+  meeting: { flexDirection: 'row', alignItems: 'center', gap: 11 },
+  meetingIcon: { backgroundColor: color.pale, height: 44, width: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  meetingTitle: { color: color.ink, fontSize: 16, fontWeight: '800', lineHeight: 20 },
+  navigation: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: color.white,
+    borderTopWidth: 1, borderColor: color.line, paddingVertical: 5 },
+  navItem: { flex: 1, maxWidth: 250, minHeight: 49, alignItems: 'center', justifyContent: 'center', gap: 3 },
+  error: { margin: 12, padding: 9, backgroundColor: color.rose, borderRadius: 14, flexDirection: 'row', gap: 8, alignItems: 'center' },
+});

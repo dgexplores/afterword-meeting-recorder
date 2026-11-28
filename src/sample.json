@@ -1,0 +1,10 @@
+{
+  "turns": [
+    {"id":"1","speaker":"1","start":0,"end":10,"text":"For our pilot launch, I want to keep the first week focused on customer onboarding. Let's invite ten workspace admins and see where they get stuck."},
+    {"id":"2","speaker":"2","start":12,"end":22,"text":"The main risk is support coverage. A small pilot gives us room to answer questions while we improve the setup checklist."},
+    {"id":"3","speaker":"1","start":26,"end":37,"text":"We agreed to start with ten admins on Thursday and keep onboarding live. I'll send the invitations by Wednesday afternoon."},
+    {"id":"4","speaker":"2","start":42,"end":54,"text":"I'll update the setup checklist before launch. We should ask each admin how long it took to reach their first useful result."},
+    {"id":"5","speaker":"1","start":63,"end":72,"text":"Let's come back to the support coverage point. We can keep office hours open on Thursday and review feedback together on Friday."},
+    {"id":"6","speaker":"2","start":76,"end":85,"text":"I agree. We decided to hold a Friday debrief. I'll collect the notes and bring the top three onboarding issues."}
+  ]
+}

@@ -1,0 +1,167 @@
+import { useEffect, useRef, useState } from 'react';
+import { Platform } from 'react-native';
+import {
+  RecordingPresets, requestNotificationPermissionsAsync, requestRecordingPermissionsAsync, setAudioModeAsync,
+  useAudioRecorder, useAudioRecorderState,
+} from 'expo-audio';
+import { randomUUID } from 'expo-crypto';
+import { File } from 'expo-file-system';
+import type { Meeting } from './model';
+import { feedback } from './motion';
+import { audioFile, saveMeeting } from './storage';
+
+const options = { ...RecordingPresets.HIGH_QUALITY, numberOfChannels: 1, sampleRate: 24000, bitRate: 48000, isMeteringEnabled: true };
+type Phase = 'idle' | 'recording' | 'paused' | 'interrupted' | 'saving';
+type Pending = { uri: string; meeting: Meeting };
+
+export function useRecording(onSaved: (meeting: Meeting) => void, onError: (message: string) => void) {
+  const [phase, setPhase] = useState<Phase>('idle');
+  const [saving, setSaving] = useState(false);
+  const [elapsed, setElapsed] = useState(0);
+  const [levels, setLevels] = useState<number[]>([]);
+  const locked = useRef(false);
+  const started = useRef(0);
+  const pending = useRef<Pending | null>(null);
+  const nativeWasRecording = useRef(false);
+  const recorder = useAudioRecorder(options, status => {
+    if (status.hasError && !locked.current) {
+      setPhase('interrupted');
+      onError('The microphone was interrupted. Try saving any audio that was captured.');
+    }
+  });
+  const state = useAudioRecorderState(recorder, 250);
+  useEffect(() => {
+    if (phase !== 'recording' || locked.current) return;
+    if (state.isRecording) {
+      nativeWasRecording.current = true;
+      if (typeof state.metering === 'number' && Number.isFinite(state.metering)) {
+        const level = Math.max(0, Math.min(1, (state.metering + 65) / 60));
+        setLevels(previous => [...previous.slice(-23), level]);
+      }
+    } else if (nativeWasRecording.current && !recorder.getStatus().isRecording) {
+      nativeWasRecording.current = false;
+      setElapsed(previous => Math.max(previous, state.durationMillis));
+      setPhase(state.canRecord ? 'paused' : 'interrupted');
+    }
+  }, [phase, recorder, state]);
+
+  async function run(task: () => Promise<void>) {
+    if (locked.current) return;
+    locked.current = true;
+    setSaving(true);
+    try {
+      await task();
+    } catch (error) {
+      onError(error instanceof Error ? error.message : 'The recording operation failed.');
+    } finally {
+      locked.current = false;
+      setSaving(false);
+    }
+  }
+
+  async function start() {
+    await run(async () => {
+      if (phase !== 'idle') return;
+      const permission = await requestRecordingPermissionsAsync();
+      if (!permission.granted) {
+        throw new Error(permission.canAskAgain
+          ? 'Microphone access is needed to record.'
+          : 'Enable microphone access for Afterword in your device settings.');
+      }
+      let background = true;
+      if (Platform.OS === 'android' && Number(Platform.Version) >= 33) {
+        background = await requestNotificationPermissionsAsync().then(result => result.granted).catch(() => false);
+      }
+      const configure = (allowsBackgroundRecording: boolean) => setAudioModeAsync({
+        allowsRecording: true, allowsBackgroundRecording, playsInSilentMode: true, interruptionMode: 'doNotMix',
+      });
+      try {
+        await configure(background);
+        try {
+          await recorder.prepareToRecordAsync();
+        } catch (error) {
+          if (!background) throw error;
+          await configure(false);
+          await recorder.prepareToRecordAsync();
+          background = false;
+        }
+        recorder.record();
+      } catch {
+        if (recorder.getStatus().canRecord) await recorder.stop().catch(() => {});
+        await setAudioModeAsync({ allowsRecording: false, allowsBackgroundRecording: false }).catch(() => {});
+        throw new Error('The microphone could not start. Please try again.');
+      }
+      nativeWasRecording.current = false;
+      if (!background) onError('Recording works while the app stays open. Allow notifications for background recording.');
+      started.current = Date.now();
+      setElapsed(0);
+      setLevels([]);
+      setPhase('recording');
+      feedback.record();
+    });
+  }
+
+  async function togglePause() {
+    await run(async () => {
+      if (phase === 'recording') {
+        setElapsed(recorder.getStatus().durationMillis);
+        recorder.pause();
+        setPhase('paused');
+        feedback.selection();
+      } else if (phase === 'paused') {
+        nativeWasRecording.current = false;
+        recorder.record();
+        setPhase('recording');
+        feedback.selection();
+      }
+    });
+  }
+
+  async function finish() {
+    await run(async () => {
+      if (phase === 'idle') return;
+      if (!pending.current) {
+        const duration = Math.max(elapsed, recorder.getStatus().durationMillis) / 1000;
+        try {
+          if (phase !== 'interrupted' || recorder.getStatus().canRecord) await recorder.stop();
+        } catch {
+          if (!recorder.uri) {
+            setPhase('idle');
+            throw new Error('The microphone stopped before it produced a recording.');
+          }
+        } finally {
+          await setAudioModeAsync({ allowsRecording: false, allowsBackgroundRecording: false }).catch(() => {});
+        }
+        const uri = recorder.uri;
+        if (!uri || !new File(uri).size) {
+          setPhase('idle');
+          throw new Error('No audio was captured. Start a new recording and try again.');
+        }
+        const id = randomUUID();
+        pending.current = { uri, meeting: {
+          id, filename: 'meeting-' + id + '.m4a', title: 'Untitled meeting', duration,
+          createdAt: started.current || Date.now(), speakerNames: {}, completed: [], references: [],
+        } };
+        setElapsed(duration * 1000);
+        setPhase('saving');
+      }
+      const { uri, meeting } = pending.current;
+      try {
+        const target = audioFile(meeting.filename!);
+        if (!target.exists) new File(uri).move(target);
+        saveMeeting(meeting);
+      } catch {
+        throw new Error('The recording could not be saved. Free some storage and tap Retry save.');
+      }
+      pending.current = null;
+      setPhase('idle');
+      feedback.saved();
+      onSaved(meeting);
+    });
+  }
+
+  return {
+    phase, busy: saving, start, togglePause, finish, levels,
+    seconds: (phase === 'recording' ? Math.max(state.durationMillis, elapsed) : elapsed) / 1000,
+  };
+}

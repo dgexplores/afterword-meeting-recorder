@@ -10,7 +10,14 @@ import type { Meeting } from './model';
 import { feedback } from './motion';
 import { audioFile, saveMeeting } from './storage';
 
-const options = { ...RecordingPresets.HIGH_QUALITY, numberOfChannels: 1, sampleRate: 24000, bitRate: 48000, isMeteringEnabled: true };
+const options = {
+  ...RecordingPresets.HIGH_QUALITY,
+  directory: 'document' as const,
+  numberOfChannels: 1,
+  sampleRate: 24000,
+  bitRate: 48000,
+  isMeteringEnabled: true,
+};
 type Phase = 'idle' | 'recording' | 'paused' | 'interrupted' | 'saving';
 type Pending = { uri: string; meeting: Meeting };
 
@@ -21,6 +28,7 @@ export function useRecording(onSaved: (meeting: Meeting) => void, onError: (mess
   const [levels, setLevels] = useState<number[]>([]);
   const locked = useRef(false);
   const started = useRef(0);
+  const activeMeetingId = useRef<string | null>(null);
   const pending = useRef<Pending | null>(null);
   const nativeWasRecording = useRef(false);
   const recorder = useAudioRecorder(options, status => {
@@ -68,6 +76,8 @@ export function useRecording(onSaved: (meeting: Meeting) => void, onError: (mess
           ? 'Microphone access is needed to record.'
           : 'Enable microphone access for Afterword in your device settings.');
       }
+      const meetingId = randomUUID();
+      activeMeetingId.current = meetingId;
       let background = true;
       if (Platform.OS === 'android' && Number(Platform.Version) >= 33) {
         background = await requestNotificationPermissionsAsync().then(result => result.granted).catch(() => false);
@@ -78,17 +88,18 @@ export function useRecording(onSaved: (meeting: Meeting) => void, onError: (mess
       try {
         await configure(background);
         try {
-          await recorder.prepareToRecordAsync();
+          await recorder.prepareToRecordAsync({ ...options, fileName: `meeting-${meetingId}` });
         } catch (error) {
           if (!background) throw error;
           await configure(false);
-          await recorder.prepareToRecordAsync();
+          await recorder.prepareToRecordAsync({ ...options, fileName: `meeting-${meetingId}` });
           background = false;
         }
         recorder.record();
       } catch {
         if (recorder.getStatus().canRecord) await recorder.stop().catch(() => {});
         await setAudioModeAsync({ allowsRecording: false, allowsBackgroundRecording: false }).catch(() => {});
+        activeMeetingId.current = null;
         throw new Error('The microphone could not start. Please try again.');
       }
       nativeWasRecording.current = false;
@@ -127,6 +138,7 @@ export function useRecording(onSaved: (meeting: Meeting) => void, onError: (mess
         } catch {
           if (!recorder.uri) {
             setPhase('idle');
+            activeMeetingId.current = null;
             throw new Error('The microphone stopped before it produced a recording.');
           }
         } finally {
@@ -135,9 +147,10 @@ export function useRecording(onSaved: (meeting: Meeting) => void, onError: (mess
         const uri = recorder.uri;
         if (!uri || !new File(uri).size) {
           setPhase('idle');
+          activeMeetingId.current = null;
           throw new Error('No audio was captured. Start a new recording and try again.');
         }
-        const id = randomUUID();
+        const id = activeMeetingId.current ?? randomUUID();
         pending.current = { uri, meeting: {
           id, filename: 'meeting-' + id + '.m4a', title: 'Untitled meeting', duration,
           createdAt: started.current || Date.now(), speakerNames: {}, completed: [], references: [],
@@ -154,6 +167,7 @@ export function useRecording(onSaved: (meeting: Meeting) => void, onError: (mess
         throw new Error('The recording could not be saved. Free some storage and tap Retry save.');
       }
       pending.current = null;
+      activeMeetingId.current = null;
       setPhase('idle');
       feedback.saved();
       onSaved(meeting);

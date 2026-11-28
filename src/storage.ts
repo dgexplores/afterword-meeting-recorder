@@ -1,4 +1,4 @@
-import { File, Paths } from 'expo-file-system';
+import { Directory, File, Paths } from 'expo-file-system';
 import { openDatabaseSync } from 'expo-sqlite';
 import type { Meeting } from './model';
 import { earlierSample, sample } from './sample';
@@ -42,13 +42,29 @@ export function saveMeeting(meeting: Meeting) {
 
 export function recoverRecordings() {
   const referenced = new Set(listMeetings().map(meeting => meeting.filename));
-  for (const file of Paths.document.list()) {
-    if (!(file instanceof File) || !/^meeting-[a-f0-9-]+\.m4a$/.test(file.name) ||
-        referenced.has(file.name) || !file.size) continue;
-    saveMeeting({
-      id: file.name.slice(8, -4), filename: file.name, title: 'Recovered recording',
-      createdAt: file.creationTime || Date.now(), duration: 0, speakerNames: {}, completed: [], references: [],
-    });
+  const locations = [
+    Paths.document,
+    new Directory(Paths.document, 'Audio'),
+    new Directory(Paths.document, 'ExpoAudio'),
+  ];
+  for (const location of locations) {
+    if (!location.exists) continue;
+    for (const file of location.list()) {
+      if (!(file instanceof File) || !/^meeting-[a-f0-9-]+\.m4a$/.test(file.name) ||
+          referenced.has(file.name) || !file.size) continue;
+      const target = audioFile(file.name);
+      if (file.uri !== target.uri) {
+        if (target.exists) file.delete();
+        else file.move(target);
+      }
+      if (!target.exists || !target.size) continue;
+      const id = file.name.slice(8, -4);
+      saveMeeting({
+        id, filename: file.name, title: 'Recovered recording',
+        createdAt: target.creationTime || Date.now(), duration: 0, speakerNames: {}, completed: [], references: [],
+      });
+      referenced.add(file.name);
+    }
   }
 }
 

@@ -6,17 +6,36 @@
 
 > **Private pilot preview · 29 November 2026.** Afterword turns a meeting recording into a source-linked brief, a full speaker-labelled chat, and trackable follow-ups. Start with the synthetic sample meetings; real meeting use needs institute hosting and consent approval.
 
+## See the workflow
+
+[![Watch the narrated Afterword workflow](docs/media/Afterword-workflow-map.png)](docs/media/Afterword-Workflow-Pitch.mp4)
+
+**[▶ Watch the 68-second narrated workflow pitch](docs/media/Afterword-Workflow-Pitch.mp4)** · [Pitch brief and demo script](docs/PITCH.md)
+
+Follow one meeting from local recording through speaker-labelled transcript, source-linked minute brief, open/done actions, explicit links to earlier discussion, and selective sharing. The walkthrough uses synthetic sample content and clearly identifies the current iOS Simulator and institute-hosting boundaries.
+
 | Download | What it is |
 | --- | --- |
 | [Android APK](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-preview-2026-11-29) | Install directly on compatible Android phones. See the release notes for signing and updates. |
 | [iOS Simulator app](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-preview-2026-11-29) | Runs in the Mac Simulator. It is not an iPhone-installable build. |
-| [Current preview video](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-preview-2026-11-29) | Silent screen preview using synthetic sample content. |
+| [Silent screen preview](docs/media/Afterword-current-preview.mp4) | Seven app scenes using synthetic sample content. |
 | [Source archive](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-preview-2026-11-29) | Source snapshot and checksum manifest for this pilot tag. |
 
 <p>
   <img src="docs/screenshots/android-chat.png" alt="Android meeting chat, words-only mode" height="520" />
   <img src="docs/screenshots/android-profile-privacy.png" alt="Android profile, microphone permissions and optional biometric lock" height="520" />
 </p>
+
+### Repository map
+
+| Path | Purpose |
+| --- | --- |
+| `src/` | Expo app screens, recording, transcript playback, local storage and motion/accessibility. |
+| `server/` | Zero-cost local processor, diarization/transcription pipeline, summaries and tests. |
+| `assets/` | Synthetic demo meeting audio and app artwork. |
+| `docs/` | Pilot boundaries, pitch brief, screenshots, video and release guidance. |
+| `.github/workflows/` | CI checks, native build verification and private pilot release automation. |
+| `tools/build-workflow-pitch.py` | Rebuild the narrated pitch from the synthetic screen preview on macOS. |
 
 **Current boundary:** the profile is local to one device, not an online account. Meetings do not sync, and the app has no institute login or shared access controls. Do not use real institute meetings until the hosting, consent, and retention requirements below are in place.
 

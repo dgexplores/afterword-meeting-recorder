@@ -153,10 +153,13 @@ jobs:
         run: |
           git archive --format=zip --output=release/Afterword-source.zip "$GITHUB_SHA"
           cp docs/media/Afterword-current-preview.mp4 release/Afterword-current-preview.mp4
+          cp docs/media/Afterword-Workflow-Pitch.mp4 release/Afterword-Workflow-Pitch.mp4
+          cp docs/media/Afterword-workflow-map.png release/Afterword-workflow-map.png
           cp README.md release/Afterword-README.md
+          cp docs/PITCH.md release/Afterword-Pitch-Brief.md
           cd release
           mv app-release.apk Afterword-Android-universal.apk
-          sha256sum Afterword-Android-universal.apk Afterword-iOS-Simulator.zip Afterword-source.zip Afterword-current-preview.mp4 Afterword-README.md > Afterword-SHA256.txt
+          sha256sum Afterword-Android-universal.apk Afterword-iOS-Simulator.zip Afterword-source.zip Afterword-current-preview.mp4 Afterword-Workflow-Pitch.mp4 Afterword-workflow-map.png Afterword-README.md Afterword-Pitch-Brief.md > Afterword-SHA256.txt
       - name: Publish private pilot prerelease
         env:
           GH_TOKEN: ${{ github.token }}
@@ -166,7 +169,10 @@ jobs:
           release/Afterword-iOS-Simulator.zip
           release/Afterword-source.zip
           release/Afterword-current-preview.mp4
+          release/Afterword-Workflow-Pitch.mp4
+          release/Afterword-workflow-map.png
           release/Afterword-README.md
+          release/Afterword-Pitch-Brief.md
           release/Afterword-SHA256.txt
           --repo "$GITHUB_REPOSITORY"
           --title "Afterword private pilot preview · $GITHUB_REF_NAME"

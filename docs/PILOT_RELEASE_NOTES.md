@@ -7,7 +7,7 @@ This is a **prerelease** for evaluation with synthetic sample meetings. It is no
 - **Android universal APK:** install directly on compatible Android phones. This release is signed with the repository's stable pilot signing key, so later pilot APKs built by this workflow can update it in place. Keep the key backed up; never distribute the keystore itself.
 - **iOS Simulator app:** for compatible Mac iOS Simulators only. It cannot be installed on a physical iPhone. iPhone distribution needs Apple signing and an approved route.
 - **Source archive** and **SHA-256 manifest** for the tagged source.
-- **Silent preview video** made from the synthetic sample screens.
+- **Narrated, captioned workflow pitch**, its workflow-map poster, and a clean silent screen preview, all using synthetic sample content.
 
 Android signing certificate SHA-256: `abd1d014fcaa16027475109368b15e4821deb93ad8b67eac9bea7be563e6d411`.
 

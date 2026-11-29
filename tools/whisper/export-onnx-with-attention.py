@@ -55,6 +55,8 @@ ALIGNMENT_HEADS = {
     # Official OpenAI models - trust their metadata
     "tiny.en": USE_MODEL_METADATA,
     "tiny": USE_MODEL_METADATA,
+    # Whisper-base-Hinglish checkpoint-specific heads from its published generation config.
+    "base-hinglish": [(3, 1), (4, 2), (4, 3), (4, 7), (5, 1), (5, 2), (5, 4), (5, 6)],
     "base.en": USE_MODEL_METADATA,
     "base": USE_MODEL_METADATA,
     "small.en": USE_MODEL_METADATA,

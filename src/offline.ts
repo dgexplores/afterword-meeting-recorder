@@ -9,6 +9,7 @@ import { actionId, type Highlight, type Meeting, type Summary, type Transcriptio
 const modelId = 'afterword_offline_model_pack';
 const modelRoot = new Directory(Paths.document, 'AfterwordOfflineModels');
 const whisperRoot = new Directory(modelRoot, 'afterword-whisper-base-attention');
+const hinglishRoot = new Directory(modelRoot, 'afterword-whisper-base-hinglish-attention');
 const segmentationRoot = new Directory(modelRoot, 'afterword-speaker-segmentation');
 const embeddingRoot = new Directory(modelRoot, 'afterword-speaker-embedding');
 const modelPackAsset = require('../assets/generated/AfterwordOfflineModelPack.tar.bz2') as number;
@@ -20,6 +21,9 @@ function modelFilesReady() {
   return new File(whisperRoot, 'base-encoder.int8.onnx').exists &&
     new File(whisperRoot, 'base-decoder.int8.onnx').exists &&
     new File(whisperRoot, 'base-tokens.txt').exists &&
+    new File(hinglishRoot, 'base-hinglish-encoder.int8.onnx').exists &&
+    new File(hinglishRoot, 'base-hinglish-decoder.int8.onnx').exists &&
+    new File(hinglishRoot, 'base-hinglish-tokens.txt').exists &&
     new File(segmentationRoot, 'model.int8.onnx').exists &&
     new File(embeddingRoot, '3dspeaker_speech_eres2net_base_sv_zh-cn_3dspeaker_16k.onnx').exists;
 }
@@ -145,23 +149,34 @@ export async function processMeetingOffline(meeting: Meeting, language: Transcri
   if (!recording.exists || !recording.size) throw new Error('The saved recording could not be found.');
   await downloadOfflineModels();
   if (!modelFilesReady()) throw new Error('Offline speech pack is not installed. Open Speech & processing and install the included pack.');
-  const found = await detectSttModel(pathForNative(whisperRoot.uri));
+  // The fine-tune is intentionally instructed with Whisper's English prompt
+  // token: it emits conversational Hindi in Roman letters and handles Hindi / English
+  // code-switching. Avoid Whisper's base Hindi token path, which can emit Urdu-script
+  // or empty alignments for Hindi audio on Sherpa ONNX.
+  const useHinglish = language !== 'en';
+  const asrRoot = useHinglish ? hinglishRoot : whisperRoot;
+  const modelPrefix = useHinglish ? 'base-hinglish' : 'base';
+  const found = await detectSttModel(pathForNative(asrRoot.uri));
   if (found.type !== 'whisper' || !found.files.encoder || !found.files.decoder || !found.tokensPath) throw new Error('The bundled multilingual speech model is incomplete. Reinstall Afterword or rebuild the offline model pack.');
-  const whisperFiles = await listModelsAtPath(pathForNative(whisperRoot.uri), true);
-  const encoder = whisperFiles.find(path => /base-encoder\.int8\.onnx$/i.test(path)) ?? found.files.encoder;
-  const decoder = whisperFiles.find(path => /base-decoder\.int8\.onnx$/i.test(path)) ?? found.files.decoder;
+  const whisperFiles = await listModelsAtPath(pathForNative(asrRoot.uri), true);
+  const encoderName = new RegExp(`${modelPrefix}-encoder\\.int8\\.onnx$`, 'i');
+  const decoderName = new RegExp(`${modelPrefix}-decoder\\.int8\\.onnx$`, 'i');
+  const encoder = whisperFiles.find(path => encoderName.test(path)) ?? found.files.encoder;
+  const decoder = whisperFiles.find(path => decoderName.test(path)) ?? found.files.decoder;
   const useInt8 = /\.int8\.onnx$/i.test(encoder) && /\.int8\.onnx$/i.test(decoder);
   if (useInt8) {
-    for (const path of whisperFiles.filter(path => /base-(?:encoder|decoder)\.onnx$/i.test(path))) new File(`file://${path}`).delete();
+    const fullPrecision = new RegExp(`${modelPrefix}-(?:encoder|decoder)\\.onnx$`, 'i');
+    for (const path of whisperFiles.filter(path => fullPrecision.test(path))) new File(`file://${path}`).delete();
   }
 
   const wav = new File(Paths.cache, `afterword-${meeting.id}-16k.wav`);
   const asr = await createSTT({
     featConfig: { sampleRate: 16000, featureDim: 80 },
+    decodingMethod: 'greedy_search',
     modelConfig: {
       whisper: {
         encoder, decoder,
-        language: language === 'auto' ? '' : language, task: 'transcribe',
+        language: useHinglish ? 'en' : language, task: 'transcribe',
         enableSegmentTimestamps: true, enableTokenTimestamps: true,
       },
       tokens: found.tokensPath, numThreads: 2, provider: 'cpu', modelType: 'whisper',

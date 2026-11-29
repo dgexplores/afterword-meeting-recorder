@@ -17,6 +17,7 @@ import onnx
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 EXPORTER = ROOT / "tools" / "whisper" / "export-onnx-with-attention.py"
+HINGLISH_CONVERTER = ROOT / "tools" / "convert_hinglish_whisper.py"
 OUTPUT = ROOT / "assets" / "generated" / "AfterwordOfflineModelPack.tar.bz2"
 MODEL_BASE = "https://github.com/k2-fsa/sherpa-onnx/releases/download"
 SEGMENTATION = f"{MODEL_BASE}/speaker-segmentation-models/sherpa-onnx-pyannote-segmentation-3-0.tar.bz2"
@@ -36,7 +37,11 @@ def main() -> None:
         exporter = export / EXPORTER.name
         shutil.copy2(EXPORTER, exporter)
         shutil.copy2(ROOT / "tools" / "whisper" / "export-onnx.py", export / "export_onnx.py")
+        hinglish_converter = export / HINGLISH_CONVERTER.name
+        shutil.copy2(HINGLISH_CONVERTER, hinglish_converter)
         subprocess.run([sys.executable, str(exporter), "--model", "base"], cwd=export, check=True)
+        subprocess.run([sys.executable, str(hinglish_converter), "--output", "base-hinglish.pt"], cwd=export, check=True)
+        subprocess.run([sys.executable, str(exporter), "--model", "base-hinglish"], cwd=export, check=True)
 
         pack = temp / "AfterwordOfflineModels"
         whisper_dir = pack / "afterword-whisper-base-attention"
@@ -49,6 +54,17 @@ def main() -> None:
             raise RuntimeError("Whisper encoder metadata does not declare the attention-enabled model format.")
         if "cross_attention_weights" not in {output.name for output in decoder_onnx.graph.output}:
             raise RuntimeError("Whisper decoder export is missing cross-attention outputs for word alignment.")
+
+        hinglish_dir = pack / "afterword-whisper-base-hinglish-attention"
+        hinglish_dir.mkdir(parents=True)
+        for filename in ("base-hinglish-encoder.int8.onnx", "base-hinglish-decoder.int8.onnx", "base-hinglish-tokens.txt"):
+            shutil.copy2(export / filename, hinglish_dir / filename)
+        hinglish_encoder = onnx.load(str(hinglish_dir / "base-hinglish-encoder.int8.onnx"), load_external_data=False)
+        hinglish_decoder = onnx.load(str(hinglish_dir / "base-hinglish-decoder.int8.onnx"), load_external_data=False)
+        if not any(item.key == "version" and item.value == "2" for item in hinglish_encoder.metadata_props):
+            raise RuntimeError("Whisper Hinglish encoder metadata does not declare the attention-enabled model format.")
+        if "cross_attention_weights" not in {output.name for output in hinglish_decoder.graph.output}:
+            raise RuntimeError("Whisper Hinglish decoder export is missing cross-attention outputs for word alignment.")
 
         segmentation_archive = temp / "speaker-segmentation.tar.bz2"
         fetch(SEGMENTATION, segmentation_archive)
@@ -70,9 +86,12 @@ def main() -> None:
         fetch(EMBEDDING, embedding_dir / pathlib.PurePosixPath(EMBEDDING).name)
 
         (pack / "MODEL-INFO.json").write_text(json.dumps({
-            "recognizer": "OpenAI Whisper base multilingual, Sherpa ONNX attention export, int8",
-            "languages": ["automatic multilingual detection", "English hint", "Hindi hint"],
-            "wordTiming": "cross-attention alignment and DTW token start times",
+            "recognizers": [
+                "OpenAI Whisper base multilingual, Sherpa ONNX attention export, int8 for English-only mode",
+                "Whisper Base Hinglish (English instruction language prompt), pinned MIT checkpoint, Sherpa ONNX attention export, int8 for adaptive and Hindi modes",
+            ],
+            "languages": ["adaptive Hindi-English Hinglish transcription (Roman Hindi + English)", "English-only transcription"],
+            "wordTiming": "cross-attention alignment and DTW token start times for both recognizers",
             "speakerSeparation": "Pyannote segmentation 3.0 and 3D-Speaker ERes2Net base",
             "privateRecordingData": "none; only public model weights are included",
             "exportScriptCommit": "k2-fsa/sherpa-onnx@64754d7a242107e4c570ac7eec4ab866ac52e2e7",
@@ -80,6 +99,7 @@ def main() -> None:
         (pack / "MODEL-LICENSES.txt").write_text(
             "Whisper base weights: OpenAI Whisper, MIT License.\n"
             "Whisper ONNX exporter: sherpa-onnx, Apache License 2.0.\n"
+            "Hinglish Whisper checkpoint: MIT License; see https://huggingface.co/abhishekgautamm/whisper-base-hinglish.\n"
             "Speaker segmentation weights: pyannote/segmentation-3.0, MIT License.\n"
             "Speaker embedding weights: 3D-Speaker ERes2Net, Apache License 2.0.\n"
             "The app generates this pack from the upstream checkpoint and model assets; no meeting recordings are included.\n"

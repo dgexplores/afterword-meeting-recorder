@@ -276,7 +276,7 @@ function Workspace() {
     if (job.current) return;
     setError('');
     const confirmed = await new Promise<boolean>(resolve => Alert.alert(
-      'Process recording?', 'Your audio stays on this phone. First use installs the bundled 119 MB speech pack (about 198 MB after unpacking); no server or model download is needed. Language: ' + ({ auto: 'Automatic · English, Hindi and Hinglish', en: 'English', hi: 'Hindi' } as const)[transcriptionLanguage] + '.',
+      'Process recording?', 'Your audio stays on this phone. First use installs the bundled offline speech pack; no server or model download is needed. Hindi mode writes Hindi in Roman letters, with English words kept in Latin letters. Language: ' + ({ auto: 'Adaptive · Hindi + English', en: 'English only', hi: 'Hindi + English · Roman' } as const)[transcriptionLanguage] + '.',
       [{ text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
         { text: 'Continue on device', onPress: () => resolve(true) }],
       { cancelable: true, onDismiss: () => resolve(false) },
@@ -510,23 +510,23 @@ function Workspace() {
         {dialog.type === 'settings' && <>
           <View style={s.card}>
             <Text style={s.fieldLabel}>Transcript language</Text>
-            <Text style={s.muted}>Automatic mode is designed for English, Hindi and code-switching Hinglish. Speech may be written in Hindi or Roman script depending on the recognizer. This setting is saved on this phone.</Text>
+            <Text style={s.muted}>Adaptive and Hindi modes use the Hinglish recognizer, which writes Hindi in Roman letters and keeps English words in Latin letters. Choose English only for English-dominant meetings. This setting is saved on this phone.</Text>
             {([
-              ['auto', 'Automatic · English, हिन्दी + Hinglish'], ['en', 'English'], ['hi', 'हिन्दी'],
+              ['auto', 'Adaptive · Hindi + English'], ['en', 'English only'], ['hi', 'हिन्दी + English · Roman'],
             ] as const).map(([value, label]) => <Button key={value}
               label={(transcriptionLanguage === value ? '✓ ' : '') + label} variant={transcriptionLanguage === value ? 'primary' : 'outline'}
               action={() => { setTranscriptionLanguage(value); saveTranscriptionLanguage(value); }} />)}
           </View>
           <View style={s.card}>
             <Text style={s.fieldLabel}>On-device speech pack</Text>
-            <Text style={s.muted}>Included in this app · about 119 MB compressed. First install unpacks the speech and speaker models on this phone. After installation, recording transcription and speaker separation need no internet and meeting audio stays on this device.</Text>
+            <Text style={s.muted}>Included in this app. First install unpacks the speech and speaker models on this phone. After installation, recording transcription and speaker separation need no internet and meeting audio stays on this device.</Text>
             {offlineStates.map(({ id, state }) => <Text key={id} style={s.small}>
               On-device speech + speaker separation · {state.status === 'READY' ? 'Ready' : state.status === 'DOWNLOADING' ? 'Preparing' : state.status === 'EXTRACTING' ? 'Installing' : state.status === 'ERROR' ? `Needs retry · ${state.error ?? 'install failed'}` : 'Not installed'}
             </Text>)}
             <Button label={downloadingModels ? 'Installing offline speech pack…' : offlineStates.every(item => item.state.status === 'READY') ? 'Offline speech pack ready' : 'Install offline speech pack · included'}
               icon={downloadingModels ? 'sync-outline' : 'download-outline'} variant={offlineStates.every(item => item.state.status === 'READY') ? 'outline' : 'primary'}
               action={() => void installOfflineModels()} />
-            <Text style={s.muted}>Automatic mode estimates the language separately for each speaker segment. Very fast English–Hindi switches inside one segment can still be misrecognized. Hindi words can appear in Devanagari or Roman letters. Review and correct the transcript before sharing. Hinglish accuracy has not yet been validated with representative human recordings.</Text>
+            <Text style={s.muted}>Adaptive mode transcribes each diarized speaker turn with a model tuned for Hindi-English speech and word timing. Hindi is written in Roman letters (for example, “kal milte hain”) and English stays in Latin letters. Automatic speech recognition can still miss words, names, or fast switches. Listen to the recording, mark unclear words, and correct the transcript before sharing; Afterword does not claim to detect every likely-sounding error automatically.</Text>
             {__DEV__ && <Button label="Run synthetic offline speech check" variant="outline" action={() => void runOfflineSampleCheck()} />}
             {!!offlineCheck && <Text selectable style={s.small}>{offlineCheck}</Text>}
           </View>

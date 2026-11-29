@@ -3,4 +3,5 @@ onnx==1.23.2
 onnxruntime==1.32.0
 onnxscript==0.7.2
 openai-whisper==20250625
+safetensors==0.8.0
 torch==2.14.0

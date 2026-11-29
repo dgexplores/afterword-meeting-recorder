@@ -149,10 +149,8 @@ export async function processMeetingOffline(meeting: Meeting, language: Transcri
   if (!recording.exists || !recording.size) throw new Error('The saved recording could not be found.');
   await downloadOfflineModels();
   if (!modelFilesReady()) throw new Error('Offline speech pack is not installed. Open Speech & processing and install the included pack.');
-  // The fine-tune is intentionally instructed with Whisper's English prompt
-  // token: it emits conversational Hindi in Roman letters and handles Hindi / English
-  // code-switching. Avoid Whisper's base Hindi token path, which can emit Urdu-script
-  // or empty alignments for Hindi audio on Sherpa ONNX.
+  // Use a code-switch-tuned Whisper model for adaptive and Hindi modes. Its Hindi
+  // prompt emits conversational Hindi in Roman letters while retaining English words.
   const useHinglish = language !== 'en';
   const asrRoot = useHinglish ? hinglishRoot : whisperRoot;
   const modelPrefix = useHinglish ? 'base-hinglish' : 'base';
@@ -176,7 +174,7 @@ export async function processMeetingOffline(meeting: Meeting, language: Transcri
     modelConfig: {
       whisper: {
         encoder, decoder,
-        language: useHinglish ? 'en' : language, task: 'transcribe',
+        language: useHinglish ? 'hi' : language, task: 'transcribe',
         enableSegmentTimestamps: true, enableTokenTimestamps: true,
       },
       tokens: found.tokensPath, numThreads: 2, provider: 'cpu', modelType: 'whisper',

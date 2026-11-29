@@ -342,11 +342,6 @@ def load_model(name: str):
             """
             )
         return whisper.load_model(filename)
-    elif name == "base-hinglish":
-        filename = "./base-hinglish.pt"
-        if not Path(filename).is_file():
-            raise ValueError("Please create base-hinglish.pt with tools/convert_hinglish_whisper.py before exporting.")
-        return whisper.load_model(filename)
     elif name == "distil-large-v2":
         filename = "./distil-large-v2-original-model.bin"
         if not Path(filename).is_file():

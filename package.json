@@ -10,6 +10,7 @@
     "server": "node --env-file-if-exists=server/.env server/index.mjs",
     "typecheck": "tsc --noEmit",
     "test": "node --test server/*.test.mjs",
+    "prepare:offline-models": "python3 tools/prepare_offline_models.py",
     "postinstall": "patch-package"
   },
   "dependencies": {

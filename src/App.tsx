@@ -276,7 +276,7 @@ function Workspace() {
     if (job.current) return;
     setError('');
     const confirmed = await new Promise<boolean>(resolve => Alert.alert(
-      'Process recording?', 'Your audio will be processed on this phone and is not uploaded. First-time setup downloads about 255 MB of offline speech models. Language: ' + ({ auto: 'Automatic · English, Hindi and Hinglish', en: 'English', hi: 'Hindi' } as const)[transcriptionLanguage] + '.',
+      'Process recording?', 'Your audio stays on this phone. First use installs the bundled 119 MB speech pack (about 198 MB after unpacking); no server or model download is needed. Language: ' + ({ auto: 'Automatic · English, Hindi and Hinglish', en: 'English', hi: 'Hindi' } as const)[transcriptionLanguage] + '.',
       [{ text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
         { text: 'Continue on device', onPress: () => resolve(true) }],
       { cancelable: true, onDismiss: () => resolve(false) },
@@ -319,7 +319,7 @@ function Workspace() {
       await new File(asset.localUri).copy(target);
       setOfflineCheck('Transcribing synthetic speech on this phone…');
       const result = await processMeetingOffline({ id: `offline-check-${Date.now()}`, title: 'Synthetic offline check', createdAt: Date.now(), duration: 86, filename, speakerNames: {}, completed: [], references: [] }, transcriptionLanguage);
-      setOfflineCheck(result.turns.map(turn => `${turn.start.toFixed(1)}–${turn.end.toFixed(1)}s · Speaker ${turn.speaker}: ${turn.text}`).join('\n'));
+      setOfflineCheck(result.turns.map(turn => `${turn.start.toFixed(1)}–${turn.end.toFixed(1)}s · Speaker ${turn.speaker} · ${turn.words?.length ?? 0} timed words: ${turn.text}`).join('\n'));
     } catch (issue) {
       setOfflineCheck(errorMessage(issue));
     } finally {
@@ -519,14 +519,14 @@ function Workspace() {
           </View>
           <View style={s.card}>
             <Text style={s.fieldLabel}>On-device speech pack</Text>
-            <Text style={s.muted}>One-time download · about 255 MB. Allow about 650 MB free during first-time setup. After it is installed, recording transcription and speaker separation run on this phone. Model downloads need internet; meeting audio does not leave your device.</Text>
+            <Text style={s.muted}>Included in this app · about 119 MB compressed. First install unpacks the speech and speaker models on this phone. After installation, recording transcription and speaker separation need no internet and meeting audio stays on this device.</Text>
             {offlineStates.map(({ id, state }) => <Text key={id} style={s.small}>
-              {id.includes('whisper') ? 'Multilingual speech recognition' : id.includes('segmentation') ? 'Speaker separation' : 'Speaker matching'} · {state.status === 'READY' ? 'Ready' : state.status === 'DOWNLOADING' ? `Downloading ${state.progress?.percent ?? 0}%` : state.status === 'EXTRACTING' ? 'Installing' : state.status === 'ERROR' ? `Needs retry · ${state.error ?? 'download failed'}` : 'Not downloaded'}
+              On-device speech + speaker separation · {state.status === 'READY' ? 'Ready' : state.status === 'DOWNLOADING' ? 'Preparing' : state.status === 'EXTRACTING' ? 'Installing' : state.status === 'ERROR' ? `Needs retry · ${state.error ?? 'install failed'}` : 'Not installed'}
             </Text>)}
-            <Button label={downloadingModels ? 'Downloading offline speech pack…' : offlineStates.every(item => item.state.status === 'READY') ? 'Offline speech pack ready' : 'Download offline speech pack · 255 MB'}
-              icon={downloadingModels ? 'cloud-download-outline' : 'download-outline'} variant={offlineStates.every(item => item.state.status === 'READY') ? 'outline' : 'primary'}
+            <Button label={downloadingModels ? 'Installing offline speech pack…' : offlineStates.every(item => item.state.status === 'READY') ? 'Offline speech pack ready' : 'Install offline speech pack · included'}
+              icon={downloadingModels ? 'sync-outline' : 'download-outline'} variant={offlineStates.every(item => item.state.status === 'READY') ? 'outline' : 'primary'}
               action={() => void installOfflineModels()} />
-            <Text style={s.muted}>Automatic mode lets the multilingual model choose a language for the recording; it may not follow every English–Hindi switch correctly. Hindi words can appear in Devanagari or Roman letters. Review and correct the transcript before sharing. Hinglish accuracy has not yet been validated with representative human recordings.</Text>
+            <Text style={s.muted}>Automatic mode estimates the language separately for each speaker segment. Very fast English–Hindi switches inside one segment can still be misrecognized. Hindi words can appear in Devanagari or Roman letters. Review and correct the transcript before sharing. Hinglish accuracy has not yet been validated with representative human recordings.</Text>
             {__DEV__ && <Button label="Run synthetic offline speech check" variant="outline" action={() => void runOfflineSampleCheck()} />}
             {!!offlineCheck && <Text selectable style={s.small}>{offlineCheck}</Text>}
           </View>
@@ -636,7 +636,8 @@ function Workspace() {
             const corrected = turnText.trim();
             if (!corrected) return Alert.alert('Transcript words', 'Enter the words you can confirm, or keep the original transcript.');
             if (patch(dialog.meeting.id, old => ({ ...old, turns: old.turns?.map(turn => turn.id === dialog.turn.id
-              ? { ...turn, text: corrected, unclearWords: corrected === dialog.turn.text ? reviewRanges : undefined } : turn) }))) setDialog(undefined);
+              ? { ...turn, text: corrected, words: corrected === dialog.turn.text ? turn.words : undefined,
+                unclearWords: corrected === dialog.turn.text ? reviewRanges : undefined } : turn) }))) setDialog(undefined);
           }} />
           <Button label="Rename this speaker everywhere" variant="outline" icon="person-outline" action={() => {
             setInput(speakerName(dialog.meeting, dialog.turn.speaker));

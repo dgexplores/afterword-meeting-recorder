@@ -1,41 +1,75 @@
-import { ModelDownloadManager, createSTT, createOfflineSpeakerDiarization, detectSttModel, listModelsAtPath } from 'expo-sherpa-onnx';
-import type { ModelManifest, ModelState, ModelStateListener } from 'expo-sherpa-onnx';
+import SherpaOnnx, { createSTT, createOfflineSpeakerDiarization, detectSttModel, listModelsAtPath } from 'expo-sherpa-onnx';
+import type { ModelState, ModelStateListener } from 'expo-sherpa-onnx';
 import Converter from '../modules/afterword-audio/src/AfterwordAudioConverterModule';
-import { File, Paths } from 'expo-file-system';
+import { Asset } from 'expo-asset';
+import { Directory, File, Paths } from 'expo-file-system';
 import { audioFile } from './storage';
 import { actionId, type Highlight, type Meeting, type Summary, type TranscriptionLanguage, type Turn } from './model';
 
-const modelBase = 'https://github.com/k2-fsa/sherpa-onnx/releases/download';
-export const offlineModels: ModelManifest = {
-  afterword_whisper_base: {
-    useCase: 'asr-offline', url: `${modelBase}/asr-models/sherpa-onnx-whisper-base.tar.bz2`,
-    archiveFormat: 'tar.bz2', version: 'sherpa-onnx-base-int8-2026-11', sizeBytes: 207_557_382,
-    expectedDir: 'afterword-whisper-base',
-  },
-  afterword_speaker_segmentation: {
-    useCase: 'speaker-diarization', url: `${modelBase}/speaker-segmentation-models/sherpa-onnx-pyannote-segmentation-3-0.tar.bz2`,
-    archiveFormat: 'tar.bz2', version: 'pyannote-segmentation-3.0', sizeBytes: 6_958_444,
-    expectedDir: 'afterword-speaker-segmentation',
-  },
-  afterword_speaker_embedding: {
-    useCase: 'speaker-embedding', url: `${modelBase}/speaker-recongition-models/3dspeaker_speech_eres2net_base_sv_zh-cn_3dspeaker_16k.onnx`,
-    archiveFormat: 'raw', version: '3dspeaker-eres2net-base-16k', sizeBytes: 39_593_762,
-    expectedDir: 'afterword-speaker-embedding',
-  },
-};
+const modelId = 'afterword_offline_model_pack';
+const modelRoot = new Directory(Paths.document, 'AfterwordOfflineModels');
+const whisperRoot = new Directory(modelRoot, 'afterword-whisper-base-attention');
+const segmentationRoot = new Directory(modelRoot, 'afterword-speaker-segmentation');
+const embeddingRoot = new Directory(modelRoot, 'afterword-speaker-embedding');
+const modelPackAsset = require('../assets/generated/AfterwordOfflineModelPack.tar.bz2') as number;
+const listeners = new Set<ModelStateListener>();
+let modelState: ModelState = { status: 'MISSING', progress: null, error: null, localPath: null, version: 'attention-base-2026-11' };
+let modelInstallPromise: Promise<void> | undefined;
 
-ModelDownloadManager.initialize(offlineModels);
+function modelFilesReady() {
+  return new File(whisperRoot, 'base-encoder.int8.onnx').exists &&
+    new File(whisperRoot, 'base-decoder.int8.onnx').exists &&
+    new File(whisperRoot, 'base-tokens.txt').exists &&
+    new File(segmentationRoot, 'model.int8.onnx').exists &&
+    new File(embeddingRoot, '3dspeaker_speech_eres2net_base_sv_zh-cn_3dspeaker_16k.onnx').exists;
+}
+
+function setModelState(state: ModelState) {
+  modelState = state;
+  for (const listener of listeners) listener(modelId, state);
+}
 
 export function offlineModelStates() {
-  return Object.keys(offlineModels).map(id => ({ id, state: ModelDownloadManager.getModelState(id) }));
+  if (modelFilesReady() && modelState.status !== 'READY') {
+    modelState = { status: 'READY', progress: null, error: null, localPath: modelRoot.uri, version: 'attention-base-2026-11' };
+  }
+  return [{ id: modelId, state: modelState }];
 }
 
 export function watchOfflineModels(listener: ModelStateListener) {
-  return ModelDownloadManager.subscribe(listener);
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
 }
 
 export async function downloadOfflineModels() {
-  for (const id of Object.keys(offlineModels)) await ModelDownloadManager.ensureModelReady(id, { maxRetries: 3 });
+  if (modelFilesReady()) {
+    setModelState({ status: 'READY', progress: null, error: null, localPath: modelRoot.uri, version: 'attention-base-2026-11' });
+    return;
+  }
+  if (modelInstallPromise) return modelInstallPromise;
+  modelInstallPromise = installBundledModels();
+  try {
+    await modelInstallPromise;
+  } finally {
+    modelInstallPromise = undefined;
+  }
+}
+
+async function installBundledModels() {
+  setModelState({ status: 'DOWNLOADING', progress: null, error: null, localPath: null, version: null });
+  try {
+    const asset = await Asset.fromModule(modelPackAsset).downloadAsync();
+    if (!asset.localUri) throw new Error('The bundled offline speech pack is missing from this installation. Reinstall Afterword.');
+    setModelState({ status: 'EXTRACTING', progress: null, error: null, localPath: null, version: null });
+    if (modelRoot.exists) modelRoot.delete();
+    const result = await SherpaOnnx.extractTarBz2(pathForNative(asset.localUri), pathForNative(Paths.document.uri));
+    if (!result.success || !modelFilesReady()) throw new Error(result.reason ?? 'The bundled offline model pack could not be installed. Reinstall Afterword.');
+    setModelState({ status: 'READY', progress: null, error: null, localPath: modelRoot.uri, version: 'attention-base-2026-11' });
+  } catch (issue) {
+    const message = issue instanceof Error ? issue.message : 'The bundled offline model pack could not be installed.';
+    setModelState({ status: 'ERROR', progress: null, error: message, localPath: null, version: null });
+    throw issue;
+  }
 }
 
 function pathForNative(uri: string) {
@@ -81,18 +115,39 @@ function flagUnclear(text: string) {
   return spans.length ? spans : undefined;
 }
 
+function timedWords(tokens: string[], timestamps: number[], offset: number, turnEnd: number, text: string) {
+  if (!tokens.length || tokens.length !== timestamps.length || tokens.join('').trim() !== text.trim()) return undefined;
+
+  const words: Array<{ text: string; start: number }> = [];
+  let current = '';
+  let currentStart = 0;
+  const flush = () => {
+    const word = current.trim();
+    if (word) words.push({ text: word, start: Math.min(turnEnd, Math.max(offset, currentStart)) });
+    current = '';
+  };
+
+  tokens.forEach((token, index) => {
+    if (!token) return;
+    if (/^\s/u.test(token) && current) flush();
+    const piece = token.trimStart();
+    if (!piece) return;
+    if (!current) currentStart = offset + timestamps[index];
+    current += piece;
+  });
+  flush();
+  return words.length ? words : undefined;
+}
+
 export async function processMeetingOffline(meeting: Meeting, language: TranscriptionLanguage) {
   if (!meeting.filename) throw new Error('This meeting has no saved recording.');
   const recording = audioFile(meeting.filename);
   if (!recording.exists || !recording.size) throw new Error('The saved recording could not be found.');
   await downloadOfflineModels();
-  const modelRoot = ModelDownloadManager.getLocalPath('afterword_whisper_base');
-  const segmentationRoot = ModelDownloadManager.getLocalPath('afterword_speaker_segmentation');
-  const embeddingRoot = ModelDownloadManager.getLocalPath('afterword_speaker_embedding');
-  if (!modelRoot || !segmentationRoot || !embeddingRoot) throw new Error('Offline speech models are not ready. Open Speech settings and download the language pack.');
-  const found = await detectSttModel(pathForNative(modelRoot));
-  if (found.type !== 'whisper' || !found.files.encoder || !found.files.decoder || !found.tokensPath) throw new Error('The downloaded multilingual speech model is incomplete. Delete it in Speech settings and download again.');
-  const whisperFiles = await listModelsAtPath(pathForNative(modelRoot), true);
+  if (!modelFilesReady()) throw new Error('Offline speech pack is not installed. Open Speech & processing and install the included pack.');
+  const found = await detectSttModel(pathForNative(whisperRoot.uri));
+  if (found.type !== 'whisper' || !found.files.encoder || !found.files.decoder || !found.tokensPath) throw new Error('The bundled multilingual speech model is incomplete. Reinstall Afterword or rebuild the offline model pack.');
+  const whisperFiles = await listModelsAtPath(pathForNative(whisperRoot.uri), true);
   const encoder = whisperFiles.find(path => /base-encoder\.int8\.onnx$/i.test(path)) ?? found.files.encoder;
   const decoder = whisperFiles.find(path => /base-decoder\.int8\.onnx$/i.test(path)) ?? found.files.decoder;
   const useInt8 = /\.int8\.onnx$/i.test(encoder) && /\.int8\.onnx$/i.test(decoder);
@@ -107,7 +162,7 @@ export async function processMeetingOffline(meeting: Meeting, language: Transcri
       whisper: {
         encoder, decoder,
         language: language === 'auto' ? '' : language, task: 'transcribe',
-        enableSegmentTimestamps: true, enableTokenTimestamps: false,
+        enableSegmentTimestamps: true, enableTokenTimestamps: true,
       },
       tokens: found.tokensPath, numThreads: 2, provider: 'cpu', modelType: 'whisper',
     } as any,
@@ -115,11 +170,11 @@ export async function processMeetingOffline(meeting: Meeting, language: Transcri
   let diarizer: Awaited<ReturnType<typeof createOfflineSpeakerDiarization>> | undefined;
   try {
     await Converter.convertToMonoWav(recording.uri, wav.uri, 16000);
-    const segmentationFiles = await listModelsAtPath(pathForNative(segmentationRoot), true);
-    const embeddingFiles = await listModelsAtPath(pathForNative(embeddingRoot), true);
+    const segmentationFiles = await listModelsAtPath(pathForNative(segmentationRoot.uri), true);
+    const embeddingFiles = await listModelsAtPath(pathForNative(embeddingRoot.uri), true);
     const segmentationModel = segmentationFiles.find(path => /model\.int8\.onnx$/i.test(path)) ?? segmentationFiles.find(path => /model\.onnx$/i.test(path));
     const embeddingModel = embeddingFiles.find(path => /3dspeaker_speech_eres2net_base_sv_zh-cn_3dspeaker_16k\.onnx$/i.test(path));
-    if (!segmentationModel || !embeddingModel) throw new Error('Speaker model files are missing. Delete and download the offline pack again.');
+    if (!segmentationModel || !embeddingModel) throw new Error('Speaker model files are missing. Reinstall Afterword or rebuild the offline model pack.');
     diarizer = await createOfflineSpeakerDiarization({
       segmentation: { pyannote: { model: pathForNative(segmentationModel) }, numThreads: 2, provider: 'cpu' },
       embedding: { model: pathForNative(embeddingModel), numThreads: 2, provider: 'cpu' },
@@ -132,7 +187,9 @@ export async function processMeetingOffline(meeting: Meeting, language: Transcri
       return {
         id: `${meeting.id}-offline-${index}`,
         start: Math.max(0, item.start), end: Math.max(item.start, item.end),
-        speaker: `speaker-${item.speaker}`, text, unclearWords: flagUnclear(text),
+        speaker: `speaker-${item.speaker}`, text,
+        words: timedWords(item.tokens ?? [], item.timestamps ?? [], item.start, item.end, text),
+        unclearWords: flagUnclear(text),
       };
     }).sort((a, b) => a.start - b.start);
     if (!turns.length) throw new Error('No speech was recognized. The audio is still saved; check microphone quality or choose another language hint.');

@@ -1,0 +1,13 @@
+diff --git a/node_modules/expo-sherpa-onnx/build/ExpoSherpaOnnx.types.d.ts b/node_modules/expo-sherpa-onnx/build/ExpoSherpaOnnx.types.d.ts
+index 14bc45b..2a8a5f4 100644
+--- a/node_modules/expo-sherpa-onnx/build/ExpoSherpaOnnx.types.d.ts
++++ b/node_modules/expo-sherpa-onnx/build/ExpoSherpaOnnx.types.d.ts
+@@ -490,6 +490,8 @@ export type TranscribedDiarizationSegment = {
+     start: number;
+     end: number;
+     text: string;
++    tokens: string[];
++    timestamps: number[];
+ };
+ export type StreamingPipelineConfig = {
+     denoiser?: OnlineSpeechDenoiserConfig;

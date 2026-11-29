@@ -1,5 +1,7 @@
 export type Turn = {
   id: string; start: number; end: number; speaker: string; text: string;
+  /** Word start times supplied by an attention-enabled recognizer, when available. */
+  words?: Array<{ text: string; start: number }>;
   /** Character ranges the recognizer or the user marked for human review. */
   unclearWords?: Array<{ from: number; to: number }>;
 };

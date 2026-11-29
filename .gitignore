@@ -14,6 +14,7 @@ server/.env
 *.log
 .venv/
 server/models/
+assets/generated/
 __pycache__/
 *.m4a
 !assets/sample.m4a

@@ -1,0 +1,66 @@
+diff --git a/node_modules/expo-sherpa-onnx/android/src/main/java/expo/modules/sherpaonnx/ExpoSherpaOnnxModule.kt b/node_modules/expo-sherpa-onnx/android/src/main/java/expo/modules/sherpaonnx/ExpoSherpaOnnxModule.kt
+index dd04cd4..0a12151 100644
+--- a/node_modules/expo-sherpa-onnx/android/src/main/java/expo/modules/sherpaonnx/ExpoSherpaOnnxModule.kt
++++ b/node_modules/expo-sherpa-onnx/android/src/main/java/expo/modules/sherpaonnx/ExpoSherpaOnnxModule.kt
+@@ -214,6 +214,8 @@ class ExpoSherpaOnnxModule : Module() {
+             "start" to segment.start.toDouble(),
+             "end" to segment.end.toDouble(),
+             "text" to result.text,
++            "tokens" to result.tokens.toList(),
++            "timestamps" to result.timestamps.map { it.toDouble() },
+           )
+         } finally {
+           stream.release()
+diff --git a/node_modules/expo-sherpa-onnx/ios/ExpoSherpaOnnxModule.swift b/node_modules/expo-sherpa-onnx/ios/ExpoSherpaOnnxModule.swift
+index d79b622..551d84e 100644
+--- a/node_modules/expo-sherpa-onnx/ios/ExpoSherpaOnnxModule.swift
++++ b/node_modules/expo-sherpa-onnx/ios/ExpoSherpaOnnxModule.swift
+@@ -913,6 +913,8 @@ public class ExpoSherpaOnnxModule: Module {
+           "start": Double(seg.start),
+           "end": Double(seg.end),
+           "text": result.text,
++          "tokens": result.tokens,
++          "timestamps": result.timestamps.map(Double.init),
+         ] as [String: Any]
+       }
+     }
+diff --git a/node_modules/expo-sherpa-onnx/ios/SherpaOnnx.swift b/node_modules/expo-sherpa-onnx/ios/SherpaOnnx.swift
+index a5e6113..282fddc 100644
+--- a/node_modules/expo-sherpa-onnx/ios/SherpaOnnx.swift
++++ b/node_modules/expo-sherpa-onnx/ios/SherpaOnnx.swift
+@@ -648,6 +648,14 @@ class SherpaOnnxOfflineRecongitionResult {
+     return String(cString: cstr)
+   }()
+
++  private lazy var _tokens: [String] = {
++    guard let tokensPointer = result.pointee.tokens_arr else { return [] }
++    return (0..<count).compactMap { index in
++      guard let ptr = tokensPointer[index] else { return nil }
++      return String(cString: ptr)
++    }
++  }()
++
+   private lazy var _timestamps: [Float] = {
+     guard let p = result.pointee.timestamps else { return [] }
+     return (0..<result.pointee.count).map { p[Int($0)] }
+@@ -696,6 +704,7 @@ class SherpaOnnxOfflineRecongitionResult {
+   /// For Chinese models, it contains Chinese words.
+   var text: String { _text }
+   var count: Int { Int(result.pointee.count) }
++  var tokens: [String] { _tokens }
+   var timestamps: [Float] { _timestamps }
+
+   // Non-empty for TDT models. Empty for all other non-TDT models
+diff --git a/node_modules/expo-sherpa-onnx/src/ExpoSherpaOnnx.types.ts b/node_modules/expo-sherpa-onnx/src/ExpoSherpaOnnx.types.ts
+index 67c5043..7dd8bc8 100644
+--- a/node_modules/expo-sherpa-onnx/src/ExpoSherpaOnnx.types.ts
++++ b/node_modules/expo-sherpa-onnx/src/ExpoSherpaOnnx.types.ts
+@@ -651,6 +651,8 @@ export type TranscribedDiarizationSegment = {
+   start: number;
+   end: number;
+   text: string;
++  tokens: string[];
++  timestamps: number[];
+ };
+
+ // =============================================================================

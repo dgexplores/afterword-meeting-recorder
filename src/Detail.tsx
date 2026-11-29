@@ -269,7 +269,7 @@ export function Detail(props: Props) {
                 <Text style={s.link}>{clock(start)}</Text>
               </Pressable>)}
             </ScrollView>
-            <Text style={s.small}>{voiceClips ? 'Voice clips are on. Play a single speaker turn; the clip stops at the end of that turn.' : 'Words only. Turn on Voice clips to hear individual speaker turns, or choose Full audio for the whole meeting.'} Use the pencil to correct a speaker or link an earlier moment.</Text>
+            <Text style={s.small}>{voiceClips ? 'Voice clips are on. Play a single speaker turn, or tap an underlined word to start from that word.' : 'Words only. Turn on Voice clips or Full audio; then tap an underlined word to jump to that moment.'} Use the pencil to correct a speaker or link an earlier moment.</Text>
           </View>
           {!visible.length && <Text style={s.muted}>No transcript turns in this minute.</Text>}
           {visible.map(turn => <TranscriptCard key={turn.id} side={[...new Set(meeting.turns?.map(part => part.speaker))].indexOf(turn.speaker) % 2 === 1 ? 'right' : 'left'} focused={highlighted === turn.id} playing={activeId === turn.id}
@@ -290,7 +290,8 @@ export function Detail(props: Props) {
               <IconButton icon="pencil-outline" label={'Edit turn at ' + clock(turn.start)} action={() => props.editTurn(turn)} />
             </View>
             {!!turn.unclearWords?.length && <Tag>Check highlighted words</Tag>}
-            <TranscriptText turn={turn} />
+            <TranscriptText turn={turn}
+              onWordPress={audio && (voiceClips || showAudio) ? seconds => void playAt(seconds) : undefined} />
             {meeting.references.filter(item => item.sourceTurn === turn.id).map(reference => {
               const target = meetings.find(item => item.id === reference.meetingId);
               const linked = target?.turns?.find(item => item.id === reference.turnId);
@@ -320,9 +321,28 @@ function TranscriptCard({ focused, playing, side, children, onLayout }: React.Co
   </View>;
 }
 
-function TranscriptText({ turn }: { turn: Turn }) {
+function TranscriptText({ turn, onWordPress }: { turn: Turn; onWordPress?: (seconds: number) => void }) {
   const ranges = [...(turn.unclearWords ?? [])].filter(range => range.from >= 0 && range.to <= turn.text.length && range.to > range.from)
     .sort((a, b) => a.from - b.from);
+  const words = turn.words?.filter(word => word.text && Number.isFinite(word.start)) ?? [];
+  if (words.length && onWordPress) {
+    const spans = [];
+    let cursor = 0;
+    for (const [index, word] of words.entries()) {
+      const start = turn.text.indexOf(word.text, cursor);
+      if (start < 0) continue;
+      const end = start + word.text.length;
+      spans.push(<Text key={'before-' + index}>{turn.text.slice(cursor, start)}</Text>);
+      const needsReview = ranges.some(range => range.from < end && range.to > start);
+      spans.push(<Text key={'word-' + index} accessibilityRole="button"
+        accessibilityLabel={`Play ${word.text} at ${clock(word.start)}`}
+        onPress={() => onWordPress(word.start)}
+        style={needsReview ? detail.unclearWord : detail.timedWord}>{word.text}</Text>);
+      cursor = end;
+    }
+    spans.push(<Text key="word-tail">{turn.text.slice(cursor)}</Text>);
+    return <Text style={s.bodyText} accessibilityLabel={turn.text + '. Timed words can be tapped to play from that moment.'}>{spans}</Text>;
+  }
   if (!ranges.length) return <Text style={s.bodyText}>{turn.text}</Text>;
   const spans = [];
   let cursor = 0;
@@ -367,6 +387,7 @@ const detail = StyleSheet.create({
     borderColor: color.line, borderWidth: 1 },
   clip: { overflow: 'hidden' },
   unclearWord: { color: '#7B4A00', backgroundColor: '#FFE7A8', textDecorationLine: 'underline', fontWeight: '800' },
+  timedWord: { textDecorationLine: 'underline', textDecorationColor: '#8D74C7' },
   focus: { borderColor: color.purple, borderWidth: 2 },
   reference: { flexDirection: 'row', gap: 8, alignItems: 'center', padding: 9, borderRadius: 12, backgroundColor: color.paper },
 });

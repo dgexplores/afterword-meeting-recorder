@@ -4,7 +4,7 @@
 ![Android](https://img.shields.io/badge/Android-APK%20pilot-3DDC84?logo=android&logoColor=white)
 ![iOS](https://img.shields.io/badge/iOS-Simulator%20build-111111?logo=apple&logoColor=white)
 
-> **Private pilot preview · 29 November 2026.** Afterword turns a meeting recording into a source-linked brief, a full speaker-labelled chat, and trackable follow-ups. Start with the synthetic sample meetings; real meeting use needs institute hosting and consent approval.
+> **Private pilot preview · 29 November 2026.** Afterword turns a meeting recording into a source-linked brief, a full speaker-labelled chat, and trackable follow-ups. Start with the synthetic sample meetings. Real meetings need participant consent and the institute's recording/retention approval; transcription runs locally and needs no institute server.
 
 ## See the workflow
 
@@ -31,7 +31,7 @@ Follow one meeting from local recording through speaker-labelled transcript, sou
 | Path | Purpose |
 | --- | --- |
 | `src/` | Expo app screens, recording, transcript playback, local storage and motion/accessibility. |
-| `server/` | Zero-cost local processor, diarization/transcription pipeline, summaries and tests. |
+| `server/` | Earlier optional processor and synthetic fixtures; the app does not require it. |
 | `assets/` | Synthetic demo meeting audio and app artwork. |
 | `docs/` | Pilot boundaries, pitch brief, screenshots, video and release guidance. |
 | `.github/workflows/` | CI checks, native build verification and private pilot release automation. |
@@ -39,9 +39,9 @@ Follow one meeting from local recording through speaker-labelled transcript, sou
 
 **Current boundary:** the profile is local to one device, not an online account. Meetings do not sync, and the app has no institute login or shared access controls. Do not use real institute meetings until the hosting, consent, and retention requirements below are in place.
 
-Afterword is a mobile meeting notebook for a small, institute-only pilot. Capture a conversation, review short notes or the speaker transcript, and keep track of follow-ups. Record, pause, save, replay, edit notes, manage follow-ups and share selected text on the phone without a computer connection. Real-recording transcription, diarization and generated summaries currently require the optional processor described below; the synthetic **Sample meetings** work without it. Fully on-device AI processing is a required next step before this can be called a completely standalone meeting assistant. This repository uses Expo Continuous Native Generation (CNG): `app.json` and its config plugins define the native projects, while generated `ios/` and `android/` folders stay out of version control. Generate them from a clean checkout before building.
+Afterword is a mobile meeting notebook designed to record, save, replay, transcribe and summarize on the phone without a computer or connected server. The first-time offline speech pack is downloaded once; after that, speech recognition, speaker separation and heuristic notes run locally. Automatic mode uses multilingual Whisper for English, Hindi and code-switching, with English-only and Hindi-only hints. Real English, Hindi and Hinglish accuracy has not been validated against representative human meetings; the current synthetic Hindi test was misrecognized, so inspect and correct the transcript before sharing. Transcript text is grouped into diarized speaker turns, not individually word-timed captions. Whisper's token-level timestamps need a separate attention-enabled model export; the current downloadable model does not provide that data. The app can automatically flag explicit inaudible/unclear markers and lets the reviewer select any words they want highlighted and corrected. It does not currently expose model confidence or automatically detect every misheard word. This repository uses Expo Continuous Native Generation (CNG): `app.json` and its config plugins define the native projects, while generated `ios/` and `android/` folders stay out of version control. Generate them from a clean checkout before building.
 
-On first launch, the app asks for a device-local profile name, with optional institute/team and work email fields. **This is a profile label, not sign-in**: no account is created, the email is not verified, and the profile does not sync. Profile & privacy settings show microphone permission status and link to the operating system settings. Users can optionally protect the local library with device biometrics and manually lock it; the processor access code is cleared on lock. There is no central identity provider, organization membership, role/permission service, automatic background lock, or cross-device account recovery in this pilot build.
+On first launch, the app asks for a device-local profile name, with optional institute/team and work email fields. **This is a profile label, not sign-in**: no account is created, the email is not verified, and the profile does not sync. Profile & privacy settings show microphone permission status and link to the operating system settings. Users can optionally protect the local library with device biometrics and manually lock it. There is no central identity provider, organization membership, role/permission service, automatic background lock, or cross-device account recovery in this pilot build.
 
 ### Background recording
 
@@ -53,7 +53,7 @@ The recorder starts while Afterword is open and uses Android's microphone foregr
 2. In **Brief**, scan only the source-linked key points, decisions, follow-ups, questions, concerns, and differing views by minute. Tap a source time to open that part of **Chat**, the complete timestamped, WhatsApp-style words-only transcript with speaker labels. Turn on **Voice clips** to reveal per-turn playback, or choose **Full audio** to hear the whole recording. The active speaker turn lights up during playback.
 3. Before recording, add expected participants. Their names are stored in a private on-device contact list. After processing, use the pencil on a diarized speaker to assign that speaker to a participant, rename it, reassign one turn, or manually link an earlier turn. Open the pilot sample’s link at **01:03** to jump back to the earlier support meeting.
 4. In **Follow-ups**, filter by assigned person or unassigned, and switch between **Open** and **Done**. Mark an item complete with its checkbox. Owner assignment is explicit and local; it remains distinct from the speaker who originally said it. Sample actions are labeled.
-5. For your own session, tap **Start recording**, then **Pause**, **Resume**, or **Stop & save**. Playback works locally. Choose **Process recording** when you're ready to send the file to the configured processor.
+5. For your own session, tap **Start recording**, then **Pause**, **Resume**, or **Stop & save**. Playback works locally. Choose **Process recording** to download the speech pack if needed, then transcribe on the phone. No recording is sent to a processor.
 6. From a meeting, tap **Share** and choose the brief, decisions and follow-ups, or the full transcript. Afterword prepares a text file and opens the operating system share sheet; choose WhatsApp or another installed app and select recipients there. Audio is not included and nothing is sent until you select a destination.
 
 ## Profile, access and permissions
@@ -61,7 +61,7 @@ The recorder starts while Afterword is open and uses Android's microphone foregr
 - The first-run profile stays on this phone. It is editable under **Profile & privacy** and is not an institute identity or verified email.
 - The only runtime-sensitive permission requested by the app is microphone access, and it is requested when recording starts. The profile screen displays its status and opens the OS app settings. Afterword does not request access to the system contacts, camera, or location.
 - Optional Face ID, Touch ID, or fingerprint lock uses the device's native biometric prompt. It protects this app only when the user manually locks it; it does not encrypt or sync the database by itself. Device access controls and backups remain important.
-- **Lock Afterword** clears the in-memory processor access code. It does not sign out of an institute account because this app has no server account system.
+- **Lock Afterword** hides the local library behind the selected device authentication. It does not sign out of an institute account because the app has no server account system.
 - There are no organization roles or shared permissions yet. Meetings and notes are visible to anyone who can access this app on the unlocked device. Do not use shared devices for confidential recordings without the institute's device-management and account controls.
 - A real multi-person deployment needs an institute identity provider, verified account lifecycle, server authorization per user/team, secure token storage, recovery/revocation, and a policy for transferring and deleting meeting data. These require an approved institute endpoint and administrator decisions; they are not simulated by the local profile.
 
@@ -119,35 +119,20 @@ Chat is the complete timestamped turn-by-turn transcript; audio is opt-in, and i
 
 Participant names are a local contact list. Diarization labels are produced independently for each recording; the recorder must assign names manually. Afterword does not store voiceprints or automatically identify someone across meetings. Cross-meeting voice recognition needs a separate, consent-based enrollment, deletion, access-control, and accuracy design before it is suitable for a pilot. Meetings do not sync between devices or users.
 
-Current CNG verification: `npx expo-doctor` passes 20/20 checks, SDK dependencies are aligned, TypeScript checks pass, all server tests pass, and `npm audit --omit=dev` reports zero vulnerabilities. Both Release apps were built from fresh CNG generation. The new APK installed on an API 36 emulator; the app rendered, and notification Pause, Resume, Stop & save and library persistence were exercised. The iOS 27.2 simulator Release app installed and rendered the first-run local profile setup screen; full iOS navigation, recording, background actions and Reduce Motion were not exercised in this turn. The local processor smoke test passed earlier with bundled synthetic M4A audio, verifying upload, speaker separation, chronological timestamps, and transcript-linked notes without an external service. Android 9 itself, physical-device capture, iOS lock-screen action behavior, native share-target behavior on installed WhatsApp, and Reduce Motion interaction checks still need device-level validation.
+Current CNG verification: `npx expo-doctor` passes 20/20 checks, TypeScript checks pass, all four server tests pass, and `npm audit --omit=dev` reports zero vulnerabilities. Fresh Android and iOS Simulator Release builds succeeded after the offline-ASR changes. The Android Release APK installed and rendered on the API 36 emulator; Android recording notification controls and library persistence were exercised. The iOS 27.2 Release app installed and rendered the meeting desk. In this round, Android sample transcript editing was exercised: a selected word was marked, saved, and rendered highlighted in the transcript, and the prior React Native sticky-fragment warning no longer recurred after removing the unstable sticky header. The iOS review interaction and offline-model download/inference were not exercised in this round. The offline model flow and speaker-separated output were tested earlier on Android with synthetic English/Hindi audio; English output worked on the synthetic clip, while its short machine-spoken Hindi line was substantially misrecognized. The ASR flow, edit interaction, recording and diarization still need verification on physical Android and iOS devices with consented human speech. Android 9, iOS lock-screen action behavior, WhatsApp sharing and Reduce Motion also need device-level checks.
 
-## Run the zero-cost local processor
+## Offline speech processing
 
-Install [uv](https://docs.astral.sh/uv/) on the processing computer. The first run needs internet for dependencies and model downloads. Once installed, the worker loads the downloaded files from disk for inference. No API account or paid inference service is needed.
+Open **Speech & processing** in the app and download the offline speech pack once (about 255 MB compressed; allow around 650 MB free during setup). The current measured installed model footprint is about 203 MB. The recognizer and speaker-separation models run on-device; no account, paid service, always-on internet, institute server or computer connection is required. Internet is only needed for the first model download. Meeting recordings, transcripts and corrections stay in the app's local storage unless the user explicitly shares selected text.
 
-```sh
-bash server/setup-local.sh
-cp server/.env.example server/.env
-openssl rand -hex 32
-```
-
-Put the generated value in `PROCESSING_TOKEN` in `server/.env`, then run `npm run server`. Keep the token private. In the app, open **Processor settings** and enter the server URL and token. The URL persists and the access code stays in memory.
-
-| Test setup | Server URL and bind setting |
-| --- | --- |
-| Android emulator on the same computer | In a debug build, use `http://10.0.2.2:8787` and keep the default `HOST=127.0.0.1`. |
-| iOS Simulator on the same Mac | In a debug build, use `http://127.0.0.1:8787` and keep the default host. |
-| Physical devices or any Release build | Use an HTTPS endpoint with a certificate trusted by the device. For local development, a trusted private network is also required; some Wi-Fi networks isolate client devices. On iOS, grant local-network access if prompted. |
-| Institute pilot | Use institute-managed HTTPS with a trusted certificate and access restricted to its internal network or VPN. Bind Node to loopback behind the proxy. Allow uploads up to 24 MB and a response window of 15 minutes. |
-
-HTTP carries both the access code and audio in cleartext. Android debug builds allow it for private local addresses; Release builds reject HTTP and disable cleartext traffic. Use institute-approved HTTPS and recording consent procedures for actual meetings. The server accepts one job at a time, processes up to 24 MB and 60 minutes per recording, and holds request data in memory for the job. Source recordings remain playable if a job fails, is canceled, or the connection times out.
+Automatic mode chooses the language for the recording as a whole. It can make mistakes when speakers switch rapidly between English and Hindi; Hindi may be written in Devanagari or Roman script. Choose English or Hindi as a hint when automatic recognition is poor, then review the words. This is not a substitute for human checking, and short or noisy speech can be missed. On-device processing time and memory needs vary by phone; the tested emulator took about 30 seconds to process 86 seconds of synthetic speech and used about 1 GB peak process memory, which does not establish suitability for low-memory phones.
 
 ## How it works
 
 - `src/recording.ts` owns microphone permission, metering, pause/resume/stop and local file finalization. `src/storage.ts` manages private app files and SQLite metadata, including a startup recovery pass for completed files missing a database row.
-- `src/processing.ts` uploads a selected recording to the configured origin after confirmation. `server/index.mjs` bounds requests and invokes the inference worker. It does not retain requests on the processor.
-- `server/local.py` uses Faster Whisper for word timestamps and Sherpa ONNX with Pyannote segmentation and 3D-Speaker embeddings for diarization. It matches each word to the speaker interval with the most overlap. Speaker labels are estimated. Short interjections, similar voices, background noise, and overlapping speech can cause errors.
-- `server/summary.mjs` extracts quotes, main points, and explicit actions and decisions with supporting turn IDs. Action and decision cues are English-oriented. Speaker names, action state, links, and corrections are stored locally per install.
+- `src/offline.ts` converts saved audio locally, runs multilingual Whisper and offline speaker diarization, and creates source-linked heuristic highlights. The current ASR model returns diarized speaker-turn text; it does not return per-word timestamps or confidence scores.
+- `server/` retains the earlier optional processor implementation for development and comparison. The shipped app workflow no longer calls it. The server implementation's forced-alignment/word timing must not be confused with capabilities of the on-device Whisper model.
+- `server/summary.mjs` is the legacy server-side heuristic implementation. The on-device implementation uses similar cues, not a generative language model; it can miss or misclassify intent, so review before sharing. Speaker names, action state, links and corrections are stored locally per install.
 - `src/App.tsx` and `src/Detail.tsx` handle the reading and capture flows. Capture has live level bars when metering is available. Playback follows active turns across minute boundaries. System Reduce Motion skips transitions while preserving state feedback.
 
 [Faster Whisper](https://github.com/SYSTRAN/faster-whisper) · [Sherpa ONNX diarization](https://k2-fsa.github.io/sherpa/onnx/speaker-diarization/index.html)
@@ -158,10 +143,10 @@ HTTP carries both the access code and audio in cleartext. Android debug builds a
 npx expo-doctor  # From a clean checkout before prebuild creates ignored native directories
 npm run typecheck
 npm test
-node server/smoke-local.mjs  # Run after setup-local.sh; verifies synthetic audio end to end
+node server/smoke-local.mjs  # Optional legacy processor smoke test; requires server/setup-local.sh
 ```
 
-The local smoke uses only the bundled synthetic sample. On each physical target, walk through microphone access, participant selection, pause and resume, lock screen and interruptions, stop and reopen, upload retry, speaker assignment, minute jumps, playback, follow-up persistence, brief review, and sharing the selected text to WhatsApp. Include a longer consented test with multiple speakers on the institute’s intended network. Confirm device backups and retention meet institute requirements. The prototype stores recordings in the application sandbox and disables Android app backup, while iOS device-backup policy needs institute review.
+The optional legacy smoke uses only the bundled synthetic sample and tests the processor code; it does not verify the app's current on-device transcription path. On each physical target, test microphone access, participant selection, pause/resume, locked-screen recording, interruptions, save and reopen, offline model download/retry, transcription retry, speaker assignment, transcript correction and review highlights, minute jumps, playback, follow-up persistence, brief review, and sharing selected text. Include consented English, Hindi and code-switching speech, and assess CPU, heat, battery, memory and accuracy on the lowest-spec supported devices. Confirm device backups, consent and retention meet institute requirements. The prototype stores recordings in the application sandbox and disables Android app backup; iOS device-backup policy needs institute review.
 
 For a broader pilot, plan per-user authentication, institute signing, enforceable retention, job status and queueing, and validation on representative meeting audio. The source is in the private GitHub repository [dgexplores/afterword-meeting-recorder](https://github.com/dgexplores/afterword-meeting-recorder). GitHub Actions runs Expo Doctor, TypeScript, processor API tests, and clean Android/iOS Release builds on pushes to `main` and pull requests. Successful CI builds attach temporary verification artifacts retained for 30 days. Pushing a `pilot-*` tag builds both platforms from that tag, attaches checksums/source/video, and publishes a **private prerelease** with persistent release assets. Repository access controls who can download it. Install the APK on Android; the iOS bundle runs in a compatible Mac Simulator and is not signed for a physical iPhone. The Android job uses GitHub's cache with the open-source basic Gradle cache provider, and a new push cancels an older run on the same branch. The project includes no processor credentials or real recordings; the bundled speech samples are synthetic.
 

@@ -46,7 +46,7 @@ def align_words(words, intervals):
     speaker_ids = {}
     active = []
     next_interval = 0
-    for start, end, text in words:
+    for start, end, text, probability in words:
         while next_interval < len(intervals) and intervals[next_interval].start <= end:
             active.append(intervals[next_interval])
             next_interval += 1
@@ -58,13 +58,24 @@ def align_words(words, intervals):
         previous = turns[-1] if turns else None
         if (previous and previous["speaker"] == label and start - previous["end"] < 1.25
                 and end - previous["start"] < 25 and len(previous["text"]) < 360):
+            word = text
+            if not previous["text"]:
+                word = word.lstrip()
+            offset = len(previous["text"])
+            previous["text"] += word
+            if probability < 0.45 and word.strip():
+                previous["unclearWords"].append({"from": offset, "to": len(previous["text"])})
             previous["end"] = max(previous["end"], end)
-            previous["text"] += text
         else:
-            turns.append({"id": str(len(turns) + 1), "start": start, "end": end,
-                          "speaker": label, "text": text})
+            word = text.lstrip()
+            turn = {"id": str(len(turns) + 1), "start": start, "end": end,
+                    "speaker": label, "text": word, "unclearWords": []}
+            if probability < 0.45 and word.strip():
+                turn["unclearWords"].append({"from": 0, "to": len(word)})
+            turns.append(turn)
     for turn in turns:
-        turn["text"] = turn["text"].strip()
+        if not turn["unclearWords"]:
+            del turn["unclearWords"]
     return turns
 
 
@@ -95,10 +106,13 @@ def main():
     if len(audio) < RATE // 5:
         print(json.dumps({"turns": []}))
         return
-    segments, _ = whisper.transcribe(audio, beam_size=3, word_timestamps=True,
+    requested_language = sys.argv[1] if len(sys.argv) > 1 else "auto"
+    language = requested_language if requested_language in {"en", "hi"} else None
+    prompt = "Hindi and English meeting speech, including code-switching between Hindi and English. Keep the original language; do not translate." if language is None else None
+    segments, _ = whisper.transcribe(audio, language=language, initial_prompt=prompt, beam_size=3, word_timestamps=True,
                                      vad_filter=True, condition_on_previous_text=False)
     words = sorted(
-        (word.start, word.end, word.word)
+        (word.start, word.end, word.word, word.probability)
         for segment in segments for word in (segment.words or [])
         if word.word.strip() and word.start is not None and word.end is not None
     )

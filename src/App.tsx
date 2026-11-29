@@ -3,16 +3,18 @@ import {
   AccessibilityInfo, Alert, Animated, BackHandler, Linking, Platform, Pressable, ScrollView, StatusBar, StyleSheet, Text, TextInput, View,
 } from 'react-native';
 import * as LocalAuthentication from 'expo-local-authentication';
+import { Asset } from 'expo-asset';
 import { getRecordingPermissionsAsync } from 'expo-audio';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { ActionRow, Detail, type DetailTab, type Jump } from './Detail';
-import { actionId, clock, speakerName, type Highlight, type Meeting, type Reference, type Turn } from './model';
+import { actionId, clock, speakerName, type Highlight, type Meeting, type Reference, type TranscriptionLanguage, type Turn } from './model';
 import { feedback, ReduceMotion, useSystemReduceMotion, useTransition } from './motion';
-import { processMeeting, processorUrl } from './processing';
+import { processMeetingOffline, offlineModelStates, watchOfflineModels, downloadOfflineModels } from './offline';
 import { useRecording } from './recording';
-import { getLocalProfile, getProcessorUrl, isDeviceLockEnabled, listContacts, listMeetings, recoverRecordings, removeMeeting, saveContact, saveLocalProfile, saveMeeting, saveProcessorUrl, setDeviceLockEnabled, type LocalProfile } from './storage';
+import { sampleAudio } from './sample';
+import { getLocalProfile, getTranscriptionLanguage, isDeviceLockEnabled, listContacts, listMeetings, recoverRecordings, removeMeeting, saveContact, saveLocalProfile, saveMeeting, saveTranscriptionLanguage, setDeviceLockEnabled, type LocalProfile } from './storage';
 import { Button, color, Icon, IconButton, s, Sheet, Tag } from './ui';
 
 type Route = { meetingId: string; tab: DetailTab; jump?: Jump };
@@ -51,9 +53,13 @@ function Workspace() {
   const [nameInput, setNameInput] = useState('');
   const [instituteInput, setInstituteInput] = useState('');
   const [emailInput, setEmailInput] = useState('');
-  const [accessCode, setAccessCode] = useState('');
-  const [url, setUrl] = useState('');
-  const [token, setToken] = useState('');
+  const [transcriptionLanguage, setTranscriptionLanguage] = useState<TranscriptionLanguage>('auto');
+  const [turnText, setTurnText] = useState('');
+  const [turnSelection, setTurnSelection] = useState({ start: 0, end: 0 });
+  const [reviewRanges, setReviewRanges] = useState<Array<{ from: number; to: number }>>([]);
+  const [offlineStates, setOfflineStates] = useState(offlineModelStates);
+  const [downloadingModels, setDownloadingModels] = useState(false);
+  const [offlineCheck, setOfflineCheck] = useState('');
   const [error, setError] = useState('');
   const [processing, setProcessing] = useState<string>();
   const [doneOnly, setDoneOnly] = useState(false);
@@ -75,7 +81,7 @@ function Workspace() {
     try {
       recoverRecordings();
       setMeetings(listMeetings());
-      setUrl(getProcessorUrl());
+      setTranscriptionLanguage(getTranscriptionLanguage());
       setContacts(listContacts());
       const savedProfile = getLocalProfile();
       const lock = isDeviceLockEnabled();
@@ -92,6 +98,10 @@ function Workspace() {
   }
 
   useEffect(() => { load(); }, []);
+  useEffect(() => {
+    const unsubscribe = watchOfflineModels(() => setOfflineStates(offlineModelStates()));
+    return unsubscribe;
+  }, []);
   useEffect(() => {
     const handle = (url: string) => {
       if (url === 'afterword://recording/finish') void recordingActions.current.finish();
@@ -158,8 +168,6 @@ function Workspace() {
   }, [route, trail, capturing]);
 
   function settings() {
-    setInput(url);
-    setAccessCode(token);
     setDialog({ type: 'settings' });
   }
 
@@ -208,8 +216,6 @@ function Workspace() {
 
   function lockDevice() {
     if (capturing) return Alert.alert('Recording in progress', 'Stop and save the recording before locking Afterword.');
-    setToken('');
-    setAccessCode('');
     setRoute(undefined);
     setDialog(undefined);
     setUnlocked(false);
@@ -268,21 +274,20 @@ function Workspace() {
 
   async function process(meeting: Meeting) {
     if (job.current) return;
-    if (!token || !url) return settings();
     setError('');
     const confirmed = await new Promise<boolean>(resolve => Alert.alert(
-      'Process this recording?', 'Audio is sent to the processor you configured at ' + url + '.',
+      'Process recording?', 'Your audio will be processed on this phone and is not uploaded. First-time setup downloads about 255 MB of offline speech models. Language: ' + ({ auto: 'Automatic · English, Hindi and Hinglish', en: 'English', hi: 'Hindi' } as const)[transcriptionLanguage] + '.',
       [{ text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
-        { text: 'Process', onPress: () => resolve(true) }],
+        { text: 'Continue on device', onPress: () => resolve(true) }],
       { cancelable: true, onDismiss: () => resolve(false) },
     ));
     if (!confirmed || job.current) return;
     const controller = new AbortController();
     job.current = controller;
-    const timeout = setTimeout(() => controller.abort('timeout'), 15 * 60_000);
+    const timeout = setTimeout(() => controller.abort('timeout'), 45 * 60_000);
     setProcessing(meeting.id);
     try {
-      const result = await processMeeting(meeting, url, token, controller.signal);
+      const result = await processMeetingOffline(meeting, transcriptionLanguage);
       if (!controller.signal.aborted) patch(meeting.id, old => ({ ...old, ...result }));
     } catch (issue) {
       if (!controller.signal.aborted) setError(errorMessage(issue));
@@ -291,6 +296,34 @@ function Workspace() {
       clearTimeout(timeout);
       job.current = null;
       setProcessing(undefined);
+    }
+  }
+
+  async function installOfflineModels() {
+    if (downloadingModels) return;
+    setDownloadingModels(true);
+    setError('');
+    try { await downloadOfflineModels(); setOfflineStates(offlineModelStates()); }
+    catch (issue) { setError(errorMessage(issue)); }
+    finally { setDownloadingModels(false); }
+  }
+
+  async function runOfflineSampleCheck() {
+    setOfflineCheck('Copying bundled synthetic speech…');
+    const filename = `meeting-test-${Date.now()}.m4a`;
+    const target = new File(Paths.document, filename);
+    try {
+      const asset = Asset.fromModule(sampleAudio['test-multilingual']);
+      await asset.downloadAsync();
+      if (!asset.localUri) throw new Error('Bundled synthetic speech is unavailable.');
+      await new File(asset.localUri).copy(target);
+      setOfflineCheck('Transcribing synthetic speech on this phone…');
+      const result = await processMeetingOffline({ id: `offline-check-${Date.now()}`, title: 'Synthetic offline check', createdAt: Date.now(), duration: 86, filename, speakerNames: {}, completed: [], references: [] }, transcriptionLanguage);
+      setOfflineCheck(result.turns.map(turn => `${turn.start.toFixed(1)}–${turn.end.toFixed(1)}s · Speaker ${turn.speaker}: ${turn.text}`).join('\n'));
+    } catch (issue) {
+      setOfflineCheck(errorMessage(issue));
+    } finally {
+      if (target.exists) target.delete();
     }
   }
 
@@ -377,7 +410,7 @@ function Workspace() {
         processing={processing === current.id} process={() => void process(current)}
         cancel={() => job.current?.abort()} toggleAction={item => toggleAction(current, item)}
         assignAction={item => assignAction(current, item)}
-        editTurn={turn => setDialog({ type: 'turn', meeting: current, turn })}
+        editTurn={turn => { setTurnText(turn.text); setTurnSelection({ start: 0, end: 0 }); setReviewRanges(turn.unclearWords ?? []); setDialog({ type: 'turn', meeting: current, turn }); }}
         openTurn={openTurn} removeLink={reference => unlink(current, reference)} onError={setError} /> :
       <>
         <ScrollView style={s.fill} contentContainerStyle={s.content}>
@@ -386,7 +419,7 @@ function Workspace() {
               <Text style={styles.brandText}>Afterword</Text></View>
             {!capturing && <View style={s.inline}>
               <IconButton icon="person-circle-outline" label="Profile and privacy settings" action={openProfile} />
-              <IconButton icon="server-outline" label="Processor settings" action={settings} />
+              <IconButton icon="download-outline" label="Speech and offline model settings" action={settings} />
             </View>}
           </View>
           <View style={{ gap: 6, paddingTop: 5 }}>
@@ -468,27 +501,35 @@ function Workspace() {
         </View>
       </>}
     {dialog && <Sheet close={() => setDialog(undefined)} title={({
-      settings: 'Local processor', profile: 'Profile & privacy', participants: 'People in this meeting', share: 'Share meeting', title: 'Meeting options', turn: 'Transcript turn',
+      settings: 'Speech & processing', profile: 'Profile & privacy', participants: 'People in this meeting', share: 'Share meeting', title: 'Meeting options', turn: 'Transcript turn',
       assignment: 'Assign follow-up',
       rename: 'Rename speaker', link: 'Link an earlier moment',
     })[dialog.type]}>
       <View style={{ flexShrink: 1 }}>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10, paddingBottom: 4 }}>
         {dialog.type === 'settings' && <>
-          <Text style={s.muted}>Connect to Afterword running on your computer. The access code is cleared when the app closes.</Text>
-          <View style={s.field}><Text style={s.fieldLabel}>Server URL</Text>
-            <TextInput style={s.input} accessibilityLabel="Server URL" autoCapitalize="none" autoCorrect={false} keyboardType="url"
-              value={input} placeholder="http://192.168.1.10:8787" placeholderTextColor={color.muted} onChangeText={setInput} /></View>
-          <View style={s.field}><Text style={s.fieldLabel}>Access code</Text>
-            <TextInput style={s.input} accessibilityLabel="Access code" secureTextEntry autoCapitalize="none" maxLength={256}
-              value={accessCode} onChangeText={setAccessCode} /></View>
-          <Button label="Save connection" action={() => {
-            try {
-              const valid = processorUrl(input);
-              if (accessCode.trim().length < 24) throw new Error('Enter a processing access code of at least 24 characters.');
-              saveProcessorUrl(valid); setUrl(valid); setToken(accessCode.trim()); setDialog(undefined); setError('');
-            } catch (issue) { Alert.alert('Connection settings', errorMessage(issue)); }
-          }} />
+          <View style={s.card}>
+            <Text style={s.fieldLabel}>Transcript language</Text>
+            <Text style={s.muted}>Automatic mode is designed for English, Hindi and code-switching Hinglish. Speech may be written in Hindi or Roman script depending on the recognizer. This setting is saved on this phone.</Text>
+            {([
+              ['auto', 'Automatic · English, हिन्दी + Hinglish'], ['en', 'English'], ['hi', 'हिन्दी'],
+            ] as const).map(([value, label]) => <Button key={value}
+              label={(transcriptionLanguage === value ? '✓ ' : '') + label} variant={transcriptionLanguage === value ? 'primary' : 'outline'}
+              action={() => { setTranscriptionLanguage(value); saveTranscriptionLanguage(value); }} />)}
+          </View>
+          <View style={s.card}>
+            <Text style={s.fieldLabel}>On-device speech pack</Text>
+            <Text style={s.muted}>One-time download · about 255 MB. Allow about 650 MB free during first-time setup. After it is installed, recording transcription and speaker separation run on this phone. Model downloads need internet; meeting audio does not leave your device.</Text>
+            {offlineStates.map(({ id, state }) => <Text key={id} style={s.small}>
+              {id.includes('whisper') ? 'Multilingual speech recognition' : id.includes('segmentation') ? 'Speaker separation' : 'Speaker matching'} · {state.status === 'READY' ? 'Ready' : state.status === 'DOWNLOADING' ? `Downloading ${state.progress?.percent ?? 0}%` : state.status === 'EXTRACTING' ? 'Installing' : state.status === 'ERROR' ? `Needs retry · ${state.error ?? 'download failed'}` : 'Not downloaded'}
+            </Text>)}
+            <Button label={downloadingModels ? 'Downloading offline speech pack…' : offlineStates.every(item => item.state.status === 'READY') ? 'Offline speech pack ready' : 'Download offline speech pack · 255 MB'}
+              icon={downloadingModels ? 'cloud-download-outline' : 'download-outline'} variant={offlineStates.every(item => item.state.status === 'READY') ? 'outline' : 'primary'}
+              action={() => void installOfflineModels()} />
+            <Text style={s.muted}>Automatic mode lets the multilingual model choose a language for the recording; it may not follow every English–Hindi switch correctly. Hindi words can appear in Devanagari or Roman letters. Review and correct the transcript before sharing. Hinglish accuracy has not yet been validated with representative human recordings.</Text>
+            {__DEV__ && <Button label="Run synthetic offline speech check" variant="outline" action={() => void runOfflineSampleCheck()} />}
+            {!!offlineCheck && <Text selectable style={s.small}>{offlineCheck}</Text>}
+          </View>
         </>}
         {dialog.type === 'profile' && <>
           <Text style={s.muted}>This profile belongs to this device only. It is not a verified institute account and does not grant access to other people’s meetings.</Text>
@@ -573,6 +614,30 @@ function Workspace() {
         </>}
         {dialog.type === 'turn' && <>
           <Text style={s.muted}>{speakerName(dialog.meeting, dialog.turn.speaker) + ' · ' + clock(dialog.turn.start)}</Text>
+          <Text style={s.fieldLabel}>Transcript words</Text>
+          {!!reviewRanges.length && <Text style={s.small}>Highlighted words need a human check. Listen to this moment and correct what you can confirm.</Text>}
+          {!reviewRanges.length && <Text style={s.small}>Select any words you could not hear clearly, then mark them for review.</Text>}
+          <TextInput style={[s.input, { minHeight: 96, textAlignVertical: 'top' }]} accessibilityLabel="Transcript words" multiline
+            value={turnText} onChangeText={setTurnText} onSelectionChange={event => setTurnSelection(event.nativeEvent.selection)} maxLength={4000} />
+          <Button label="Mark selected words for review" variant="outline" disabled={turnSelection.start === turnSelection.end}
+            action={() => {
+              const range = { from: Math.min(turnSelection.start, turnSelection.end), to: Math.max(turnSelection.start, turnSelection.end) };
+              setReviewRanges(previous => {
+                const merged: Array<{ from: number; to: number }> = [];
+                for (const next of [...previous, range].sort((a, b) => a.from - b.from)) {
+                  const last = merged[merged.length - 1];
+                  if (last && next.from <= last.to) last.to = Math.max(last.to, next.to);
+                  else merged.push({ ...next });
+                }
+                return merged;
+              });
+            }} />
+          <Button label="Save transcript correction" action={() => {
+            const corrected = turnText.trim();
+            if (!corrected) return Alert.alert('Transcript words', 'Enter the words you can confirm, or keep the original transcript.');
+            if (patch(dialog.meeting.id, old => ({ ...old, turns: old.turns?.map(turn => turn.id === dialog.turn.id
+              ? { ...turn, text: corrected, unclearWords: corrected === dialog.turn.text ? reviewRanges : undefined } : turn) }))) setDialog(undefined);
+          }} />
           <Button label="Rename this speaker everywhere" variant="outline" icon="person-outline" action={() => {
             setInput(speakerName(dialog.meeting, dialog.turn.speaker));
             setDialog({ ...dialog, type: 'rename' });

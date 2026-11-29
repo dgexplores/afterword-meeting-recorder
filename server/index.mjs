@@ -7,10 +7,10 @@ import { summarize } from './summary.mjs';
 const maxBytes = 24_000_000;
 const processTimeout = 14 * 60_000;
 
-function transcribe(audio, signal) {
+function transcribe(audio, signal, language = 'auto') {
   return new Promise((resolve, reject) => {
     const python = process.env.PYTHON || fileURLToPath(new URL('../.venv/bin/python', import.meta.url));
-    const child = spawn(python, [fileURLToPath(new URL('./local.py', import.meta.url))], {
+    const child = spawn(python, [fileURLToPath(new URL('./local.py', import.meta.url)), language], {
       signal, stdio: ['pipe', 'pipe', 'ignore'],
     });
     const output = [];
@@ -73,7 +73,9 @@ export function makeServer({ token, processor = transcribe }) {
       if (audio.length < 12 || audio.toString('ascii', 4, 8) !== 'ftyp') {
         return reply(res, 400, { error: 'The recording has no valid M4A audio.' });
       }
-      const result = await processor(audio, AbortSignal.any([disconnect.signal, AbortSignal.timeout(processTimeout)]));
+      const language = req.headers['x-afterword-language'] || 'auto';
+      if (!['auto', 'en', 'hi'].includes(language)) return reply(res, 400, { error: 'Choose automatic Hindi/English, English, or Hindi transcription.' });
+      const result = await processor(audio, AbortSignal.any([disconnect.signal, AbortSignal.timeout(processTimeout)]), language);
       if (result.error) return reply(res, 422, { error: result.error });
       reply(res, 200, { turns: result.turns, summary: summarize(result.turns) });
     } catch (error) {

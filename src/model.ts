@@ -1,4 +1,9 @@
-export type Turn = { id: string; start: number; end: number; speaker: string; text: string };
+export type Turn = {
+  id: string; start: number; end: number; speaker: string; text: string;
+  /** Character ranges the recognizer or the user marked for human review. */
+  unclearWords?: Array<{ from: number; to: number }>;
+};
+export type TranscriptionLanguage = 'auto' | 'en' | 'hi';
 export type Highlight = {
   kind: 'point' | 'decision' | 'action' | 'question' | 'risk' | 'disagreement';
   text: string;

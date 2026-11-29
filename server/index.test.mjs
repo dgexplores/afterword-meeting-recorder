@@ -41,16 +41,32 @@ test('minute brief keeps important source-linked messages selective; chat keeps 
   assert(!sourceIds.has('d'), 'an incidental detail should not be promoted into the short Brief');
 });
 
+test('short brief recognizes common Hinglish decision and action cues and Hindi questions', () => {
+  const notes = summarize([
+    { id: 'h1', start: 4, end: 9, speaker: '1', text: 'Humne decide kiya ki pilot Monday se start hoga.' },
+    { id: 'h2', start: 18, end: 22, speaker: '2', text: 'Main notes kal tak bhej dunga.' },
+    { id: 'h3', start: 40, end: 46, speaker: '1', text: 'क्या हम Hindi demo शुक्रवार को कर सकते हैं?' },
+    { id: 'h4', start: 52, end: 58, speaker: '2', text: 'मुझे नहीं लगता कि यह समय पर्याप्त है।' },
+  ]);
+  assert(notes.highlights.some(item => item.kind === 'decision' && item.turnIds[0] === 'h1'));
+  assert(notes.highlights.some(item => item.kind === 'action' && item.turnIds[0] === 'h2'));
+  assert(notes.highlights.some(item => item.kind === 'question' && item.turnIds[0] === 'h3'));
+  assert(notes.highlights.some(item => item.kind === 'disagreement' && item.turnIds[0] === 'h4'));
+});
+
 test('processing endpoint authenticates, validates uploads, limits concurrency and returns linked notes', async t => {
   let complete;
   let started;
+  let receivedLanguage;
   const start = new Promise(resolve => { started = resolve; });
-  const server = makeServer({ token, processor: () => new Promise(resolve => { complete = resolve; started(); }) });
+  const server = makeServer({ token, processor: (_audio, _signal, language) => new Promise(resolve => {
+    complete = resolve; receivedLanguage = language; started();
+  }) });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => { server.closeAllConnections(); server.close(); });
   const base = 'http://127.0.0.1:' + server.address().port;
-  const headers = { Authorization: 'Bearer ' + token, 'Content-Type': 'audio/mp4' };
+  const headers = { Authorization: 'Bearer ' + token, 'Content-Type': 'audio/mp4', 'X-Afterword-Language': 'hi' };
   const audio = await readFile(new URL('../assets/sample.m4a', import.meta.url));
   assert.equal((await fetch(base + '/health')).status, 200);
   assert.equal((await fetch(base + '/process', { method: 'POST', body: audio })).status, 401);
@@ -61,6 +77,7 @@ test('processing endpoint authenticates, validates uploads, limits concurrency a
   complete({ turns: frames });
   const result = await submitted;
   assert.equal(result.status, 200);
+  assert.equal(receivedLanguage, 'hi');
   const payload = await result.json();
   assert.deepEqual(payload.turns, frames);
   assert.ok(payload.summary.highlights.every(item => item.turnIds.every(id => frames.some(turn => turn.id === id))));

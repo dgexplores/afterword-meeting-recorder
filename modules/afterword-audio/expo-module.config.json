@@ -1,0 +1,9 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["AfterwordAudioConverterModule"]
+  },
+  "android": {
+    "modules": ["expo.modules.afterwordaudio.AfterwordAudioConverterModule"]
+  }
+}

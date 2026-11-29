@@ -167,7 +167,7 @@ export function Detail(props: Props) {
     point: 'Key point', decision: 'Decision', action: 'Follow-up',
     question: 'Open question', risk: 'Risk or concern', disagreement: 'Different view',
   };
-  return <ScrollView ref={scroll} onScrollBeginDrag={() => { if (status.playing) setFollow(false); }} stickyHeaderIndices={[2]} style={s.fill} contentContainerStyle={s.content}>
+  return <ScrollView ref={scroll} onScrollBeginDrag={() => { if (status.playing) setFollow(false); }} style={s.fill} contentContainerStyle={s.content}>
     <View style={s.row}>
       <IconButton icon="arrow-back" label="Back to meetings" action={props.goBack} />
       {meeting.sample && <Tag>Sample meeting</Tag>}
@@ -196,7 +196,7 @@ export function Detail(props: Props) {
     </View>}
     {meeting.turns === undefined ? <View style={s.card}>
       <Text style={s.sectionTitle}>{processing ? 'Preparing your notes' : 'Ready to process'}</Text>
-      <Text style={s.muted}>{processing ? 'The local processor is listening for speech and identifying speakers.' : 'Generate speaker-by-speaker notes and a timestamped transcript with your local processor.'}</Text>
+      <Text style={s.muted}>{processing ? 'Afterword is transcribing the saved audio and separating speaker turns on this phone.' : 'Create a speaker-by-speaker transcript and concise meeting notes on this phone. Review the words before sharing.'}</Text>
       {processing && <ActivityIndicator color={color.purple} />}
       <Button label={processing ? 'Cancel processing' : 'Process recording'} icon={processing ? 'close' : 'sparkles-outline'}
         action={processing ? props.cancel : props.process} variant={processing ? 'outline' : 'primary'} />
@@ -289,7 +289,8 @@ export function Detail(props: Props) {
                 </Pressable>}</View>
               <IconButton icon="pencil-outline" label={'Edit turn at ' + clock(turn.start)} action={() => props.editTurn(turn)} />
             </View>
-            <Text style={s.bodyText}>{turn.text}</Text>
+            {!!turn.unclearWords?.length && <Tag>Check highlighted words</Tag>}
+            <TranscriptText turn={turn} />
             {meeting.references.filter(item => item.sourceTurn === turn.id).map(reference => {
               const target = meetings.find(item => item.id === reference.meetingId);
               const linked = target?.turns?.find(item => item.id === reference.turnId);
@@ -317,6 +318,22 @@ function TranscriptCard({ focused, playing, side, children, onLayout }: React.Co
     <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: color.pale, opacity: tint }]} />
     {children}
   </View>;
+}
+
+function TranscriptText({ turn }: { turn: Turn }) {
+  const ranges = [...(turn.unclearWords ?? [])].filter(range => range.from >= 0 && range.to <= turn.text.length && range.to > range.from)
+    .sort((a, b) => a.from - b.from);
+  if (!ranges.length) return <Text style={s.bodyText}>{turn.text}</Text>;
+  const spans = [];
+  let cursor = 0;
+  for (const range of ranges) {
+    if (range.from < cursor) continue;
+    spans.push(<Text key={'plain-' + cursor}>{turn.text.slice(cursor, range.from)}</Text>);
+    spans.push(<Text key={'review-' + range.from} style={detail.unclearWord}>{turn.text.slice(range.from, range.to)}</Text>);
+    cursor = range.to;
+  }
+  spans.push(<Text key="plain-end">{turn.text.slice(cursor)}</Text>);
+  return <Text style={s.bodyText} accessibilityLabel={turn.text + '. Some highlighted words need review.'}>{spans}</Text>;
 }
 
 const detail = StyleSheet.create({
@@ -349,6 +366,7 @@ const detail = StyleSheet.create({
   minute: { paddingHorizontal: 14, minHeight: 44, justifyContent: 'center', borderRadius: 11, backgroundColor: color.white,
     borderColor: color.line, borderWidth: 1 },
   clip: { overflow: 'hidden' },
+  unclearWord: { color: '#7B4A00', backgroundColor: '#FFE7A8', textDecorationLine: 'underline', fontWeight: '800' },
   focus: { borderColor: color.purple, borderWidth: 2 },
   reference: { flexDirection: 'row', gap: 8, alignItems: 'center', padding: 9, borderRadius: 12, backgroundColor: color.paper },
 });

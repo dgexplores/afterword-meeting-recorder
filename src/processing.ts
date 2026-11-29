@@ -1,6 +1,6 @@
 import { fetch } from 'expo/fetch';
 import { audioFile } from './storage';
-import type { Meeting, Summary, Turn } from './model';
+import type { Meeting, Summary, TranscriptionLanguage, Turn } from './model';
 
 export function processorUrl(input: string) {
   const url = new URL(input.trim());
@@ -17,7 +17,7 @@ export function processorUrl(input: string) {
   return url.origin;
 }
 
-export async function processMeeting(meeting: Meeting, url: string, token: string, signal: AbortSignal) {
+export async function processMeeting(meeting: Meeting, url: string, token: string, language: TranscriptionLanguage, signal: AbortSignal) {
   if (!url || !token) throw new Error('Set the processor URL and access code first.');
   if (!meeting.filename) throw new Error('This meeting has no recording to process.');
   const file = audioFile(meeting.filename);
@@ -28,7 +28,7 @@ export async function processMeeting(meeting: Meeting, url: string, token: strin
   let response;
   try {
     response = await fetch(processorUrl(url) + '/process', {
-      method: 'POST', redirect: 'error', headers: { 'Content-Type': 'audio/mp4', Authorization: 'Bearer ' + token },
+      method: 'POST', redirect: 'error', headers: { 'Content-Type': 'audio/mp4', Authorization: 'Bearer ' + token, 'X-Afterword-Language': language },
       body: await file.arrayBuffer(), signal,
     });
   } catch (error) {
@@ -44,6 +44,8 @@ export async function processMeeting(meeting: Meeting, url: string, token: strin
   for (const turn of data.turns) {
     if (typeof turn?.id !== 'string' || ids.has(turn.id) || typeof turn?.text !== 'string' ||
         typeof turn?.speaker !== 'string' || !Number.isFinite(turn.start) || !Number.isFinite(turn.end) ||
+        (turn.unclearWords !== undefined && (!Array.isArray(turn.unclearWords) || !turn.unclearWords.every((item: any) =>
+          Number.isInteger(item?.from) && Number.isInteger(item?.to) && item.from >= 0 && item.to <= turn.text.length && item.to > item.from))) ||
         turn.start < previousStart || turn.end < turn.start) throw new Error('The processor returned invalid transcript turns.');
     ids.add(turn.id);
     previousStart = turn.start;

@@ -88,6 +88,16 @@ export function saveProcessorUrl(url: string) {
     'processor_url', url);
 }
 
+export function getTranscriptionLanguage(): import('./model').TranscriptionLanguage {
+  const value = db().getFirstSync<{ value: string }>('SELECT value FROM preferences WHERE key = ?', 'transcription_language')?.value;
+  return value === 'en' || value === 'hi' ? value : 'auto';
+}
+
+export function saveTranscriptionLanguage(language: import('./model').TranscriptionLanguage) {
+  db().runSync('INSERT INTO preferences VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value',
+    'transcription_language', language);
+}
+
 export function getLocalProfile(): LocalProfile | undefined {
   const value = db().getFirstSync<{ value: string }>('SELECT value FROM preferences WHERE key = ?', 'local_profile')?.value;
   if (!value) return undefined;

@@ -4,6 +4,7 @@ import {
   RecordingPresets, requestNotificationPermissionsAsync, requestRecordingPermissionsAsync, setAudioModeAsync,
   useAudioRecorder, useAudioRecorderState,
 } from 'expo-audio';
+import * as Notifications from 'expo-notifications';
 import { randomUUID } from 'expo-crypto';
 import { File } from 'expo-file-system';
 import type { Meeting } from './model';
@@ -32,6 +33,10 @@ export function useRecording(onSaved: (meeting: Meeting) => void, onError: (mess
   const activeParticipants = useRef<string[]>([]);
   const pending = useRef<Pending | null>(null);
   const nativeWasRecording = useRef(false);
+  const notificationCategory = useRef('afterword_recording');
+  const actionHandlers = useRef<{ pause: () => Promise<void>; finish: () => Promise<void> }>({
+    pause: async () => {}, finish: async () => {},
+  });
   const recorder = useAudioRecorder(options, status => {
     if (status.hasError && !locked.current) {
       setPhase('interrupted');
@@ -39,6 +44,35 @@ export function useRecording(onSaved: (meeting: Meeting) => void, onError: (mess
     }
   });
   const state = useAudioRecorderState(recorder, 250);
+  async function updateLockScreenControls(paused: boolean) {
+    if (Platform.OS !== 'ios') return;
+    notificationCategory.current = paused ? 'afterword_paused' : 'afterword_recording';
+    await Notifications.scheduleNotificationAsync({
+      identifier: 'afterword-recording-controls',
+      content: {
+        title: 'Afterword recording', body: paused ? 'Recording is paused.' : 'Audio is being recorded on this device.',
+        categoryIdentifier: notificationCategory.current, sound: false,
+      },
+      trigger: null,
+    });
+  }
+  useEffect(() => {
+    void Notifications.setNotificationCategoryAsync('afterword_recording', [
+      { identifier: 'pause', buttonTitle: 'Pause', options: { opensAppToForeground: true } },
+      { identifier: 'stop', buttonTitle: 'Stop & save', options: { isDestructive: true, opensAppToForeground: true } },
+    ]);
+    void Notifications.setNotificationCategoryAsync('afterword_paused', [
+      { identifier: 'resume', buttonTitle: 'Resume', options: { opensAppToForeground: true } },
+      { identifier: 'stop', buttonTitle: 'Stop & save', options: { isDestructive: true, opensAppToForeground: true } },
+    ]);
+    return Notifications.addNotificationResponseReceivedListener(response => {
+      if (response.notification.request.identifier !== 'afterword-recording-controls') return;
+      const action = response.actionIdentifier;
+      if (action === 'pause' || action === 'resume') void actionHandlers.current.pause();
+      if (action === 'stop') void actionHandlers.current.finish();
+    }).remove;
+  }, []);
+  actionHandlers.current = { pause: togglePause, finish };
   useEffect(() => {
     if (phase !== 'recording' || locked.current) return;
     if (state.isRecording) {
@@ -82,7 +116,11 @@ export function useRecording(onSaved: (meeting: Meeting) => void, onError: (mess
       activeParticipants.current = [...new Set(participants.map(name => name.trim()).filter(Boolean))];
       let background = true;
       if (Platform.OS === 'android' && Number(Platform.Version) >= 33) {
-        background = await requestNotificationPermissionsAsync().then(result => result.granted).catch(() => false);
+        const notificationPermission = await requestNotificationPermissionsAsync().then(result => result.granted).catch(() => false);
+        if (!notificationPermission) onError('Recording continues in the background, but Android notifications are disabled. Enable notifications to see lock-screen controls.');
+      } else if (Platform.OS === 'ios') {
+        const notificationPermission = await Notifications.requestPermissionsAsync({ ios: { allowAlert: true, allowBadge: false, allowSound: false } }).then(result => result.granted).catch(() => false);
+        if (!notificationPermission) onError('Recording continues in the background, but lock-screen controls require Afterword notifications to be allowed.');
       }
       const configure = (allowsBackgroundRecording: boolean) => setAudioModeAsync({
         allowsRecording: true, allowsBackgroundRecording, playsInSilentMode: true, interruptionMode: 'doNotMix',
@@ -106,7 +144,7 @@ export function useRecording(onSaved: (meeting: Meeting) => void, onError: (mess
         throw new Error('The microphone could not start. Please try again.');
       }
       nativeWasRecording.current = false;
-      if (!background) onError('Recording works while the app stays open. Allow notifications for background recording.');
+      if (Platform.OS === 'ios') await updateLockScreenControls(false).catch(() => {});
       started.current = Date.now();
       setElapsed(0);
       setLevels([]);
@@ -120,11 +158,13 @@ export function useRecording(onSaved: (meeting: Meeting) => void, onError: (mess
       if (phase === 'recording') {
         setElapsed(recorder.getStatus().durationMillis);
         recorder.pause();
+        await updateLockScreenControls(true).catch(() => {});
         setPhase('paused');
         feedback.selection();
       } else if (phase === 'paused') {
         nativeWasRecording.current = false;
         recorder.record();
+        await updateLockScreenControls(false).catch(() => {});
         setPhase('recording');
         feedback.selection();
       }
@@ -175,6 +215,7 @@ export function useRecording(onSaved: (meeting: Meeting) => void, onError: (mess
         throw new Error('The recording could not be saved. Free some storage and tap Retry save.');
       }
       pending.current = null;
+      if (Platform.OS === 'ios') await Notifications.cancelScheduledNotificationAsync('afterword-recording-controls').catch(() => {});
       activeMeetingId.current = null;
       activeParticipants.current = [];
       setPhase('idle');

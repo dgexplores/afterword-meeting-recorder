@@ -63,6 +63,8 @@ function Workspace() {
   const job = useRef<AbortController | null>(null);
   const generation = useRef(0);
   const recording = useRecording(openMeeting, setError);
+  const recordingActions = useRef(recording);
+  recordingActions.current = recording;
   const current = meetings.find(item => item.id === route?.meetingId);
   const capturing = recording.phase !== 'idle';
   const captureTransition = useTransition(capturing, 210);
@@ -90,6 +92,15 @@ function Workspace() {
   }
 
   useEffect(() => { load(); }, []);
+  useEffect(() => {
+    const handle = (url: string) => {
+      if (url === 'afterword://recording/finish') void recordingActions.current.finish();
+      if (url === 'afterword://recording/pause') void recordingActions.current.togglePause();
+    };
+    void Linking.getInitialURL().then(url => { if (url) handle(url); });
+    const subscription = Linking.addEventListener('url', event => handle(event.url));
+    return () => subscription.remove();
+  }, []);
   useEffect(() => {
     if (Platform.OS !== 'ios' || recording.phase === 'idle') return;
     const announcements = {

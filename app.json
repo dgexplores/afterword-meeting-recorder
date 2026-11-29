@@ -2,6 +2,7 @@
   "expo": {
     "name": "Afterword",
     "slug": "afterword-meetings",
+    "scheme": "afterword",
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
@@ -69,7 +70,14 @@
       "expo-asset",
       "expo-font",
       "expo-sharing",
-      ["expo-local-authentication", { "faceIDPermission": "Use Face ID to unlock your private Afterword meeting library." }]
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Use Face ID to unlock your private Afterword meeting library."
+        }
+      ],
+      "expo-notifications",
+      "./plugins/withAudioRecordingControls"
     ],
     "icon": "./assets/icon.png"
   }

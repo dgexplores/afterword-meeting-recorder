@@ -16,8 +16,8 @@ Follow one meeting from local recording through speaker-labelled transcript, sou
 
 | Download | What it is |
 | --- | --- |
-| Current Android APK | Built locally for this handoff; see `outputs/Afterword-Android-universal.apk` in the delivery folder. It is signed with the existing private pilot key, so it can update installs signed with that same key. It is not published to a store or GitHub release. |
-| Current iOS Simulator app | Built locally for this handoff; see `outputs/Afterword-iOS-Simulator.zip` in the delivery folder. It runs in Mac Simulator, not directly on an iPhone. |
+| Current Android APK | Built by private GitHub Actions from commit `b0989ae`; see `outputs/Afterword-Android-universal.apk` in the handoff folder. It is signed with the existing private pilot key, so it can update installs signed with that same key. It is not published to a store or GitHub release. |
+| Current iOS Simulator app | Built and launched by private GitHub Actions from commit `b0989ae`; see `outputs/Afterword-iOS-Simulator.zip` in the handoff folder. It runs in Mac Simulator, not directly on an iPhone. |
 | [Silent screen preview](docs/media/Afterword-current-preview.mp4) | Seven app scenes using synthetic sample content. |
 | Source | Current source is in this private repository. No new binary release has been published. |
 

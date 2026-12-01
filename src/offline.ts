@@ -168,18 +168,19 @@ export async function processMeetingOffline(meeting: Meeting, language: Transcri
   }
 
   const wav = new File(Paths.cache, `afterword-${meeting.id}-16k.wav`);
-  const asr = await createSTT({
+  const recognizerConfig = (prompt: string) => ({
     featConfig: { sampleRate: 16000, featureDim: 80 },
     decodingMethod: 'greedy_search',
     modelConfig: {
       whisper: {
         encoder, decoder,
-        language: useHinglish ? 'hi' : language, task: 'transcribe',
+        language: prompt, task: 'transcribe',
         enableSegmentTimestamps: true, enableTokenTimestamps: true,
       },
       tokens: found.tokensPath, numThreads: 2, provider: 'cpu', modelType: 'whisper',
     } as any,
   });
+  let asr = await createSTT(recognizerConfig(useHinglish ? 'hi' : language));
   let diarizer: Awaited<ReturnType<typeof createOfflineSpeakerDiarization>> | undefined;
   try {
     await Converter.convertToMonoWav(recording.uri, wav.uri, 16000);
@@ -194,7 +195,15 @@ export async function processMeetingOffline(meeting: Meeting, language: Transcri
       clustering: { numClusters: -1, threshold: 0.5 },
       minDurationOn: 0.2, minDurationOff: 0.5,
     });
-    const nativeTurns = await diarizer.transcribeAndDiarizeFile(asr.handle, pathForNative(wav.uri));
+    let nativeTurns = await diarizer.transcribeAndDiarizeFile(asr.handle, pathForNative(wav.uri));
+    // A code-switch clip can sometimes produce only blank Whisper tokens with the
+    // Hindi prompt. Retry once with the English prompt before declaring no speech;
+    // the same on-device Hinglish model still emits Roman Hindi and English.
+    if (useHinglish && !nativeTurns.some(item => item.text.trim())) {
+      await asr.destroy();
+      asr = await createSTT(recognizerConfig('en'));
+      nativeTurns = await diarizer.transcribeAndDiarizeFile(asr.handle, pathForNative(wav.uri));
+    }
     const turns: Turn[] = nativeTurns.filter(item => item.text.trim()).map((item, index) => {
       const text = item.text.trim();
       return {

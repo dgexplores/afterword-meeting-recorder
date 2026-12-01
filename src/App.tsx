@@ -443,7 +443,7 @@ function Workspace() {
         <View style={s.field}><Text style={s.fieldLabel}>Institute or team · optional</Text><TextInput style={s.input} value={instituteInput} onChangeText={setInstituteInput} placeholder="Institute" /></View>
         <View style={s.field}><Text style={s.fieldLabel}>Work email · optional</Text><TextInput style={s.input} autoCapitalize="none" keyboardType="email-address" value={emailInput} onChangeText={setEmailInput} placeholder="name@institute.edu" /></View>
         <Button label="Create local profile" disabled={nameInput.trim().length < 2} action={saveProfile} />
-        <Text style={s.small}>Meeting audio and notes stay on this device unless you choose to process or share them.</Text>
+        <Text style={s.small}>Transcription runs on this phone. Audio and notes stay here unless you explicitly share selected text.</Text>
       </ScrollView> : deviceLock && !unlocked ? <View style={[s.content, { flex: 1, justifyContent: 'center' }]}>
         <View style={styles.brand}><Icon name="lock-closed-outline" size={23} tint={color.lavender} /></View>
         <Text accessibilityRole="header" style={s.title}>Welcome back, {profile.name.split(' ')[0]}</Text>

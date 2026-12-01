@@ -342,6 +342,8 @@ function Workspace() {
         const result = await processMeetingOffline({ id: `offline-check-${Date.now()}-${index}`, title: check.title, createdAt: Date.now(), duration: check.duration, filename, speakerNames: {}, completed: [], references: [] }, transcriptionLanguage);
         const speakers = new Set(result.turns.map(turn => turn.speaker));
         const timedWords = result.turns.reduce((sum, turn) => sum + (turn.words?.length ?? 0), 0);
+        if (timedWords === 0) throw new Error(`${check.title} completed without aligned word timings. Keep the recording and review the transcript manually.`);
+        if (check.title === 'Two-speaker meeting' && speakers.size < 2) throw new Error('The synthetic two-speaker clip did not produce at least two speaker labels. Keep the recording and correct speaker labels manually.');
         outputs.push(`${check.title} · ${speakers.size} speakers · ${timedWords} timed words`);
         outputs.push(...result.turns.map(turn => `${turn.start.toFixed(1)}–${turn.end.toFixed(1)}s · Speaker ${turn.speaker} · ${turn.words?.length ?? 0} timed words: ${turn.text}`));
       }

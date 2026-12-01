@@ -14,7 +14,7 @@ public class AfterwordAudioConverterModule: Module {
       do {
         input = try AVAudioFile(forReading: inputUrl)
       } catch {
-        throw NSError(domain: "AfterwordAudioConverter", code: 10, userInfo: [NSLocalizedDescriptionKey: "Could not open audio source (exists=\(FileManager.default.fileExists(atPath: inputUrl.path))): \(error.localizedDescription)"])
+        throw NSError(domain: "AfterwordAudioConverter", code: 10, userInfo: [NSLocalizedDescriptionKey: "Could not open audio source at \(inputUrl.absoluteString) (path=\(inputUrl.path), exists=\(FileManager.default.fileExists(atPath: inputUrl.path))): \(error.localizedDescription)"])
       }
       guard let outputFormat = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: Double(sampleRate), channels: 1, interleaved: true) else {
         throw NSError(domain: "AfterwordAudioConverter", code: 1, userInfo: [NSLocalizedDescriptionKey: "Could not create mono PCM audio format."])

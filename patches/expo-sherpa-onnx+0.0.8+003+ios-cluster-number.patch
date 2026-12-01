@@ -1,0 +1,11 @@
+diff --git a/node_modules/expo-sherpa-onnx/ios/ExpoSherpaOnnxModule.swift b/node_modules/expo-sherpa-onnx/ios/ExpoSherpaOnnxModule.swift
+--- a/node_modules/expo-sherpa-onnx/ios/ExpoSherpaOnnxModule.swift
++++ b/node_modules/expo-sherpa-onnx/ios/ExpoSherpaOnnxModule.swift
+@@ -2124,7 +2124,7 @@ public class ExpoSherpaOnnxModule: Module {
+     )
+ 
+     let clustering = sherpaOnnxFastClusteringConfig(
+-      numClusters: clusterMap["numClusters"] as? Int ?? -1,
++      numClusters: (clusterMap["numClusters"] as? NSNumber)?.intValue ?? -1,
+       threshold: Float(clusterMap["threshold"] as? Double ?? 0.5)
+     )

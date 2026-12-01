@@ -1,4 +1,4 @@
-import SherpaOnnx, { createSTT, createOfflineSpeakerDiarization, detectSttModel, listModelsAtPath } from 'expo-sherpa-onnx';
+import SherpaOnnx, { createSTT, createOfflineSpeakerDiarization, detectSttModel } from 'expo-sherpa-onnx';
 import type { ModelState, ModelStateListener } from 'expo-sherpa-onnx';
 import Converter from '../modules/afterword-audio/src/AfterwordAudioConverterModule';
 import { Asset } from 'expo-asset';
@@ -159,17 +159,16 @@ export async function processMeetingOffline(meeting: Meeting, language: Transcri
   const asrRoot = useHinglish ? hinglishRoot : whisperRoot;
   const modelPrefix = useHinglish ? 'base-hinglish' : 'base';
   const found = await detectSttModel(pathForNative(asrRoot.uri));
-  if (found.type !== 'whisper' || !found.files.encoder || !found.files.decoder || !found.tokensPath) throw new Error('The bundled multilingual speech model is incomplete. Reinstall Afterword or rebuild the offline model pack.');
-  const whisperFiles = await listModelsAtPath(pathForNative(asrRoot.uri), true);
-  const encoderName = new RegExp(`${modelPrefix}-encoder\\.int8\\.onnx$`, 'i');
-  const decoderName = new RegExp(`${modelPrefix}-decoder\\.int8\\.onnx$`, 'i');
-  const encoder = whisperFiles.find(path => encoderName.test(path)) ?? found.files.encoder;
-  const decoder = whisperFiles.find(path => decoderName.test(path)) ?? found.files.decoder;
-  const useInt8 = /\.int8\.onnx$/i.test(encoder) && /\.int8\.onnx$/i.test(decoder);
-  if (useInt8) {
-    const fullPrecision = new RegExp(`${modelPrefix}-(?:encoder|decoder)\\.onnx$`, 'i');
-    for (const path of whisperFiles.filter(path => fullPrecision.test(path))) new File(`file://${path}`).delete();
-  }
+  const encoderFile = new File(asrRoot, `${modelPrefix}-encoder.int8.onnx`);
+  const decoderFile = new File(asrRoot, `${modelPrefix}-decoder.int8.onnx`);
+  const tokensFile = new File(asrRoot, `${modelPrefix}-tokens.txt`);
+  if (found.type !== 'whisper' || !encoderFile.exists || !decoderFile.exists || !tokensFile.exists) throw new Error('The bundled multilingual speech model is incomplete. Reinstall Afterword or rebuild the offline model pack.');
+  // expo-sherpa-onnx returns relative model paths from its iOS directory walk.
+  // Resolve known pack filenames through expo-file-system so native Sherpa always
+  // receives absolute paths on both platforms.
+  const encoder = pathForNative(encoderFile.uri);
+  const decoder = pathForNative(decoderFile.uri);
+  const tokensPath = pathForNative(tokensFile.uri);
 
   const wav = new File(Paths.cache, `afterword-${meeting.id}-16k.wav`);
   const recognizerConfig = (prompt: string) => ({
@@ -181,21 +180,19 @@ export async function processMeetingOffline(meeting: Meeting, language: Transcri
         language: prompt, task: 'transcribe',
         enableSegmentTimestamps: true, enableTokenTimestamps: true,
       },
-      tokens: found.tokensPath, numThreads: 2, provider: 'cpu', modelType: 'whisper',
+      tokens: tokensPath, numThreads: 2, provider: 'cpu', modelType: 'whisper',
     } as any,
   });
   let asr = await createSTT(recognizerConfig(useHinglish ? 'hi' : language));
   let diarizer: Awaited<ReturnType<typeof createOfflineSpeakerDiarization>> | undefined;
   try {
     await Converter.convertToMonoWav(recording.uri, wav.uri, 16000);
-    const segmentationFiles = await listModelsAtPath(pathForNative(segmentationRoot.uri), true);
-    const embeddingFiles = await listModelsAtPath(pathForNative(embeddingRoot.uri), true);
-    const segmentationModel = segmentationFiles.find(path => /model\.int8\.onnx$/i.test(path)) ?? segmentationFiles.find(path => /model\.onnx$/i.test(path));
-    const embeddingModel = embeddingFiles.find(path => /3dspeaker_speech_eres2net_base_sv_zh-cn_3dspeaker_16k\.onnx$/i.test(path));
-    if (!segmentationModel || !embeddingModel) throw new Error('Speaker model files are missing. Reinstall Afterword or rebuild the offline model pack.');
+    const segmentationFile = new File(segmentationRoot, 'model.int8.onnx');
+    const embeddingFile = new File(embeddingRoot, '3dspeaker_speech_eres2net_base_sv_zh-cn_3dspeaker_16k.onnx');
+    if (!segmentationFile.exists || !embeddingFile.exists) throw new Error('Speaker model files are missing. Reinstall Afterword or rebuild the offline model pack.');
     diarizer = await createOfflineSpeakerDiarization({
-      segmentation: { pyannote: { model: pathForNative(segmentationModel) }, numThreads: 2, provider: 'cpu' },
-      embedding: { model: pathForNative(embeddingModel), numThreads: 2, provider: 'cpu' },
+      segmentation: { pyannote: { model: pathForNative(segmentationFile.uri) }, numThreads: 2, provider: 'cpu' },
+      embedding: { model: pathForNative(embeddingFile.uri), numThreads: 2, provider: 'cpu' },
       // A roster is a user-provided speaker-count hint, not an identity prediction.
       // Use that count to reduce over-splitting; let clustering infer the count when absent.
       clustering: { numClusters: meeting.participants && meeting.participants.length >= 2 ? meeting.participants.length : -1, threshold: 0.5 },

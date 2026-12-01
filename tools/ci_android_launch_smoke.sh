@@ -39,7 +39,8 @@ cleanup() {
 trap cleanup EXIT
 
 echo "Running two bundled synthetic clips through on-device ASR, speaker separation, and word timing..."
-adb shell am start -W -a android.intent.action.VIEW -d 'afterword://offline-smoke' -n com.afterword.meetings/.MainActivity
+adb shell am force-stop com.afterword.meetings
+adb shell am start -W -n com.afterword.meetings/.MainActivity -a android.intent.action.MAIN -c android.intent.category.LAUNCHER --ez afterword.offlineSmoke true
 
 workflow_ok=false
 for _ in $(seq 1 180); do

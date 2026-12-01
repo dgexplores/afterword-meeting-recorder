@@ -17,6 +17,10 @@ const listeners = new Set<ModelStateListener>();
 let modelState: ModelState = { status: 'MISSING', progress: null, error: null, localPath: null, version: 'attention-base-2026-11' };
 let modelInstallPromise: Promise<void> | undefined;
 
+export function isOfflineSmokeRequested() {
+  return Converter.isOfflineSmokeRequested();
+}
+
 function modelFilesReady() {
   return new File(whisperRoot, 'base-encoder.int8.onnx').exists &&
     new File(whisperRoot, 'base-decoder.int8.onnx').exists &&

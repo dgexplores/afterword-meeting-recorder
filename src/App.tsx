@@ -12,7 +12,7 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { ActionRow, Detail, type DetailTab, type Jump } from './Detail';
 import { actionId, clock, speakerName, type Highlight, type Meeting, type Reference, type TranscriptionLanguage, type Turn } from './model';
 import { feedback, ReduceMotion, useSystemReduceMotion, useTransition } from './motion';
-import { processMeetingOffline, offlineModelStates, watchOfflineModels, downloadOfflineModels } from './offline';
+import { processMeetingOffline, offlineModelStates, watchOfflineModels, downloadOfflineModels, isOfflineSmokeRequested } from './offline';
 import { useRecording } from './recording';
 import { sampleAudio } from './sample';
 import { getLocalProfile, getTranscriptionLanguage, isDeviceLockEnabled, listContacts, listMeetings, recoverRecordings, removeMeeting, saveContact, saveLocalProfile, saveMeeting, saveTranscriptionLanguage, setDeviceLockEnabled, type LocalProfile } from './storage';
@@ -102,6 +102,13 @@ function Workspace() {
   }
 
   useEffect(() => { load(); }, []);
+  useEffect(() => {
+    let active = true;
+    void isOfflineSmokeRequested().then(requested => {
+      if (active && requested) setRunOfflineSampleWhenReady(true);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, []);
   useEffect(() => {
     if (!ready || !runOfflineSampleWhenReady) return;
     setRunOfflineSampleWhenReady(false);

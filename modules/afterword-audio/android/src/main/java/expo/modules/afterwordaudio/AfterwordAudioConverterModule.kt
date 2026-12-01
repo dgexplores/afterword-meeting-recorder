@@ -14,6 +14,9 @@ import kotlin.math.roundToInt
 class AfterwordAudioConverterModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("AfterwordAudioConverter")
+    AsyncFunction("isOfflineSmokeRequested") {
+      appContext.currentActivity?.intent?.getBooleanExtra("afterword.offlineSmoke", false) == true
+    }
     AsyncFunction("convertToMonoWav") { inputPath: String, outputPath: String, sampleRate: Int ->
       require(sampleRate in 8000..48000) { "Unsupported output sample rate." }
       convert(inputPath, outputPath, sampleRate)

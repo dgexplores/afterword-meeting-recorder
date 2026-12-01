@@ -152,12 +152,17 @@ jobs:
       - name: Exercise offline speech on iOS Simulator
         run: |
           log_file=/tmp/afterword-ios-offline-smoke.log
-          xcrun simctl openurl "$SIMULATOR_UDID" afterword://offline-smoke
+          xcrun simctl spawn "$SIMULATOR_UDID" log stream --style compact \
+            --predicate 'process == "Afterword" AND (eventMessage CONTAINS "AFTERWORD_OFFLINE_SMOKE_COMPLETE" OR eventMessage CONTAINS "AFTERWORD_OFFLINE_SMOKE_ERROR")' \
+            > "$log_file" 2>&1 &
+          log_stream_pid=$!
+          cleanup() { kill "$log_stream_pid" >/dev/null 2>&1 || true; }
+          trap cleanup EXIT
+          xcrun simctl terminate "$SIMULATOR_UDID" com.afterword.meetings || true
+          xcrun simctl launch --terminate-running-process "$SIMULATOR_UDID" com.afterword.meetings --afterword-offline-smoke
           complete=false
-          for _ in $(seq 1 180); do
-            xcrun simctl spawn "$SIMULATOR_UDID" log show --last 30m --style compact \
-              --predicate 'process == "Afterword" AND (eventMessage CONTAINS "AFTERWORD_OFFLINE_SMOKE_COMPLETE" OR eventMessage CONTAINS "AFTERWORD_OFFLINE_SMOKE_ERROR")' \
-              > "$log_file" 2>/dev/null || true
+          deadline=$((SECONDS + 900))
+          while (( SECONDS < deadline )); do
             if grep -q 'AFTERWORD_OFFLINE_SMOKE_ERROR' "$log_file"; then
               cat "$log_file"
               exit 1
@@ -171,6 +176,8 @@ jobs:
             fi
             sleep 3
           done
+          cleanup
+          wait "$log_stream_pid" 2>/dev/null || true
           xcrun simctl io "$SIMULATOR_UDID" screenshot /tmp/Afterword-iOS-Simulator-Screenshot.png
           if [ "$complete" != true ]; then
             echo "iOS Simulator did not report two-speaker offline transcription with word timings." >&2
@@ -210,6 +217,13 @@ jobs:
         with:
           name: afterword-android-release-apk
           path: ${{ runner.temp }}/afterword-apk
+      - name: Reclaim hosted-runner disk for Android AVD
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost \
+            /usr/local/lib/android/sdk/ndk /usr/local/lib/android/sdk/cmake
+          sudo apt-get clean
+          df -h /
       - name: Enable KVM access for the hosted emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

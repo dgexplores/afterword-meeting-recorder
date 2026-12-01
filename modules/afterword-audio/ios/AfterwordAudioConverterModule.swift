@@ -4,6 +4,9 @@ import AVFoundation
 public class AfterwordAudioConverterModule: Module {
   public func definition() -> ModuleDefinition {
     Name("AfterwordAudioConverter")
+    AsyncFunction("isOfflineSmokeRequested") { () -> Bool in
+      ProcessInfo.processInfo.arguments.contains("--afterword-offline-smoke")
+    }
     AsyncFunction("convertToMonoWav") { (inputPath: String, outputPath: String, sampleRate: Int) throws in
       let inputUrl = Self.fileUrl(inputPath)
       let outputUrl = Self.fileUrl(outputPath)

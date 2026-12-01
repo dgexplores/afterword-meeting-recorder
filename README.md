@@ -12,12 +12,12 @@
 
 **[▶ Watch the 69-second narrated workflow pitch](docs/media/Afterword-Workflow-Pitch.mp4)** · [Pitch brief and demo script](docs/PITCH.md)
 
-Follow one meeting from local recording through speaker-labelled transcript, source-linked minute brief, open/done actions, explicit links to earlier discussion, and selective sharing. The walkthrough uses synthetic sample content and clearly identifies the current iOS Simulator and institute-hosting boundaries.
+Follow one meeting from local recording through speaker-labelled transcript, source-linked minute brief, open/done actions, explicit links to earlier discussion, and selective sharing. The walkthrough uses synthetic sample content and identifies the current Android emulator and physical iPhone testing boundaries.
 
 | Download | What it is |
 | --- | --- |
-| Current Android APK | Release-built by private GitHub Actions from app commit `03755e8`; see `outputs/Afterword-Android-universal.apk` in the local handoff folder. It is signed with the private pilot key and can update installs signed with the same key. The current API 36 emulator smoke job could not start because of the GitHub account billing/spending-limit block; the preceding app build passed that smoke test. |
-| Current iOS Simulator app | Release-built, installed, launched and tested by private GitHub Actions from app commit `03755e8`; see `outputs/Afterword-iOS-Simulator.zip` in the local handoff folder. Offline smoke reported 2 speakers and 149 timed words for the meeting sample. It runs in Mac Simulator, not directly on an iPhone. |
+| Current Android APK | Release-built by private GitHub Actions from app commit `03755e8`; see `outputs/Afterword-Android-universal.apk` in the local handoff folder. The source-only correction improvement in `62c7c4e` is not in this APK. It is signed with the private pilot key. The latest CI run failed before any runner steps because of the GitHub account billing/spending-limit block, so it did not produce a new APK or start the API 36 emulator smoke. |
+| Current iOS Simulator app | Release-built, installed, launched and tested by private GitHub Actions from app commit `03755e8`; see `outputs/Afterword-iOS-Simulator.zip` in the local handoff folder. Offline smoke reported 2 speakers and 149 timed words for the meeting sample. The source-only correction improvement in `62c7c4e` is not in this archive. It runs in Mac Simulator, not directly on an iPhone. |
 | [Silent screen preview](docs/media/Afterword-current-preview.mp4) | Seven app scenes using synthetic sample content. |
 | Source | Current source is in this private repository. CI artifacts are temporary; no app-store or GitHub binary release has been published. |
 

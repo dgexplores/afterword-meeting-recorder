@@ -6,7 +6,7 @@ The repository is private. Source changes go to `main`; downloadable pilot build
 
 1. Update the app and README. For every update, increase `expo.android.versionCode` in `app.json`; also increase `expo.ios.buildNumber` when making an iPhone release. Keep `expo.version` as the user-visible version. Android refuses an APK update whose version code is not greater than the installed build.
 2. Run `npm ci`, `npx expo-doctor`, `npm run typecheck`, and `npm test`.
-3. Push the reviewed commit to `main` and wait for clean Android and iOS Release builds and their available smoke checks. If GitHub reports its billing/spending-limit block, the Android emulator job did not run; record that before distributing the APK.
+3. Push the reviewed commit to `main` and wait for clean Android and iOS Release builds and their available smoke checks. If GitHub reports its billing/spending-limit block, the Android emulator job did not run; record that before distributing the APK. The private-release job depends on that emulator gate, so resolve the GitHub billing/spending limit before tagging a downloadable private release.
 4. Create and push a date-stamped prerelease tag on that commit:
 
    ```sh

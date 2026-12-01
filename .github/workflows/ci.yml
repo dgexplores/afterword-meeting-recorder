@@ -152,9 +152,10 @@ jobs:
       - name: Exercise offline speech on iOS Simulator
         run: |
           log_file=/tmp/afterword-ios-offline-smoke.log
+          log_stderr_file=/tmp/afterword-ios-offline-smoke-stderr.log
           xcrun simctl spawn "$SIMULATOR_UDID" log stream --style compact \
             --predicate 'process == "Afterword" AND (eventMessage CONTAINS "AFTERWORD_OFFLINE_SMOKE_COMPLETE" OR eventMessage CONTAINS "AFTERWORD_OFFLINE_SMOKE_ERROR")' \
-            > "$log_file" 2>&1 &
+            > "$log_file" 2> "$log_stderr_file" &
           log_stream_pid=$!
           cleanup() { kill "$log_stream_pid" >/dev/null 2>&1 || true; }
           trap cleanup EXIT
@@ -204,6 +205,7 @@ jobs:
           path: |
             /tmp/Afterword-iOS-Simulator-Screenshot.png
             /tmp/afterword-ios-offline-smoke.log
+            /tmp/afterword-ios-offline-smoke-stderr.log
           if-no-files-found: warn
           retention-days: 7
 
@@ -236,6 +238,7 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_7
+          cores: 4
           ram-size: 4096M
           heap-size: 512M
           disk-size: 4000M

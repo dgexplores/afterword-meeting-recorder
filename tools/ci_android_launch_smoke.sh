@@ -6,6 +6,14 @@ evidence_dir=${2:?usage: ci_android_launch_smoke.sh APK_PATH EVIDENCE_DIR}
 mkdir -p "$evidence_dir"
 
 adb logcat -c
+log_file="$evidence_dir/logcat.txt"
+adb logcat -s ReactNativeJS:V AndroidRuntime:E ActivityManager:W ActivityTaskManager:W > "$log_file" &
+logcat_pid=$!
+cleanup() {
+  kill "$logcat_pid" >/dev/null 2>&1 || true
+}
+trap cleanup EXIT
+
 adb install "$apk_path"
 adb shell monkey -p com.afterword.meetings -c android.intent.category.LAUNCHER 1
 
@@ -16,27 +24,42 @@ capture_hierarchy() {
   adb shell uiautomator dump /sdcard/afterword-window.xml >/dev/null 2>&1 || true
   adb pull /sdcard/afterword-window.xml "$window_xml" >/dev/null 2>&1 || true
 }
-for _ in $(seq 1 40); do
+for _ in $(seq 1 60); do
   capture_hierarchy
   if [[ -s "$window_xml" ]] && grep -Eq 'Meeting desk|Set up this device' "$window_xml"; then
     ready=true
     break
   fi
+  if [[ -s "$window_xml" ]] && grep -q "System UI isn't responding" "$window_xml"; then
+    wait_point=$(python3 - "$window_xml" <<'PY'
+import re
+import sys
+import xml.etree.ElementTree as ET
+
+root = ET.parse(sys.argv[1]).getroot()
+for node in root.iter("node"):
+    if node.get("text") == "Wait":
+        bounds = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get("bounds", ""))
+        if bounds:
+            left, top, right, bottom = map(int, bounds.groups())
+            print(f"{(left + right) // 2},{(top + bottom) // 2}")
+            break
+PY
+    )
+    if [[ -n "$wait_point" ]]; then
+      IFS=, read -r wait_x wait_y <<< "$wait_point"
+      adb shell input tap "$wait_x" "$wait_y"
+    fi
+  fi
   sleep 2
 done
 
 if [[ "$ready" != true ]]; then
+  adb exec-out screencap -p > "$evidence_dir/Afterword-Android-API36-startup-failure.png"
   echo "Afterword did not expose its home or profile setup screen in the UI hierarchy." >&2
+  tail -100 "$log_file" >&2
   exit 1
 fi
-
-log_file="$evidence_dir/logcat.txt"
-adb logcat -s ReactNativeJS:I ReactNativeJS:E AndroidRuntime:E > "$log_file" &
-logcat_pid=$!
-cleanup() {
-  kill "$logcat_pid" >/dev/null 2>&1 || true
-}
-trap cleanup EXIT
 
 echo "Running two bundled synthetic clips through on-device ASR, speaker separation, and word timing..."
 adb shell am force-stop com.afterword.meetings

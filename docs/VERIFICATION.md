@@ -21,7 +21,7 @@ The latest decoder change runs ASR on overlapping 14-second windows, then aligns
 - Validate English, Hindi and Hinglish against consented representative speech with a human review and an agreed accuracy bar. The current tests use synthetic English audio only. Names, accents, code-switching, noise and longer meetings can change results; users should review and correct transcripts before sharing.
 - A physical iPhone build requires an Apple signing team and a chosen distribution path. The provided iOS artifact is for Mac Simulator only.
 - Institute approval is still needed for recording consent, retention, deletion, device custody and sharing. The pilot profile is local and is not sign-in; there is no account sync or organization authorization.
-- The latest source has not yet been verified by a new hosted GitHub Actions run. Prior run `46657713348` failed before runner startup because of an account billing/spending-limit block; older successful runs are historical only.
+- The latest hosted GitHub Actions run for commit `b094a06` is [46690033833](https://github.com/dgexplores/afterword-meeting-recorder/actions/runs/46690033833). Both required jobs were rejected before runner startup because GitHub reports recent account payment failure or a spending limit that needs to be increased. No CI steps ran; this is an account billing blocker, not a code test result. Earlier successful runs are historical only.
 
 ## Artifact and storage notes
 

@@ -21,4 +21,4 @@ Profiles, contacts, recordings, transcripts and follow-ups stay on the device. T
 4. Decide whether institute IT or the private pilot signing key owns Android update signing. All update APKs must retain the same package ID and signing key.
 5. Complete physical iPhone signing/distribution and institute data-policy setup before inviting iOS testers.
 
-Latest local checks and their limits are in `Afterword-Verification.md`. Prior GitHub Actions run `46657713348` failed before runner startup because of an account billing/spending-limit block; it did not produce current-source artifacts.
+Latest local checks and their limits are in `Afterword-Verification.md`. GitHub Actions run [`46690033833`](https://github.com/dgexplores/afterword-meeting-recorder/actions/runs/46690033833) for commit `b094a06` was rejected before runner startup because GitHub reports recent account payment failure or a spending limit that needs to be increased. It did not produce current-source artifacts.

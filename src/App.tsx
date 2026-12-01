@@ -664,9 +664,12 @@ function Workspace() {
           <Text style={s.muted}>{speakerName(dialog.meeting, dialog.turn.speaker) + ' · ' + clock(dialog.turn.start)}</Text>
           <Text style={s.fieldLabel}>Transcript words</Text>
           {!!reviewRanges.length && <Text style={s.small}>Highlighted words need a human check. Listen to this moment and correct what you can confirm.</Text>}
-          {!reviewRanges.length && <Text style={s.small}>Select any words you could not hear clearly, then mark them for review.</Text>}
+          {!reviewRanges.length && <Text style={s.small}>Select words you could not hear clearly and mark them for review. If you edit the text, select review words again after your last edit.</Text>}
           <TextInput style={[s.input, { minHeight: 96, textAlignVertical: 'top' }]} accessibilityLabel="Transcript words" multiline
-            value={turnText} onChangeText={setTurnText} onSelectionChange={event => setTurnSelection(event.nativeEvent.selection)} maxLength={4000} />
+            value={turnText} onChangeText={value => {
+              setTurnText(value);
+              if (value !== dialog.turn.text) setReviewRanges([]);
+            }} onSelectionChange={event => setTurnSelection(event.nativeEvent.selection)} maxLength={4000} />
           <Button label="Mark selected words for review" variant="outline" disabled={turnSelection.start === turnSelection.end}
             action={() => {
               const range = { from: Math.min(turnSelection.start, turnSelection.end), to: Math.max(turnSelection.start, turnSelection.end) };
@@ -685,7 +688,7 @@ function Workspace() {
             if (!corrected) return Alert.alert('Transcript words', 'Enter the words you can confirm, or keep the original transcript.');
             if (patch(dialog.meeting.id, old => ({ ...old, turns: old.turns?.map(turn => turn.id === dialog.turn.id
               ? { ...turn, text: corrected, words: corrected === dialog.turn.text ? turn.words : undefined,
-                unclearWords: corrected === dialog.turn.text ? reviewRanges : undefined } : turn) }))) setDialog(undefined);
+                unclearWords: reviewRanges.filter(range => range.from >= 0 && range.to > range.from && range.to <= corrected.length) } : turn) }))) setDialog(undefined);
           }} />
           <Button label="Rename this speaker everywhere" variant="outline" icon="person-outline" action={() => {
             setInput(speakerName(dialog.meeting, dialog.turn.speaker));

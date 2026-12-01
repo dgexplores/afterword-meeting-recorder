@@ -21,13 +21,13 @@ LINES = [
     "Meetings move quickly. Decisions and commitments can be hard to find later.",
     "Afterword turns one recording into a concise brief, a speaker transcript, and follow-ups.",
     "Record locally. Add participants, pause, resume, and save.",
-    "Afterward, process speech and separate speakers on a free computer you control.",
+    "After the meeting, speech and speaker models process everything on the phone. No computer or server connection is needed.",
     "Scan the minute-by-minute brief for key points, decisions, questions, and actions. Tap a highlight to open its source.",
     "Chat keeps every timestamped speaker turn in order. Read the words, play one voice clip, or choose the full recording.",
     "Correct names, assign owners, mark actions open or done, and explicitly link back to an earlier comment or meeting.",
     "Share only the brief, follow-ups, or full transcript through your phone's share sheet. You choose where it goes.",
     "Demo content is synthetic. Android has an installable pilot APK. iOS runs in Simulator; physical iPhone signing is still needed.",
-    "Real institute use needs approved HTTPS hosting and consent. Afterword keeps each next step connected to its source.",
+    "The demo is synthetic. Before recording real meetings, confirm participant consent and follow institute data rules.",
 ]
 
 
@@ -94,7 +94,7 @@ def draw_workflow_card(work: Path) -> Path:
             draw.text((x + 30, 655 + row * 32), line, font=ImageFont.truetype(FONT, 19), fill=accent)
     draw.text((112, 840), "RECORD", font=regular, fill="#625D6B")
     draw.text((302, 840), "→", font=heading, fill="#6D4CE3")
-    draw.text((385, 840), "PROCESS ON YOUR SERVER", font=regular, fill="#625D6B")
+    draw.text((385, 840), "PROCESS ON YOUR PHONE", font=regular, fill="#625D6B")
     draw.text((845, 840), "→", font=heading, fill="#6D4CE3")
     draw.text((930, 840), "REVIEW", font=regular, fill="#625D6B")
     draw.text((1100, 840), "→", font=heading, fill="#6D4CE3")

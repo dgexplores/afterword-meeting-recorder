@@ -69,9 +69,23 @@ async function installBundledModels() {
     const asset = await Asset.fromModule(modelPackAsset).downloadAsync();
     if (!asset.localUri) throw new Error('The bundled offline speech pack is missing from this installation. Reinstall Afterword.');
     setModelState({ status: 'EXTRACTING', progress: null, error: null, localPath: null, version: null });
+    // The archive extractor replaces its target directory when force=true. Never
+    // point it at Documents: that directory also contains the user's meetings
+    // and recordings. Unpack into an isolated cache child, then move only the
+    // model folder into the persistent Documents model location.
+    const unpackDirectory = new Directory(Paths.cache, `AfterwordOfflineModelInstall-${Date.now()}`);
+    if (unpackDirectory.exists) unpackDirectory.delete();
     if (modelRoot.exists) modelRoot.delete();
-    const result = await SherpaOnnx.extractTarBz2(pathForNative(asset.localUri), pathForNative(Paths.document.uri));
-    if (!result.success || !modelFilesReady()) throw new Error(result.reason ?? 'The bundled offline model pack could not be installed. Reinstall Afterword.');
+    try {
+      const result = await SherpaOnnx.extractTarBz2(pathForNative(asset.localUri), pathForNative(unpackDirectory.uri));
+      if (!result.success) throw new Error(result.reason ?? 'The bundled offline model pack could not be installed. Reinstall Afterword.');
+      const extractedModelRoot = new Directory(unpackDirectory, 'AfterwordOfflineModels');
+      if (!extractedModelRoot.exists) throw new Error('The offline speech pack did not contain its model folder. Reinstall Afterword.');
+      await extractedModelRoot.move(modelRoot);
+      if (!modelFilesReady()) throw new Error('The bundled offline speech models are incomplete. Reinstall Afterword.');
+    } finally {
+      if (unpackDirectory.exists) unpackDirectory.delete();
+    }
     setModelState({ status: 'READY', progress: null, error: null, localPath: modelRoot.uri, version: 'attention-base-2026-11' });
   } catch (issue) {
     const message = issue instanceof Error ? issue.message : 'The bundled offline model pack could not be installed.';
@@ -152,6 +166,7 @@ export async function processMeetingOffline(meeting: Meeting, language: Transcri
   const recording = audioFile(meeting.filename);
   if (!recording.exists || !recording.size) throw new Error('The saved recording could not be found.');
   await downloadOfflineModels();
+  if (!recording.exists || !recording.size) throw new Error('The saved recording is missing after installing speech models. Your other meetings are unchanged; try restoring the audio file or contact support.');
   if (!modelFilesReady()) throw new Error('Offline speech pack is not installed. Open Speech & processing and install the included pack.');
   // Use a code-switch-tuned Whisper model for adaptive and Hindi modes. Its Hindi
   // prompt emits conversational Hindi in Roman letters while retaining English words.

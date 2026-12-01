@@ -1,4 +1,5 @@
 import SherpaOnnx, { createSTT, createOfflineSpeakerDiarization, detectSttModel } from 'expo-sherpa-onnx';
+import type { DiarizationSegment, OfflineRecognizerChunk } from 'expo-sherpa-onnx';
 import type { ModelState, ModelStateListener } from 'expo-sherpa-onnx';
 import Converter from '../modules/afterword-audio/src/AfterwordAudioConverterModule';
 import { Asset } from 'expo-asset';
@@ -161,6 +162,68 @@ function timedWords(tokens: string[], timestamps: number[], offset: number, turn
   return words.length ? words : undefined;
 }
 
+type SpokenWord = { text: string; start: number; speaker: string };
+
+function speakerAt(time: number, segments: DiarizationSegment[], participantCount: number) {
+  if (participantCount === 1) return 'speaker-0';
+  const containing = segments.filter(segment => segment.start <= time && segment.end > time);
+  if (containing.length) return `speaker-${containing.sort((a, b) => b.end - b.start - (a.end - a.start))[0].speaker}`;
+  const nearest = segments.map(segment => ({
+    segment,
+    distance: time < segment.start ? segment.start - time : time > segment.end ? time - segment.end : 0,
+  })).sort((a, b) => a.distance - b.distance)[0];
+  return nearest && nearest.distance <= 0.45 ? `speaker-${nearest.segment.speaker}` : 'unknown';
+}
+
+function wordsFromChunks(chunks: OfflineRecognizerChunk[], overlapSeconds: number) {
+  const words: Array<{ text: string; start: number }> = [];
+  for (const [index, chunk] of chunks.entries()) {
+    // Adjacent windows overlap to give Whisper context. The midpoint of that
+    // overlap owns the token, preventing duplicate words in the final transcript.
+    const lower = index === 0 ? 0 : chunk.start + overlapSeconds / 2;
+    const upper = index + 1 < chunks.length
+      ? chunks[index + 1].start + overlapSeconds / 2
+      : chunk.end;
+    const decoded = timedWords(chunk.tokens ?? [], chunk.timestamps ?? [], chunk.start, chunk.end, chunk.text);
+    for (const word of decoded ?? []) {
+      if (word.start >= lower && word.start < upper) words.push(word);
+    }
+  }
+  return words.sort((a, b) => a.start - b.start);
+}
+
+function turnsFromWords(words: SpokenWord[], meetingId: string, segments: DiarizationSegment[]): Turn[] {
+  const grouped: Array<{ speaker: string; words: SpokenWord[] }> = [];
+  for (const word of words) {
+    const current = grouped[grouped.length - 1];
+    const previous = current?.words[current.words.length - 1];
+    if (!current || current.speaker !== word.speaker || word.start - previous.start > 1.35) {
+      grouped.push({ speaker: word.speaker, words: [word] });
+    } else {
+      current.words.push(word);
+    }
+  }
+  return grouped.map((group, index) => {
+    const first = group.words[0];
+    const last = group.words[group.words.length - 1];
+    const words = group.words.map(({ text, start }) => ({ text, start }));
+    const text = words.map(word => word.text).join(' ').replace(/\s+([,.;!?।])/gu, '$1').trim();
+    const segmentEnd = Math.max(...group.words.map(word => {
+      const segment = segments.find(item => `speaker-${item.speaker}` === group.speaker && item.start <= word.start && item.end > word.start);
+      return segment?.end ?? word.start + 0.35;
+    }));
+    return {
+      id: `${meetingId}-offline-${index}`,
+      start: first.start,
+      end: Math.max(last.start + 0.15, Math.min(segmentEnd, last.start + 0.8)),
+      speaker: group.speaker,
+      text,
+      words,
+      unclearWords: flagUnclear(text),
+    };
+  }).filter(turn => turn.text.length > 0);
+}
+
 export async function processMeetingOffline(meeting: Meeting, language: TranscriptionLanguage) {
   if (!meeting.filename) throw new Error('This meeting has no saved recording.');
   const recording = audioFile(meeting.filename);
@@ -168,9 +231,12 @@ export async function processMeetingOffline(meeting: Meeting, language: Transcri
   await downloadOfflineModels();
   if (!recording.exists || !recording.size) throw new Error('The saved recording is missing after installing speech models. Your other meetings are unchanged; try restoring the audio file or contact support.');
   if (!modelFilesReady()) throw new Error('Offline speech pack is not installed. Open Speech & processing and install the included pack.');
-  // Use a code-switch-tuned Whisper model for adaptive and Hindi modes. Its Hindi
-  // prompt emits conversational Hindi in Roman letters while retaining English words.
+  // Use the code-switch-tuned Whisper model for adaptive and Hindi modes. Let
+  // adaptive mode detect the language for each context window: forcing Hindi on
+  // English-heavy turns can return empty or hallucinated text. Explicit Hindi
+  // mode keeps the Hindi prompt and Romanized Hinglish output.
   const useHinglish = language !== 'en';
+  const promptLanguage = language === 'auto' ? '' : language;
   const asrRoot = useHinglish ? hinglishRoot : whisperRoot;
   const modelPrefix = useHinglish ? 'base-hinglish' : 'base';
   const found = await detectSttModel(pathForNative(asrRoot.uri));
@@ -198,7 +264,7 @@ export async function processMeetingOffline(meeting: Meeting, language: Transcri
       tokens: tokensPath, numThreads: 2, provider: 'cpu', modelType: 'whisper',
     } as any,
   });
-  let asr = await createSTT(recognizerConfig(useHinglish ? 'hi' : language));
+  let asr = await createSTT(recognizerConfig(promptLanguage));
   let diarizer: Awaited<ReturnType<typeof createOfflineSpeakerDiarization>> | undefined;
   try {
     try {
@@ -218,28 +284,42 @@ export async function processMeetingOffline(meeting: Meeting, language: Transcri
       embedding: { model: pathForNative(embeddingFile.uri), numThreads: 2, provider: 'cpu' },
       // A roster is a user-provided speaker-count hint, not an identity prediction.
       // Use that count to reduce over-splitting; let clustering infer the count when absent.
-      clustering: { numClusters: meeting.participants && meeting.participants.length >= 2 ? meeting.participants.length : -1, threshold: 0.5 },
+      clustering: { numClusters: meeting.participants?.length ? meeting.participants.length : -1, threshold: 0.5 },
       minDurationOn: 0.2, minDurationOff: 0.5,
     });
-    let nativeTurns = await diarizer.transcribeAndDiarizeFile(asr.handle, pathForNative(wav.uri));
-    // A code-switch clip can sometimes produce only blank Whisper tokens with the
-    // Hindi prompt. Retry once with the English prompt before declaring no speech;
-    // the same on-device Hinglish model still emits Roman Hindi and English.
-    if (useHinglish && !nativeTurns.some(item => item.text.trim())) {
-      await asr.destroy();
-      asr = await createSTT(recognizerConfig('en'));
-      nativeTurns = await diarizer.transcribeAndDiarizeFile(asr.handle, pathForNative(wav.uri));
+    const wavPath = pathForNative(wav.uri);
+    const diarization = await diarizer.processFile(wavPath);
+    // Decode in overlapping sentence-sized windows, then attribute aligned
+    // words to the diarizer. Very long windows can let one speaker's voice and
+    // vocabulary contaminate the next turn; very short fragments lose context.
+    const overlapSeconds = 2;
+    const chunks = await asr.transcribeFileInChunks(wavPath, {
+      windowSeconds: 14,
+      overlapSeconds,
+      languageCandidates: language === 'auto' ? 'en,hi' : undefined,
+    });
+    const spokenWords = wordsFromChunks(chunks, overlapSeconds).map(word => ({
+      ...word,
+      speaker: speakerAt(word.start, diarization, meeting.participants?.length ?? 0),
+    }));
+    const turns = turnsFromWords(spokenWords, meeting.id, diarization);
+    // If the model didn't return token alignment, retain its decoded text as an
+    // untimed review turn instead of discarding recognized speech.
+    if (!turns.length) {
+      const fallback = chunks.filter(chunk => chunk.text.trim()).map((chunk, index) => {
+        const text = chunk.text.trim();
+        const segment = diarization.find(item => item.start < chunk.end && item.end > chunk.start);
+        return {
+          id: `${meeting.id}-offline-${index}`,
+          start: chunk.start,
+          end: chunk.end,
+          speaker: segment ? `speaker-${segment.speaker}` : 'unknown',
+          text,
+          unclearWords: [{ from: 0, to: text.length }],
+        } satisfies Turn;
+      });
+      turns.push(...fallback);
     }
-    const turns: Turn[] = nativeTurns.filter(item => item.text.trim()).map((item, index) => {
-      const text = item.text.trim();
-      return {
-        id: `${meeting.id}-offline-${index}`,
-        start: Math.max(0, item.start), end: Math.max(item.start, item.end),
-        speaker: `speaker-${item.speaker}`, text,
-        words: timedWords(item.tokens ?? [], item.timestamps ?? [], item.start, item.end, text),
-        unclearWords: flagUnclear(text),
-      };
-    }).sort((a, b) => a.start - b.start);
     if (!turns.length) throw new Error('No speech was recognized. The audio is still saved; check microphone quality or choose another language hint.');
     return { turns, summary: offlineSummary(turns) };
   } finally {

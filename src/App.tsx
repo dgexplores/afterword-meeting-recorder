@@ -14,7 +14,7 @@ import { actionId, clock, speakerName, type Highlight, type Meeting, type Refere
 import { feedback, ReduceMotion, useSystemReduceMotion, useTransition } from './motion';
 import { processMeetingOffline, offlineModelStates, watchOfflineModels, downloadOfflineModels, isOfflineSmokeRequested } from './offline';
 import { useRecording } from './recording';
-import { sampleAudio } from './sample';
+import { sample, sampleAudio } from './sample';
 import { getLocalProfile, getTranscriptionLanguage, isDeviceLockEnabled, listContacts, listMeetings, recoverRecordings, removeMeeting, saveContact, saveLocalProfile, saveMeeting, saveTranscriptionLanguage, setDeviceLockEnabled, type LocalProfile } from './storage';
 import { Button, color, Icon, IconButton, s, Sheet, Tag } from './ui';
 
@@ -30,6 +30,22 @@ const waveform = [9, 17, 23, 15, 31, 44, 29, 40, 51, 29, 17, 34, 42, 54, 39, 25,
 
 function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : 'Something went wrong. Try again.';
+}
+
+function englishWordErrorRate(reference: string, hypothesis: string) {
+  const words = (value: string) => value.toLowerCase().match(/[a-z]+(?:'[a-z]+)?/g) ?? [];
+  const expected = words(reference);
+  const heard = words(hypothesis);
+  if (!expected.length) return 1;
+  let previous = Array.from({ length: heard.length + 1 }, (_, index) => index);
+  for (let i = 1; i <= expected.length; i++) {
+    const current = [i, ...Array<number>(heard.length).fill(0)];
+    for (let j = 1; j <= heard.length; j++) {
+      current[j] = Math.min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + (expected[i - 1] === heard[j - 1] ? 0 : 1));
+    }
+    previous = current;
+  }
+  return previous[heard.length] / expected.length;
 }
 
 export default function App() {
@@ -334,8 +350,8 @@ function Workspace() {
     const smokeResult = new File(Paths.cache, 'afterword-offline-smoke-result.txt');
     if (smokeResult.exists) smokeResult.delete();
     const checks = [
-      { title: 'Hindi + English clip', asset: sampleAudio['test-multilingual'], duration: 8 },
-      { title: 'Two-speaker meeting', asset: sampleAudio['sample-pilot'], duration: 86 },
+      { title: 'Short English clip', asset: sampleAudio['test-short-english'], duration: 8, participants: ['Maya'], language: 'auto' as const, reference: 'we need to set the meeting date and send the report' },
+      { title: 'Two-speaker English meeting', asset: sampleAudio['sample-pilot'], duration: 86, participants: ['Maya', 'Jordan'], language: 'en' as const, reference: sample.turns?.map(turn => turn.text).join(' ') ?? '' },
     ];
     try {
       for (const [index, check] of checks.entries()) {
@@ -348,25 +364,27 @@ function Workspace() {
         if (!asset.localUri) throw new Error('Bundled synthetic speech is unavailable.');
         await new File(asset.localUri).copy(target);
         setOfflineCheck(`Processing synthetic ${check.title.toLowerCase()} on this device…`);
-        const participants = check.title === 'Two-speaker meeting' ? ['Maya', 'Jordan'] : undefined;
-        const result = await processMeetingOffline({ id: `offline-check-${Date.now()}-${index}`, title: check.title, createdAt: Date.now(), duration: check.duration, filename, participants, speakerNames: {}, completed: [], references: [] }, transcriptionLanguage);
-        const speakers = new Set(result.turns.map(turn => turn.speaker));
+        const participants = check.participants;
+        const result = await processMeetingOffline({ id: `offline-check-${Date.now()}-${index}`, title: check.title, createdAt: Date.now(), duration: check.duration, filename, participants, speakerNames: {}, completed: [], references: [] }, check.language);
+        const speakers = new Set(result.turns.map(turn => turn.speaker).filter(speaker => speaker !== 'unknown'));
         const timedWords = result.turns.reduce((sum, turn) => sum + (turn.words?.length ?? 0), 0);
         if (timedWords === 0) throw new Error(`${check.title} completed without aligned word timings. Keep the recording and review the transcript manually.`);
-        if (check.title === 'Two-speaker meeting' && speakers.size !== 2) throw new Error(`The two-person roster produced ${speakers.size} speaker labels. Keep the recording and review speaker labels manually.`);
-        outputs.push(`${check.title} · ${speakers.size} speakers · ${timedWords} timed words`);
+        const errorRate = englishWordErrorRate(check.reference, result.turns.map(turn => turn.text).join(' '));
+        if (errorRate > 0.25) throw new Error(`${check.title} exceeded the 25% word-error smoke threshold (${Math.round(errorRate * 100)}%). Heard: ${result.turns.map(turn => turn.text).join(' ') || 'no words'}.`);
+        if (check.title === 'Two-speaker English meeting' && speakers.size !== 2) throw new Error(`The two-person roster produced ${speakers.size} known speaker labels (${[...speakers].join(', ') || 'none'}). Heard: ${result.turns.map(turn => `${turn.speaker}: ${turn.text}`).join(' | ')}. Keep the recording and review speaker labels manually.`);
+        outputs.push(`${check.title} · WER ${Math.round(errorRate * 100)}% · ${speakers.size} speakers · ${timedWords} timed words`);
         outputs.push(...result.turns.map(turn => `${turn.start.toFixed(1)}–${turn.end.toFixed(1)}s · Speaker ${turn.speaker} · ${turn.words?.length ?? 0} timed words: ${turn.text}`));
       }
       const checkSummaries = outputs.filter(line => checks.some(check => line.startsWith(`${check.title} ·`)));
       outputs.push(`CHECK COMPLETE · ${checkSummaries.join(' | ')}`);
-      await smokeResult.write(`PASS\n${checkSummaries.join('\n')}`);
+      await smokeResult.write(`PASS\n${outputs.join('\n')}`);
       setOfflineCheck(outputs.join('\n'));
       setTimeout(() => offlineSettingsScroll.current?.scrollToEnd({ animated: false }), 100);
       console.log(`[AFTERWORD_OFFLINE_SMOKE_COMPLETE] ${checkSummaries.join(' | ')}`);
     } catch (issue) {
       const message = errorMessage(issue);
-      try { await smokeResult.write(`FAIL\n${message}`); } catch { /* The visible error remains available on screen. */ }
-      console.error(`[AFTERWORD_OFFLINE_SMOKE_ERROR] ${message}`);
+      try { await smokeResult.write(`FAIL\n${message}\n${outputs.join('\n')}`); } catch { /* The visible error remains available on screen. */ }
+      console.error(`[AFTERWORD_OFFLINE_SMOKE_ERROR] ${message}\n${outputs.join('\n')}`);
       setOfflineCheck(message);
     } finally {
       for (const target of targets) if (target.exists) target.delete();
@@ -573,8 +591,8 @@ function Workspace() {
             <Button label={downloadingModels ? 'Installing offline speech pack…' : offlineStates.every(item => item.state.status === 'READY') ? 'Offline speech pack ready' : 'Install offline speech pack · included'}
               icon={downloadingModels ? 'sync-outline' : 'download-outline'} variant={offlineStates.every(item => item.state.status === 'READY') ? 'outline' : 'primary'}
               action={() => void installOfflineModels()} />
-            <Text style={s.muted}>Adaptive mode transcribes each diarized speaker turn with a model tuned for Hindi-English speech and word timing. Hindi is written in Roman letters (for example, “kal milte hain”) and English stays in Latin letters. Automatic speech recognition can still miss words, names, or fast switches. Listen to the recording, mark unclear words, and correct the transcript before sharing; Afterword does not claim to detect every likely-sounding error automatically.</Text>
-            <Text style={s.muted}>Try two bundled synthetic clips: a short Hindi-English sample and a two-speaker meeting. This checks transcription, speaker separation, and word timing on this phone. It does not create a meeting or upload audio.</Text>
+            <Text style={s.muted}>Adaptive mode uses a model tuned for Hindi-English speech, keeps sentence context, then matches timestamped words to speaker turns. Hindi is written in Roman letters (for example, “kal milte hain”) and English stays in Latin letters. Automatic speech recognition can still miss words, names, or fast switches. Listen to the recording, mark unclear words, and correct the transcript before sharing; Afterword does not claim to detect every likely-sounding error automatically.</Text>
+            <Text style={s.muted}>Try the bundled synthetic short English clip in adaptive mode and two-speaker English meeting in English mode. They check transcription against their known scripts, speaker separation, and word timing on this phone. These checks do not create a meeting or upload audio.</Text>
             <Button label={offlineSampleRunning ? 'Checking offline speech…' : 'Test offline speech with synthetic clips'} variant="outline" disabled={offlineSampleRunning} action={() => void runOfflineSampleCheck()} />
             {!!offlineCheck && <Text selectable style={s.small}>{offlineCheck}</Text>}
           </View>

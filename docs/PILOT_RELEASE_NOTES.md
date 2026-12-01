@@ -1,20 +1,24 @@
-## Private institute pilot preview
+# Institute pilot handoff status
 
-This is a **prerelease** for evaluation with synthetic sample meetings. It is not an app-store release and is not ready for confidential institute meetings until the institute approves participant consent, data retention, and device access rules.
+This is a **private engineering handoff**, not a published release. No App Store, Play Store or GitHub binary release has been created from the current source. The app is local-first and uses bundled speech and speaker models, but this build has not passed real-meeting accuracy or physical-device validation.
 
-### Included assets
+## Local artifacts
 
-- **Android universal APK:** install directly on compatible Android phones. This release is signed with the repository's stable pilot signing key, so later pilot APKs built by this workflow can update it in place. Keep the key backed up; never distribute the keystore itself.
-- **iOS Simulator app:** for compatible Mac iOS Simulators only. It cannot be installed on a physical iPhone. iPhone distribution needs Apple signing and an approved route.
-- **Source archive** and **SHA-256 manifest** for the tagged source.
-- **Narrated, captioned workflow pitch**, its workflow-map poster, and a clean silent screen preview, all using synthetic sample content.
+- **Android:** the latest SDK 58 Release APK was built from a fresh CNG project. It uses the local build signing key. An equivalent current-source APK reached the offline smoke test on an API 36 emulator, but that emulator exited before saving a final result; the fresh CNG APK has not yet been installed. This key differs from the older stable pilot key, so the APK will not update an install signed with that older key.
+- **Older signed Android APK:** `Afterword-Android-universal.apk` is from the earlier GitHub Actions build `03755e8`. Its signing certificate SHA-256 is `abd1d014fcaa16027475109368b15e4821deb93ad8b67eac9bea7be563e6d411`. Keep that key in approved custody; never distribute the keystore.
+- **iOS:** a fresh SDK 58 CNG Simulator app built, installed and launched on the iOS 27.2 iPhone 18 Pro simulator. It is a Mac Simulator artifact, not an iPhone install. A physical iPhone needs an Apple signing team and an approved distribution route.
+- **Source:** private GitHub source is ready for versioned work; see the repository README and verification notes. No app binary is published.
 
-Android signing certificate SHA-256: `abd1d014fcaa16027475109368b15e4821deb93ad8b67eac9bea7be563e6d411`.
+## Pilot boundaries
 
-### Pilot boundaries
+Profiles, contacts, recordings, transcripts and follow-ups stay on the device. The optional profile is a local label, not sign-in; there is no shared meeting library, account sync or organization permission service. Sharing uses the phone's share sheet and is an explicit user choice. The speech model runs locally, but transcript quality needs human review. Use synthetic examples until the institute approves participant consent, retention, deletion, backup, device custody and sharing rules.
 
-Profiles are device-local labels, not institute accounts. There is no online login, shared meeting library, or team permission management. Recording, transcription, diarization, notes and storage run on the device; no processor endpoint or internet connection is required. Sharing is an explicit choice from the phone's share sheet. Confirm participant consent, retention, device backup, and access rules with the institute before using real meetings.
+## Before distributing an institute APK
 
-### Updating Android
+1. Re-run the current Android offline smoke on a running API 36 emulator and the institute's lowest-supported physical phone, including Android 9/API 28.
+2. Review consented English, Hindi and Hinglish samples with an agreed accuracy bar.
+3. Exercise background capture, lock-screen controls, interruptions, Reduce Motion, storage, heat and battery on the actual target devices.
+4. Decide whether institute IT or the private pilot signing key owns Android update signing. All update APKs must retain the same package ID and signing key.
+5. Complete physical iPhone signing/distribution and institute data-policy setup before inviting iOS testers.
 
-Download the new APK from a later `pilot-*` prerelease and install it over the existing app. Android requires the same application ID and signing key. The signing key is held in GitHub Actions Secrets and backed up outside the repository on the release Mac; do not rotate or delete it casually. For organization use, transfer the key to institute-approved signing custody before wider distribution.
+Latest local checks and their limits are in `Afterword-Verification.md`. Prior GitHub Actions run `46657713348` failed before runner startup because of an account billing/spending-limit block; it did not produce current-source artifacts.

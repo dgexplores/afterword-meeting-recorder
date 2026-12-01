@@ -5,7 +5,7 @@ import earlier from './sample-earlier.json';
 export const sampleAudio: Record<string, number> = {
   'sample-pilot': require('../assets/sample.m4a'),
   'sample-earlier': require('../assets/sample-earlier.m4a'),
-  'test-multilingual': require('../assets/sample-multilingual.m4a'),
+  'test-short-english': require('../assets/sample-short-english.m4a'),
 };
 export const sample: Meeting = {
   id: 'sample-pilot',

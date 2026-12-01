@@ -10,7 +10,12 @@ public class AfterwordAudioConverterModule: Module {
     AsyncFunction("convertToMonoWav") { (inputPath: String, outputPath: String, sampleRate: Int) throws in
       let inputUrl = Self.fileUrl(inputPath)
       let outputUrl = Self.fileUrl(outputPath)
-      let input = try AVAudioFile(forReading: inputUrl)
+      let input: AVAudioFile
+      do {
+        input = try AVAudioFile(forReading: inputUrl)
+      } catch {
+        throw NSError(domain: "AfterwordAudioConverter", code: 10, userInfo: [NSLocalizedDescriptionKey: "Could not open audio source (exists=\(FileManager.default.fileExists(atPath: inputUrl.path))): \(error.localizedDescription)"])
+      }
       guard let outputFormat = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: Double(sampleRate), channels: 1, interleaved: true) else {
         throw NSError(domain: "AfterwordAudioConverter", code: 1, userInfo: [NSLocalizedDescriptionKey: "Could not create mono PCM audio format."])
       }
@@ -18,7 +23,12 @@ public class AfterwordAudioConverterModule: Module {
         throw NSError(domain: "AfterwordAudioConverter", code: 2, userInfo: [NSLocalizedDescriptionKey: "Could not convert this recording format."])
       }
       try? FileManager.default.removeItem(at: outputUrl)
-      let output = try AVAudioFile(forWriting: outputUrl, settings: outputFormat.settings, commonFormat: .pcmFormatInt16, interleaved: true)
+      let output: AVAudioFile
+      do {
+        output = try AVAudioFile(forWriting: outputUrl, settings: outputFormat.settings, commonFormat: .pcmFormatInt16, interleaved: true)
+      } catch {
+        throw NSError(domain: "AfterwordAudioConverter", code: 11, userInfo: [NSLocalizedDescriptionKey: "Could not create mono WAV output: \(error.localizedDescription)"])
+      }
       let inputCapacity: AVAudioFrameCount = 16_384
       while input.framePosition < input.length {
         let remainingFrames = input.length - input.framePosition
@@ -28,7 +38,11 @@ public class AfterwordAudioConverterModule: Module {
         // Do not ask AVAudioFile for more than the exact remaining frames.
         // On iOS that can throw an AVFAudio EOF error for AAC/M4A recordings
         // instead of returning a zero-length buffer.
-        try input.read(into: inputBuffer, frameCount: frameCount)
+        do {
+          try input.read(into: inputBuffer, frameCount: frameCount)
+        } catch {
+          throw NSError(domain: "AfterwordAudioConverter", code: 12, userInfo: [NSLocalizedDescriptionKey: "Could not decode audio at frame \(input.framePosition)/\(input.length): \(error.localizedDescription)"])
+        }
         if inputBuffer.frameLength == 0 { break }
         let ratio = Double(sampleRate) / input.processingFormat.sampleRate
         let capacity = AVAudioFrameCount(ceil(Double(inputBuffer.frameLength) * ratio) + 2048)
@@ -43,7 +57,13 @@ public class AfterwordAudioConverterModule: Module {
         }
         if let conversionError { throw conversionError }
         if status == .error { throw NSError(domain: "AfterwordAudioConverter", code: 4, userInfo: [NSLocalizedDescriptionKey: "Audio conversion failed."]) }
-        if outputBuffer.frameLength > 0 { try output.write(from: outputBuffer) }
+        if outputBuffer.frameLength > 0 {
+          do {
+            try output.write(from: outputBuffer)
+          } catch {
+            throw NSError(domain: "AfterwordAudioConverter", code: 13, userInfo: [NSLocalizedDescriptionKey: "Could not write mono WAV: \(error.localizedDescription)"])
+          }
+        }
       }
     }
   }

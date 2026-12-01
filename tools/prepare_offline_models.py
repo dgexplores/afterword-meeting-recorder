@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import time
 
 import onnx
 
@@ -31,7 +32,19 @@ HINGLISH_FILES = {
 
 
 def fetch(url: str, path: pathlib.Path) -> None:
-    subprocess.run(["curl", "--fail", "--location", "--silent", "--show-error", url, "--output", str(path)], check=True)
+    command = ["curl", "--fail", "--location", "--silent", "--show-error"]
+    result = subprocess.run([*command, url, "--output", str(path)], check=False)
+    if result.returncode == 0:
+        return
+
+    # GitHub's cached release-asset redirect can outlive its signed URL in CI.
+    # A unique query string requests a fresh redirect instead of retrying the
+    # same expired CDN link.
+    if "github.com/k2-fsa/sherpa-onnx/releases/" not in url:
+        result.check_returncode()
+    separator = "&" if "?" in url else "?"
+    fresh_url = f"{url}{separator}afterword_cache_bust={time.time_ns()}"
+    subprocess.run([*command, fresh_url, "--output", str(path)], check=True)
 
 
 def fetch_verified(url: str, path: pathlib.Path, expected_sha256: str) -> None:

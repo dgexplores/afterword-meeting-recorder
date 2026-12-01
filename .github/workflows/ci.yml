@@ -150,14 +150,18 @@ jobs:
           xcrun simctl launch "$SIMULATOR_UDID" com.afterword.meetings
           sleep 8
       - name: Exercise offline speech on iOS Simulator
+        timeout-minutes: 20
         run: |
           log_file=/tmp/afterword-ios-offline-smoke.log
           log_stderr_file=/tmp/afterword-ios-offline-smoke-stderr.log
           xcrun simctl spawn "$SIMULATOR_UDID" log stream --style compact \
             --predicate 'process == "Afterword" AND (eventMessage CONTAINS "AFTERWORD_OFFLINE_SMOKE_COMPLETE" OR eventMessage CONTAINS "AFTERWORD_OFFLINE_SMOKE_ERROR")' \
-            2> "$log_stderr_file" | sed '/^Filtering the log data using /d' > "$log_file" &
+            > "$log_file" 2> "$log_stderr_file" &
           log_stream_pid=$!
-          cleanup() { kill "$log_stream_pid" >/dev/null 2>&1 || true; }
+          cleanup() {
+            kill "$log_stream_pid" >/dev/null 2>&1 || true
+            wait "$log_stream_pid" 2>/dev/null || true
+          }
           trap cleanup EXIT
           xcrun simctl terminate "$SIMULATOR_UDID" com.afterword.meetings || true
           xcrun simctl launch --terminate-running-process "$SIMULATOR_UDID" com.afterword.meetings --afterword-offline-smoke
@@ -178,8 +182,12 @@ jobs:
             sleep 3
           done
           cleanup
-          wait "$log_stream_pid" 2>/dev/null || true
-          xcrun simctl io "$SIMULATOR_UDID" screenshot /tmp/Afterword-iOS-Simulator-Screenshot.png
+          trap - EXIT
+          python3 - "$SIMULATOR_UDID" /tmp/Afterword-iOS-Simulator-Screenshot.png <<'PY'
+          import subprocess
+          import sys
+          subprocess.run(["xcrun", "simctl", "io", sys.argv[1], "screenshot", sys.argv[2]], check=True, timeout=45)
+          PY
           if [ "$complete" != true ]; then
             echo "iOS Simulator did not report two-speaker offline transcription with word timings." >&2
             cat "$log_file"

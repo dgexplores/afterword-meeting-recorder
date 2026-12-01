@@ -8,13 +8,15 @@ public class AfterwordAudioConverterModule: Module {
       ProcessInfo.processInfo.arguments.contains("--afterword-offline-smoke")
     }
     AsyncFunction("convertToMonoWav") { (inputPath: String, outputPath: String, sampleRate: Int) throws in
-      let inputUrl = Self.fileUrl(inputPath)
-      let outputUrl = Self.fileUrl(outputPath)
+      let requestedInputUrl = Self.fileUrl(inputPath)
+      let inputUrl = Self.resolveInputUrl(requestedInputUrl)
+      let requestedOutputUrl = Self.fileUrl(outputPath)
+      let outputUrl = Self.resolveOutputUrl(requestedOutputUrl)
       let input: AVAudioFile
       do {
         input = try AVAudioFile(forReading: inputUrl)
       } catch {
-        throw NSError(domain: "AfterwordAudioConverter", code: 10, userInfo: [NSLocalizedDescriptionKey: "Could not open audio source at \(inputUrl.absoluteString) (path=\(inputUrl.path), exists=\(FileManager.default.fileExists(atPath: inputUrl.path))): \(error.localizedDescription)"])
+        throw NSError(domain: "AfterwordAudioConverter", code: 10, userInfo: [NSLocalizedDescriptionKey: Self.audioFailure("open source", requested: requestedInputUrl, resolved: inputUrl, error: error)])
       }
       guard let outputFormat = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: Double(sampleRate), channels: 1, interleaved: true) else {
         throw NSError(domain: "AfterwordAudioConverter", code: 1, userInfo: [NSLocalizedDescriptionKey: "Could not create mono PCM audio format."])
@@ -71,5 +73,30 @@ public class AfterwordAudioConverterModule: Module {
   private static func fileUrl(_ value: String) -> URL {
     if let url = URL(string: value), url.isFileURL { return url }
     return URL(fileURLWithPath: value)
+  }
+
+  private static func resolveInputUrl(_ requested: URL) -> URL {
+    let fileManager = FileManager.default
+    if fileManager.fileExists(atPath: requested.path) { return requested }
+    guard let documents = fileManager.urls(for: .documentDirectory, in: .userDomainMask).first else { return requested }
+    let documentCopy = documents.appendingPathComponent(requested.lastPathComponent)
+    return fileManager.fileExists(atPath: documentCopy.path) ? documentCopy : requested
+  }
+
+  private static func resolveOutputUrl(_ requested: URL) -> URL {
+    let fileManager = FileManager.default
+    if fileManager.fileExists(atPath: requested.deletingLastPathComponent().path) { return requested }
+    guard let caches = fileManager.urls(for: .cachesDirectory, in: .userDomainMask).first else { return requested }
+    return caches.appendingPathComponent(requested.lastPathComponent)
+  }
+
+  private static func audioFailure(_ stage: String, requested: URL, resolved: URL, error: Error) -> String {
+    guard ProcessInfo.processInfo.arguments.contains("--afterword-offline-smoke") else {
+      return "The saved recording could not be read. It is still saved; try processing again."
+    }
+    let fileManager = FileManager.default
+    let documents = fileManager.urls(for: .documentDirectory, in: .userDomainMask).first?.path ?? "unavailable"
+    let documentCopy = URL(fileURLWithPath: documents).appendingPathComponent(requested.lastPathComponent)
+    return "Audio diagnostic (\(stage)): requested=\(requested.path), resolved=\(resolved.path), exists=\(fileManager.fileExists(atPath: resolved.path)), documents=\(documents), matchingDocumentExists=\(fileManager.fileExists(atPath: documentCopy.path)); \(error.localizedDescription)"
   }
 }

@@ -8,6 +8,7 @@
     "userInterfaceStyle": "light",
     "ios": {
       "bundleIdentifier": "com.afterword.meetings",
+      "buildNumber": "1",
       "supportsTablet": true,
       "privacyManifests": {
         "NSPrivacyTracking": false,
@@ -51,6 +52,7 @@
     },
     "android": {
       "package": "com.afterword.meetings",
+      "versionCode": 1,
       "permissions": [
         "android.permission.RECORD_AUDIO"
       ],

@@ -331,6 +331,8 @@ function Workspace() {
     setOfflineSampleRunning(true);
     const outputs: string[] = [];
     const targets: File[] = [];
+    const smokeResult = new File(Paths.cache, 'afterword-offline-smoke-result.txt');
+    if (smokeResult.exists) smokeResult.delete();
     const checks = [
       { title: 'Hindi + English clip', asset: sampleAudio['test-multilingual'], duration: 8 },
       { title: 'Two-speaker meeting', asset: sampleAudio['sample-pilot'], duration: 86 },
@@ -357,11 +359,13 @@ function Workspace() {
       }
       const checkSummaries = outputs.filter(line => checks.some(check => line.startsWith(`${check.title} ·`)));
       outputs.push(`CHECK COMPLETE · ${checkSummaries.join(' | ')}`);
+      await smokeResult.write(`PASS\n${checkSummaries.join('\n')}`);
       setOfflineCheck(outputs.join('\n'));
       setTimeout(() => offlineSettingsScroll.current?.scrollToEnd({ animated: false }), 100);
       console.log(`[AFTERWORD_OFFLINE_SMOKE_COMPLETE] ${checkSummaries.join(' | ')}`);
     } catch (issue) {
       const message = errorMessage(issue);
+      try { await smokeResult.write(`FAIL\n${message}`); } catch { /* The visible error remains available on screen. */ }
       console.error(`[AFTERWORD_OFFLINE_SMOKE_ERROR] ${message}`);
       setOfflineCheck(message);
     } finally {

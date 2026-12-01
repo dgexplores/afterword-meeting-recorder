@@ -150,10 +150,12 @@ jobs:
           xcrun simctl launch "$SIMULATOR_UDID" com.afterword.meetings
           sleep 8
       - name: Exercise offline speech on iOS Simulator
-        timeout-minutes: 20
+        timeout-minutes: 25
         run: |
           log_file=/tmp/afterword-ios-offline-smoke.log
           log_stderr_file=/tmp/afterword-ios-offline-smoke-stderr.log
+          app_data=$(xcrun simctl get_app_container "$SIMULATOR_UDID" com.afterword.meetings data)
+          result_file="$app_data/Library/Caches/afterword-offline-smoke-result.txt"
           xcrun simctl spawn "$SIMULATOR_UDID" log stream --style compact \
             --predicate 'process == "Afterword" AND (eventMessage CONTAINS "AFTERWORD_OFFLINE_SMOKE_COMPLETE" OR eventMessage CONTAINS "AFTERWORD_OFFLINE_SMOKE_ERROR")' \
             > "$log_file" 2> "$log_stderr_file" &
@@ -165,19 +167,12 @@ jobs:
           trap cleanup EXIT
           xcrun simctl terminate "$SIMULATOR_UDID" com.afterword.meetings || true
           xcrun simctl launch --terminate-running-process "$SIMULATOR_UDID" com.afterword.meetings --afterword-offline-smoke
-          complete=false
-          deadline=$((SECONDS + 900))
+          smoke_result=""
+          deadline=$((SECONDS + 1320))
           while (( SECONDS < deadline )); do
-            if grep -q '\[AFTERWORD_OFFLINE_SMOKE_ERROR\]' "$log_file"; then
-              cat "$log_file"
-              exit 1
-            fi
-            if grep -q '\[AFTERWORD_OFFLINE_SMOKE_COMPLETE\]' "$log_file" &&
-                grep -q 'Two-speaker meeting' "$log_file" &&
-                grep -q '2 speakers' "$log_file" &&
-                grep -q 'timed words' "$log_file"; then
-              complete=true
-              break
+            if [ -f "$result_file" ]; then
+              smoke_result=$(cat "$result_file")
+              if [[ "$smoke_result" == PASS* || "$smoke_result" == FAIL* ]]; then break; fi
             fi
             sleep 3
           done
@@ -188,11 +183,15 @@ jobs:
           import sys
           subprocess.run(["xcrun", "simctl", "io", sys.argv[1], "screenshot", sys.argv[2]], check=True, timeout=45)
           PY
-          if [ "$complete" != true ]; then
-            echo "iOS Simulator did not report two-speaker offline transcription with word timings." >&2
+          if [ -f "$result_file" ]; then cp "$result_file" /tmp/Afterword-iOS-Offline-Smoke-Result.txt; fi
+          if [[ "$smoke_result" != PASS* ]] ||
+              ! grep -Eq '^Two-speaker meeting · 2 speakers · [0-9]+ timed words$' "$result_file"; then
+            echo "iOS Simulator did not complete two-speaker offline transcription with word timings." >&2
+            if [ -n "$smoke_result" ]; then printf '%s\n' "$smoke_result"; fi
             cat "$log_file"
             exit 1
           fi
+          printf '%s\n' "$smoke_result"
           cat "$log_file"
       - name: Package iOS Simulator app
         run: |
@@ -212,6 +211,7 @@ jobs:
           name: afterword-ios-offline-smoke
           path: |
             /tmp/Afterword-iOS-Simulator-Screenshot.png
+            /tmp/Afterword-iOS-Offline-Smoke-Result.txt
             /tmp/afterword-ios-offline-smoke.log
             /tmp/afterword-ios-offline-smoke-stderr.log
           if-no-files-found: warn

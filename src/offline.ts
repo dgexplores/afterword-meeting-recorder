@@ -186,7 +186,15 @@ export async function processMeetingOffline(meeting: Meeting, language: Transcri
   let asr = await createSTT(recognizerConfig(useHinglish ? 'hi' : language));
   let diarizer: Awaited<ReturnType<typeof createOfflineSpeakerDiarization>> | undefined;
   try {
-    await Converter.convertToMonoWav(recording.uri, wav.uri, 16000);
+    try {
+      await Converter.convertToMonoWav(recording.uri, wav.uri, 16000);
+    } catch (issue) {
+      if (await isOfflineSmokeRequested()) {
+        const cause = issue instanceof Error ? issue.message : String(issue);
+        throw new Error(`Audio path diagnostic: Expo sees source exists=${recording.exists}, size=${recording.size}, uri=${recording.uri}; ${cause}`);
+      }
+      throw issue;
+    }
     const segmentationFile = new File(segmentationRoot, 'model.int8.onnx');
     const embeddingFile = new File(embeddingRoot, '3dspeaker_speech_eres2net_base_sv_zh-cn_3dspeaker_16k.onnx');
     if (!segmentationFile.exists || !embeddingFile.exists) throw new Error('Speaker model files are missing. Reinstall Afterword or rebuild the offline model pack.');

@@ -15,10 +15,12 @@ cleanup() {
 trap cleanup EXIT
 
 adb install "$apk_path"
-adb shell monkey -p com.afterword.meetings -c android.intent.category.LAUNCHER 1
+api_level=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
+adb shell am start -W -n com.afterword.meetings/.MainActivity \
+  -a android.intent.action.MAIN -c android.intent.category.LAUNCHER
 
 window_xml="$evidence_dir/window.xml"
-screen="$evidence_dir/Afterword-Android-API36.png"
+screen="$evidence_dir/Afterword-Android-API${api_level}.png"
 ready=false
 capture_hierarchy() {
   adb shell uiautomator dump /sdcard/afterword-window.xml >/dev/null 2>&1 || true
@@ -55,7 +57,7 @@ PY
 done
 
 if [[ "$ready" != true ]]; then
-  adb exec-out screencap -p > "$evidence_dir/Afterword-Android-API36-startup-failure.png"
+  adb exec-out screencap -p > "$evidence_dir/Afterword-Android-API${api_level}-startup-failure.png"
   echo "Afterword did not expose its home or profile setup screen in the UI hierarchy." >&2
   tail -100 "$log_file" >&2
   exit 1
@@ -63,7 +65,8 @@ fi
 
 echo "Running two bundled synthetic clips through on-device ASR, speaker separation, and word timing..."
 adb shell am force-stop com.afterword.meetings
-adb shell am start -W -n com.afterword.meetings/.MainActivity -a android.intent.action.MAIN -c android.intent.category.LAUNCHER --ez afterword.offlineSmoke true
+adb shell am start -W -n com.afterword.meetings/.MainActivity \
+  -a android.intent.action.VIEW -d 'afterword://offline-smoke'
 
 workflow_ok=false
 for _ in $(seq 1 180); do
@@ -73,7 +76,8 @@ for _ in $(seq 1 180); do
     exit 1
   fi
   if grep -q 'AFTERWORD_OFFLINE_SMOKE_COMPLETE' "$log_file" &&
-      grep -q 'Two-speaker meeting' "$log_file" &&
+      grep -q 'Short English clip' "$log_file" &&
+      grep -q 'Two-speaker English meeting' "$log_file" &&
       grep -q '2 speakers' "$log_file" &&
       grep -q 'timed words' "$log_file"; then
     workflow_ok=true
@@ -97,4 +101,4 @@ if [[ ! -s "$screen" ]]; then
   exit 1
 fi
 
-echo "Signed Release APK completed Hindi-English and two-speaker offline transcription with timed words on Android API 36."
+echo "Android API ${api_level} passed bundled on-device English ASR, two-speaker diarization, and timed-word smoke checks."

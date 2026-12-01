@@ -1,35 +1,32 @@
-# Current verification
+# Android verification
 
-**Date:** 1 December 2026. **Source baseline:** `7ce9ad7` plus the offline-processing changes in this working tree. No real meeting audio was used.
+**Date:** 2 December 2026. **Scope:** Android handoff only; iOS work is deferred at the user's direction. No real meeting audio was used.
 
-## Verified on this working tree
+## Verified
 
 - `npm run typecheck` passed.
 - `npm test` passed (4/4 server tests).
-- `npx expo-doctor` passed (20/20 checks).
-- Both generated native projects were recreated with `npx expo prebuild --clean` for their platform. Fresh SDK 58 Release builds passed: Android `./gradlew assembleRelease` and iOS `xcodebuild` after CocoaPods installation.
-- The current Android APK is a fresh CNG build. An equivalent APK built from this source was installed/launched on API 36 and reached the two-speaker processing step, but the emulator exited before the app saved a final smoke result. The fresh clean-CNG APK has not been installed because there is no running Android device. No latest Android WER or diarization result is available.
-- The fresh CNG iOS Simulator Release app installed and launched on the iOS 27.2 iPhone 18 Pro simulator. The clean-generation home screen rendered. Bundled synthetic checks passed: the short English clip scored 0% word error (one speaker, 11 timed words); the two-speaker English sample scored 15% word error (two speakers, 128 timed words).
+- `npx expo-doctor` passed (20/20 checks) after clean Continuous Native Generation.
+- `npm audit` and `npm audit --omit=dev` both report zero vulnerabilities. The compatible `cross-spawn` update is locked at 7.1.2.
+- `npx expo prebuild --clean --platform android` and Android Release builds passed. The full clean native build completed successfully; a later incremental build after a small results-label fix also passed.
+- The current APK is about 382 MB, package `com.afterword.meetings` v1.0.0, minimum API 24, target API 36. It contains `armeabi-v7a`, `arm64-v8a`, `x86`, and `x86_64` libraries. `apksigner verify` passed with APK Signature Scheme v2; `unzip -t` found no archive errors.
+- The current APK installed and passed its bundled offline smoke on ARM64 Android 9/API 28 (2 GB AVD) and Android 16/API 36 (4 GB AVD). Both runs completed the short English clip at 0% WER (1 speaker, 11 timed words) and the two-speaker English clip at 24% WER (2 speakers, 131 timed words on API 28 and 130 on API 36). The smoke checks transcription, diarization and word timing using synthetic bundled audio; it does not create or upload a meeting.
+- Screenshots and filtered logs are available as `Afterword-Android-API28-stable-apk-smoke.png`, `Afterword-Android-API36-stable-apk-smoke.png`, and corresponding `*-logcat.txt` files in the handoff outputs.
 
-The latest decoder change runs ASR on overlapping 14-second windows, then aligns word timestamps to the diarization output. The iOS synthetic score is a useful regression check, not evidence that natural meeting transcripts are accurate. No Hindi/Hinglish holdout or representative institute recording was evaluated in this latest app run.
+The 24% WER on the synthetic meeting includes obvious word substitutions. A separate temporary Hindi-English TTS diagnostic using the same inference code scored 24% WER; its fixture was removed and is not part of the APK. These results prove the on-device pipeline runs, not that natural English, Hindi or Hinglish meetings are accurate enough to share without review.
 
-## Not verified / pilot blockers
+The Android 9 emulator showed a System UI “not responding” prompt during its first cold boot. After pressing **Wait**, the app recovered and the final smoke passed on that configured AVD. Emulator startup is not a physical-device result.
 
-- Re-run the latest Android smoke on an active API 36 emulator or Android phone. At the end of this pass, `adb devices` showed no connected device and the emulator process had exited. The Android Release build itself passed.
-- Test the full recorder and settings flow on physical Android and iPhone devices, including lock-screen/background recording, interruptions, Reduce Motion, playback, notifications, storage pressure, heat and battery use. A simulator cannot establish those device behaviors.
-- Android declares minimum API 24, but Android 9 / API 28 and other older devices have not been tested.
-- Validate English, Hindi and Hinglish against consented representative speech with a human review and an agreed accuracy bar. The current tests use synthetic English audio only. Names, accents, code-switching, noise and longer meetings can change results; users should review and correct transcripts before sharing.
-- A physical iPhone build requires an Apple signing team and a chosen distribution path. The provided iOS artifact is for Mac Simulator only.
-- Institute approval is still needed for recording consent, retention, deletion, device custody and sharing. The pilot profile is local and is not sign-in; there is no account sync or organization authorization.
-- The latest hosted GitHub Actions run for commit `b094a06` is [46690033833](https://github.com/dgexplores/afterword-meeting-recorder/actions/runs/46690033833). Both required jobs were rejected before runner startup because GitHub reports recent account payment failure or a spending limit that needs to be increased. No CI steps ran; this is an account billing blocker, not a code test result. Earlier successful runs are historical only.
+## Still needed before a real institute pilot
 
-## Artifact and storage notes
+- Test the current APK on physical Android 9 and newer phones, including the institute's lowest-memory device. API 24–27 and device-maker variants have not been checked.
+- On physical phones, verify microphone permission, capture, lock-screen/background behavior, notification controls, pause/resume/stop, interruptions, storage, heat, battery, playback, sharing and Reduce Motion.
+- Evaluate consented English, Hindi and Hinglish meetings against an agreed accuracy bar; review names, accents and code-switching. People can correct transcript text, but should check it before sharing.
+- The profile and contacts are local labels, not authenticated accounts. Meetings do not sync between people or devices. Cross-meeting voiceprint recognition is not implemented; speakers are assigned manually per meeting.
+- The APK is locally signed with a key different from the older pilot APK. It cannot update an install signed with that older key; future sideload updates must retain the same package ID and signing key. No Play Store or GitHub binary release was published.
+- GitHub Actions runs are blocked before runner startup by the account's reported payment/spending limit. Hosted CI did not verify this build.
+- Institute approval is still required for recording consent, retention, deletion, backup and sharing rules.
 
-- Current Android Release APK: about 382 MB. The local test signing key differs from the older privately signed pilot APK; this build cannot update that older install.
-- iOS Simulator archive: about 278 MB; it cannot be installed on a physical iPhone.
-- Bundled speech pack: about 241 MB compressed and 363 MB extracted. Allow around 1 GB free on a phone for app installation, first model extraction, audio conversion and system overhead, plus recordings.
-- Computer build tools, Xcode/Gradle caches and Android emulator images add separate disk use. The earlier 13 GB developer-tools total was not an app install-size measurement.
+## Storage
 
-## Earlier evidence
-
-GitHub Actions runs [46649774102](https://github.com/dgexplores/afterword-meeting-recorder/actions/runs/46649774102) and [46644563540](https://github.com/dgexplores/afterword-meeting-recorder/actions/runs/46644563540) built/tested earlier source revisions. They do not verify the current offline decoder changes or current APK.
+The APK is about 382 MB. The bundled speech pack is about 241 MB compressed and 363 MB extracted; allow around 1 GB free on a phone for installation, first extraction, audio conversion, system overhead and recordings.

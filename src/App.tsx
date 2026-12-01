@@ -372,8 +372,11 @@ function Workspace() {
         const errorRate = englishWordErrorRate(check.reference, result.turns.map(turn => turn.text).join(' '));
         if (errorRate > 0.25) throw new Error(`${check.title} exceeded the 25% word-error smoke threshold (${Math.round(errorRate * 100)}%). Heard: ${result.turns.map(turn => turn.text).join(' ') || 'no words'}.`);
         if (check.title === 'Two-speaker English meeting' && speakers.size !== 2) throw new Error(`The two-person roster produced ${speakers.size} known speaker labels (${[...speakers].join(', ') || 'none'}). Heard: ${result.turns.map(turn => `${turn.speaker}: ${turn.text}`).join(' | ')}. Keep the recording and review speaker labels manually.`);
-        outputs.push(`${check.title} · WER ${Math.round(errorRate * 100)}% · ${speakers.size} speakers · ${timedWords} timed words`);
-        outputs.push(...result.turns.map(turn => `${turn.start.toFixed(1)}–${turn.end.toFixed(1)}s · Speaker ${turn.speaker} · ${turn.words?.length ?? 0} timed words: ${turn.text}`));
+        outputs.push(`${check.title} · WER ${Math.round(errorRate * 100)}% · ${speakers.size} ${speakers.size === 1 ? 'speaker' : 'speakers'} · ${timedWords} timed ${timedWords === 1 ? 'word' : 'words'}`);
+        outputs.push(...result.turns.map(turn => {
+          const wordCount = turn.words?.length ?? 0;
+          return `${turn.start.toFixed(1)}–${turn.end.toFixed(1)}s · Speaker ${turn.speaker} · ${wordCount} timed ${wordCount === 1 ? 'word' : 'words'}: ${turn.text}`;
+        }));
       }
       const checkSummaries = outputs.filter(line => checks.some(check => line.startsWith(`${check.title} ·`)));
       outputs.push(`CHECK COMPLETE · ${checkSummaries.join(' | ')}`);

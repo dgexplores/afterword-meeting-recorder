@@ -20,9 +20,15 @@ public class AfterwordAudioConverterModule: Module {
       try? FileManager.default.removeItem(at: outputUrl)
       let output = try AVAudioFile(forWriting: outputUrl, settings: outputFormat.settings, commonFormat: .pcmFormatInt16, interleaved: true)
       let inputCapacity: AVAudioFrameCount = 16_384
-      while true {
+      while input.framePosition < input.length {
+        let remainingFrames = input.length - input.framePosition
+        let frameCount = AVAudioFrameCount(min(Int64(inputCapacity), remainingFrames))
+        if frameCount == 0 { break }
         guard let inputBuffer = AVAudioPCMBuffer(pcmFormat: input.processingFormat, frameCapacity: inputCapacity) else { break }
-        try input.read(into: inputBuffer, frameCount: inputCapacity)
+        // Do not ask AVAudioFile for more than the exact remaining frames.
+        // On iOS that can throw an AVFAudio EOF error for AAC/M4A recordings
+        // instead of returning a zero-length buffer.
+        try input.read(into: inputBuffer, frameCount: frameCount)
         if inputBuffer.frameLength == 0 { break }
         let ratio = Double(sampleRate) / input.processingFormat.sampleRate
         let capacity = AVAudioFrameCount(ceil(Double(inputBuffer.frameLength) * ratio) + 2048)

@@ -149,6 +149,35 @@ jobs:
           xcrun simctl install "$SIMULATOR_UDID" /tmp/afterword-ios/Build/Products/Release-iphonesimulator/Afterword.app
           xcrun simctl launch "$SIMULATOR_UDID" com.afterword.meetings
           sleep 8
+      - name: Exercise offline speech on iOS Simulator
+        run: |
+          log_file=/tmp/afterword-ios-offline-smoke.log
+          xcrun simctl openurl "$SIMULATOR_UDID" afterword://offline-smoke
+          complete=false
+          for _ in $(seq 1 180); do
+            xcrun simctl spawn "$SIMULATOR_UDID" log show --last 30m --style compact \
+              --predicate 'process == "Afterword" AND (eventMessage CONTAINS "AFTERWORD_OFFLINE_SMOKE_COMPLETE" OR eventMessage CONTAINS "AFTERWORD_OFFLINE_SMOKE_ERROR")' \
+              > "$log_file" 2>/dev/null || true
+            if grep -q 'AFTERWORD_OFFLINE_SMOKE_ERROR' "$log_file"; then
+              cat "$log_file"
+              exit 1
+            fi
+            if grep -q 'AFTERWORD_OFFLINE_SMOKE_COMPLETE' "$log_file" &&
+                grep -q 'Two-speaker meeting' "$log_file" &&
+                grep -q '2 speakers' "$log_file" &&
+                grep -q 'timed words' "$log_file"; then
+              complete=true
+              break
+            fi
+            sleep 3
+          done
+          xcrun simctl io "$SIMULATOR_UDID" screenshot /tmp/Afterword-iOS-Simulator-Screenshot.png
+          if [ "$complete" != true ]; then
+            echo "iOS Simulator did not report two-speaker offline transcription with word timings." >&2
+            cat "$log_file"
+            exit 1
+          fi
+          cat "$log_file"
       - name: Package iOS Simulator app
         run: |
           cd /tmp/afterword-ios/Build/Products/Release-iphonesimulator
@@ -160,6 +189,16 @@ jobs:
           path: /tmp/Afterword-iOS-Simulator.zip
           if-no-files-found: error
           retention-days: 30
+      - name: Upload iOS Simulator smoke evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: afterword-ios-offline-smoke
+          path: |
+            /tmp/Afterword-iOS-Simulator-Screenshot.png
+            /tmp/afterword-ios-offline-smoke.log
+          if-no-files-found: warn
+          retention-days: 7
 
   android-emulator-smoke:
     needs: [android-release]
@@ -185,7 +224,7 @@ jobs:
           profile: pixel_7
           ram-size: 4096M
           heap-size: 512M
-          disk-size: 6000M
+          disk-size: 4000M
           emulator-boot-timeout: 600
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim

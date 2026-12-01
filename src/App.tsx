@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   AccessibilityInfo, Alert, Animated, BackHandler, Linking, Platform, Pressable, ScrollView, StatusBar, StyleSheet, Text, TextInput, View,
 } from 'react-native';
+import type { ScrollViewInstance } from 'react-native';
 import * as LocalAuthentication from 'expo-local-authentication';
 import { Asset } from 'expo-asset';
 import { getRecordingPermissionsAsync } from 'expo-audio';
@@ -60,6 +61,8 @@ function Workspace() {
   const [offlineStates, setOfflineStates] = useState(offlineModelStates);
   const [downloadingModels, setDownloadingModels] = useState(false);
   const [offlineCheck, setOfflineCheck] = useState('');
+  const [offlineSampleRunning, setOfflineSampleRunning] = useState(false);
+  const [runOfflineSampleWhenReady, setRunOfflineSampleWhenReady] = useState(false);
   const [error, setError] = useState('');
   const [processing, setProcessing] = useState<string>();
   const [doneOnly, setDoneOnly] = useState(false);
@@ -68,6 +71,7 @@ function Workspace() {
   const [filter, setFilter] = useState('');
   const job = useRef<AbortController | null>(null);
   const generation = useRef(0);
+  const offlineSettingsScroll = useRef<ScrollViewInstance | null>(null);
   const recording = useRecording(openMeeting, setError);
   const recordingActions = useRef(recording);
   recordingActions.current = recording;
@@ -99,6 +103,12 @@ function Workspace() {
 
   useEffect(() => { load(); }, []);
   useEffect(() => {
+    if (!ready || !runOfflineSampleWhenReady) return;
+    setRunOfflineSampleWhenReady(false);
+    setDialog({ type: 'settings' });
+    void runOfflineSampleCheck();
+  }, [ready, runOfflineSampleWhenReady]);
+  useEffect(() => {
     const unsubscribe = watchOfflineModels(() => setOfflineStates(offlineModelStates()));
     return unsubscribe;
   }, []);
@@ -106,6 +116,7 @@ function Workspace() {
     const handle = (url: string) => {
       if (url === 'afterword://recording/finish') void recordingActions.current.finish();
       if (url === 'afterword://recording/pause') void recordingActions.current.togglePause();
+      if (url === 'afterword://offline-smoke') setRunOfflineSampleWhenReady(true);
     };
     void Linking.getInitialURL().then(url => { if (url) handle(url); });
     const subscription = Linking.addEventListener('url', event => handle(event.url));
@@ -309,21 +320,43 @@ function Workspace() {
   }
 
   async function runOfflineSampleCheck() {
-    setOfflineCheck('Copying bundled synthetic speech…');
-    const filename = `meeting-test-${Date.now()}.m4a`;
-    const target = new File(Paths.document, filename);
+    if (offlineSampleRunning) return;
+    setOfflineSampleRunning(true);
+    const outputs: string[] = [];
+    const targets: File[] = [];
+    const checks = [
+      { title: 'Hindi + English clip', asset: sampleAudio['test-multilingual'], duration: 8 },
+      { title: 'Two-speaker meeting', asset: sampleAudio['sample-pilot'], duration: 86 },
+    ];
     try {
-      const asset = Asset.fromModule(sampleAudio['test-multilingual']);
-      await asset.downloadAsync();
-      if (!asset.localUri) throw new Error('Bundled synthetic speech is unavailable.');
-      await new File(asset.localUri).copy(target);
-      setOfflineCheck('Transcribing synthetic speech on this phone…');
-      const result = await processMeetingOffline({ id: `offline-check-${Date.now()}`, title: 'Synthetic offline check', createdAt: Date.now(), duration: 86, filename, speakerNames: {}, completed: [], references: [] }, transcriptionLanguage);
-      setOfflineCheck(result.turns.map(turn => `${turn.start.toFixed(1)}–${turn.end.toFixed(1)}s · Speaker ${turn.speaker} · ${turn.words?.length ?? 0} timed words: ${turn.text}`).join('\n'));
+      for (const [index, check] of checks.entries()) {
+        const filename = `meeting-test-${Date.now()}-${index}.m4a`;
+        const target = new File(Paths.document, filename);
+        targets.push(target);
+        setOfflineCheck(`Copying synthetic ${check.title.toLowerCase()}…`);
+        const asset = Asset.fromModule(check.asset);
+        await asset.downloadAsync();
+        if (!asset.localUri) throw new Error('Bundled synthetic speech is unavailable.');
+        await new File(asset.localUri).copy(target);
+        setOfflineCheck(`Processing synthetic ${check.title.toLowerCase()} on this device…`);
+        const result = await processMeetingOffline({ id: `offline-check-${Date.now()}-${index}`, title: check.title, createdAt: Date.now(), duration: check.duration, filename, speakerNames: {}, completed: [], references: [] }, transcriptionLanguage);
+        const speakers = new Set(result.turns.map(turn => turn.speaker));
+        const timedWords = result.turns.reduce((sum, turn) => sum + (turn.words?.length ?? 0), 0);
+        outputs.push(`${check.title} · ${speakers.size} speakers · ${timedWords} timed words`);
+        outputs.push(...result.turns.map(turn => `${turn.start.toFixed(1)}–${turn.end.toFixed(1)}s · Speaker ${turn.speaker} · ${turn.words?.length ?? 0} timed words: ${turn.text}`));
+      }
+      const checkSummaries = outputs.filter(line => checks.some(check => line.startsWith(`${check.title} ·`)));
+      outputs.push(`CHECK COMPLETE · ${checkSummaries.join(' | ')}`);
+      setOfflineCheck(outputs.join('\n'));
+      setTimeout(() => offlineSettingsScroll.current?.scrollToEnd({ animated: false }), 100);
+      console.log(`[AFTERWORD_OFFLINE_SMOKE_COMPLETE] ${checkSummaries.join(' | ')}`);
     } catch (issue) {
-      setOfflineCheck(errorMessage(issue));
+      const message = errorMessage(issue);
+      console.error(`[AFTERWORD_OFFLINE_SMOKE_ERROR] ${message}`);
+      setOfflineCheck(message);
     } finally {
-      if (target.exists) target.delete();
+      for (const target of targets) if (target.exists) target.delete();
+      setOfflineSampleRunning(false);
     }
   }
 
@@ -506,7 +539,7 @@ function Workspace() {
       rename: 'Rename speaker', link: 'Link an earlier moment',
     })[dialog.type]}>
       <View style={{ flexShrink: 1 }}>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10, paddingBottom: 4 }}>
+        <ScrollView ref={offlineSettingsScroll} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10, paddingBottom: 4 }}>
         {dialog.type === 'settings' && <>
           <View style={s.card}>
             <Text style={s.fieldLabel}>Transcript language</Text>
@@ -527,7 +560,8 @@ function Workspace() {
               icon={downloadingModels ? 'sync-outline' : 'download-outline'} variant={offlineStates.every(item => item.state.status === 'READY') ? 'outline' : 'primary'}
               action={() => void installOfflineModels()} />
             <Text style={s.muted}>Adaptive mode transcribes each diarized speaker turn with a model tuned for Hindi-English speech and word timing. Hindi is written in Roman letters (for example, “kal milte hain”) and English stays in Latin letters. Automatic speech recognition can still miss words, names, or fast switches. Listen to the recording, mark unclear words, and correct the transcript before sharing; Afterword does not claim to detect every likely-sounding error automatically.</Text>
-            {__DEV__ && <Button label="Run synthetic offline speech check" variant="outline" action={() => void runOfflineSampleCheck()} />}
+            <Text style={s.muted}>Try two bundled synthetic clips: a short Hindi-English sample and a two-speaker meeting. This checks transcription, speaker separation, and word timing on this phone. It does not create a meeting or upload audio.</Text>
+            <Button label={offlineSampleRunning ? 'Checking offline speech…' : 'Test offline speech with synthetic clips'} variant="outline" disabled={offlineSampleRunning} action={() => void runOfflineSampleCheck()} />
             {!!offlineCheck && <Text selectable style={s.small}>{offlineCheck}</Text>}
           </View>
         </>}

@@ -1,7 +1,7 @@
 diff --git a/node_modules/expo-sherpa-onnx/ios/ExpoSherpaOnnxModule.swift b/node_modules/expo-sherpa-onnx/ios/ExpoSherpaOnnxModule.swift
 --- a/node_modules/expo-sherpa-onnx/ios/ExpoSherpaOnnxModule.swift
 +++ b/node_modules/expo-sherpa-onnx/ios/ExpoSherpaOnnxModule.swift
-@@ -2124,7 +2124,7 @@ public class ExpoSherpaOnnxModule: Module {
+@@ -2124,6 +2124,6 @@ public class ExpoSherpaOnnxModule: Module {
      )
  
      let clustering = sherpaOnnxFastClusteringConfig(

@@ -592,7 +592,7 @@ function Workspace() {
           </View>
           <View style={s.card}>
             <Text style={s.fieldLabel}>App lock</Text>
-            <Text style={s.muted}>{deviceLock ? 'Biometric lock is enabled. Locking clears the in-memory processor access code.' : 'Optional device biometrics can protect the app when you lock it. This does not replace an institute login.'}</Text>
+            <Text style={s.muted}>{deviceLock ? 'Biometric lock is enabled for this device.' : 'Optional device biometrics can protect the app when you lock it. This does not replace an institute login.'}</Text>
             {deviceLock ? <>
               <Button label="Lock Afterword now" icon="lock-closed-outline" variant="outline" action={lockDevice} />
               <Button label="Turn off biometric lock" variant="outline" action={() => Alert.alert('Turn off app lock?', 'Anyone who can open this phone can then open Afterword.', [
@@ -604,9 +604,9 @@ function Workspace() {
           </View>
           <View style={s.card}>
             <Text style={s.fieldLabel}>Your meeting data</Text>
-            <Text style={s.muted}>Meetings, participant names, speaker corrections, and follow-up status are stored in this app on this device. Sharing or processing sends only what you select.</Text>
+            <Text style={s.muted}>Meetings, participant names, speaker corrections, and follow-up status are stored in this app on this device. Offline speech processing stays here. Nothing leaves this device unless you explicitly share selected text.</Text>
           </View>
-          <Button label="Processor connection settings" icon="server-outline" variant="outline" action={() => { setDialog(undefined); settings(); }} />
+          <Button label="Speech & language settings" icon="settings-outline" variant="outline" action={() => { setDialog(undefined); settings(); }} />
         </>}
         {dialog.type === 'participants' && <>
           <Text style={s.muted}>Choose people before recording. Names stay on this device; after processing, assign diarized speakers to these people yourself. Afterword does not recognize a person by voice.</Text>

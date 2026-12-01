@@ -13,7 +13,7 @@ Android signing certificate SHA-256: `abd1d014fcaa16027475109368b15e4821deb93ad8
 
 ### Pilot boundaries
 
-Profiles are device-local labels, not institute accounts. There is no online login, shared meeting library, or team permission management. Recordings and notes remain on the device unless a user chooses to process or share them. The processor must be institute-approved and use HTTPS before real recordings are sent. Confirm consent, retention, device backup, and access rules with the institute before using real meetings.
+Profiles are device-local labels, not institute accounts. There is no online login, shared meeting library, or team permission management. Recording, transcription, diarization, notes and storage run on the device; no processor endpoint or internet connection is required. Sharing is an explicit choice from the phone's share sheet. Confirm participant consent, retention, device backup, and access rules with the institute before using real meetings.
 
 ### Updating Android
 

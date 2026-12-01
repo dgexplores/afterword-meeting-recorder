@@ -1,6 +1,6 @@
 ## Private institute pilot preview
 
-This is a **prerelease** for evaluation with synthetic sample meetings. It is not an app-store release and is not ready for confidential institute meetings without the required institute infrastructure and approvals.
+This is a **prerelease** for evaluation with synthetic sample meetings. It is not an app-store release and is not ready for confidential institute meetings until the institute approves participant consent, data retention, and device access rules.
 
 ### Included assets
 

@@ -155,7 +155,7 @@ jobs:
           log_stderr_file=/tmp/afterword-ios-offline-smoke-stderr.log
           xcrun simctl spawn "$SIMULATOR_UDID" log stream --style compact \
             --predicate 'process == "Afterword" AND (eventMessage CONTAINS "AFTERWORD_OFFLINE_SMOKE_COMPLETE" OR eventMessage CONTAINS "AFTERWORD_OFFLINE_SMOKE_ERROR")' \
-            > "$log_file" 2> "$log_stderr_file" &
+            2> "$log_stderr_file" | sed '/^Filtering the log data using /d' > "$log_file" &
           log_stream_pid=$!
           cleanup() { kill "$log_stream_pid" >/dev/null 2>&1 || true; }
           trap cleanup EXIT
@@ -164,11 +164,11 @@ jobs:
           complete=false
           deadline=$((SECONDS + 900))
           while (( SECONDS < deadline )); do
-            if grep -q 'AFTERWORD_OFFLINE_SMOKE_ERROR' "$log_file"; then
+            if grep -q '\[AFTERWORD_OFFLINE_SMOKE_ERROR\]' "$log_file"; then
               cat "$log_file"
               exit 1
             fi
-            if grep -q 'AFTERWORD_OFFLINE_SMOKE_COMPLETE' "$log_file" &&
+            if grep -q '\[AFTERWORD_OFFLINE_SMOKE_COMPLETE\]' "$log_file" &&
                 grep -q 'Two-speaker meeting' "$log_file" &&
                 grep -q '2 speakers' "$log_file" &&
                 grep -q 'timed words' "$log_file"; then

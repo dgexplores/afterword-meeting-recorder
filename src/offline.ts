@@ -196,7 +196,9 @@ export async function processMeetingOffline(meeting: Meeting, language: Transcri
     diarizer = await createOfflineSpeakerDiarization({
       segmentation: { pyannote: { model: pathForNative(segmentationModel) }, numThreads: 2, provider: 'cpu' },
       embedding: { model: pathForNative(embeddingModel), numThreads: 2, provider: 'cpu' },
-      clustering: { numClusters: -1, threshold: 0.5 },
+      // A roster is a user-provided speaker-count hint, not an identity prediction.
+      // Use that count to reduce over-splitting; let clustering infer the count when absent.
+      clustering: { numClusters: meeting.participants && meeting.participants.length >= 2 ? meeting.participants.length : -1, threshold: 0.5 },
       minDurationOn: 0.2, minDurationOff: 0.5,
     });
     let nativeTurns = await diarizer.transcribeAndDiarizeFile(asr.handle, pathForNative(wav.uri));

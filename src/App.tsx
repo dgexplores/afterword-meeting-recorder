@@ -578,7 +578,7 @@ function Workspace() {
         {dialog.type === 'settings' && <>
           <View style={s.card}>
             <Text style={s.fieldLabel}>Transcript language</Text>
-            <Text style={s.muted}>Adaptive and Hindi modes use the Hinglish recognizer, which writes Hindi in Roman letters and keeps English words in Latin letters. Choose English only for English-dominant meetings. This setting is saved on this phone.</Text>
+            <Text style={s.muted}>Adaptive and Hindi/Hinglish modes detect English and Hindi in each short section, then write Hindi in Roman letters and keep English in Latin letters. The decoder checks for cut-off sections; listen to suggested reviews before sharing. Choose English only for English-dominant meetings. This setting is saved on this phone.</Text>
             {([
               ['auto', 'Adaptive · Hindi + English'], ['en', 'English only'], ['hi', 'हिन्दी + English · Roman'],
             ] as const).map(([value, label]) => <Button key={value}
@@ -594,7 +594,7 @@ function Workspace() {
             <Button label={downloadingModels ? 'Installing offline speech pack…' : offlineStates.every(item => item.state.status === 'READY') ? 'Offline speech pack ready' : 'Install offline speech pack · included'}
               icon={downloadingModels ? 'sync-outline' : 'download-outline'} variant={offlineStates.every(item => item.state.status === 'READY') ? 'outline' : 'primary'}
               action={() => void installOfflineModels()} />
-            <Text style={s.muted}>Adaptive mode uses a model tuned for Hindi-English speech, keeps sentence context, then matches timestamped words to speaker turns. Hindi is written in Roman letters (for example, “kal milte hain”) and English stays in Latin letters. Automatic speech recognition can still miss words, names, or fast switches. Listen to the recording, mark unclear words, and correct the transcript before sharing; Afterword does not claim to detect every likely-sounding error automatically.</Text>
+            <Text style={s.muted}>Adaptive and Hindi/Hinglish modes use a model tuned for mixed speech, detect the likely language per section, and write Hindi in Roman letters (for example, “kal milte hain”) while keeping English in Latin letters. A section that hits the decoder limit is marked for review, but other plausible-sounding errors may not be flagged. Listen, correct what you can confirm, and check names and fast language switches before sharing.</Text>
             <Text style={s.muted}>Try the bundled synthetic short English clip in adaptive mode and two-speaker English meeting in English mode. They check transcription against their known scripts, speaker separation, and word timing on this phone. These checks do not create a meeting or upload audio.</Text>
             <Button label={offlineSampleRunning ? 'Checking offline speech…' : 'Test offline speech with synthetic clips'} variant="outline" disabled={offlineSampleRunning} action={() => void runOfflineSampleCheck()} />
             {!!offlineCheck && <Text selectable style={s.small}>{offlineCheck}</Text>}
@@ -709,7 +709,8 @@ function Workspace() {
             if (!corrected) return Alert.alert('Transcript words', 'Enter the words you can confirm, or keep the original transcript.');
             if (patch(dialog.meeting.id, old => ({ ...old, turns: old.turns?.map(turn => turn.id === dialog.turn.id
               ? { ...turn, text: corrected, words: corrected === dialog.turn.text ? turn.words : undefined,
-                unclearWords: reviewRanges.filter(range => range.from >= 0 && range.to > range.from && range.to <= corrected.length) } : turn) }))) setDialog(undefined);
+                unclearWords: reviewRanges.filter(range => range.from >= 0 && range.to > range.from && range.to <= corrected.length),
+                reviewReason: corrected === dialog.turn.text ? turn.reviewReason : undefined } : turn) }))) setDialog(undefined);
           }} />
           <Button label="Rename this speaker everywhere" variant="outline" icon="person-outline" action={() => {
             setInput(speakerName(dialog.meeting, dialog.turn.speaker));

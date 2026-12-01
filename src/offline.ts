@@ -162,7 +162,7 @@ function timedWords(tokens: string[], timestamps: number[], offset: number, turn
   return words.length ? words : undefined;
 }
 
-type SpokenWord = { text: string; start: number; speaker: string };
+type SpokenWord = { text: string; start: number; speaker: string; needsReview: boolean };
 
 function speakerAt(time: number, segments: DiarizationSegment[], participantCount: number) {
   if (participantCount === 1) return 'speaker-0';
@@ -175,8 +175,8 @@ function speakerAt(time: number, segments: DiarizationSegment[], participantCoun
   return nearest && nearest.distance <= 0.45 ? `speaker-${nearest.segment.speaker}` : 'unknown';
 }
 
-function wordsFromChunks(chunks: OfflineRecognizerChunk[], overlapSeconds: number) {
-  const words: Array<{ text: string; start: number }> = [];
+function wordsFromChunks(chunks: OfflineRecognizerChunk[], overlapSeconds: number, maxTokensPerSecond: number) {
+  const words: Array<{ text: string; start: number; needsReview: boolean }> = [];
   for (const [index, chunk] of chunks.entries()) {
     // Adjacent windows overlap to give Whisper context. The midpoint of that
     // overlap owns the token, preventing duplicate words in the final transcript.
@@ -184,9 +184,13 @@ function wordsFromChunks(chunks: OfflineRecognizerChunk[], overlapSeconds: numbe
     const upper = index + 1 < chunks.length
       ? chunks[index + 1].start + overlapSeconds / 2
       : chunk.end;
+    // Whisper may emit the configured maximum without an end token. Mark every
+    // transcript turn in that audio window for listening and correction.
+    const tokenLimit = Math.floor((chunk.end - chunk.start) * maxTokensPerSecond);
+    const needsReview = (chunk.tokens?.length ?? 0) >= tokenLimit - 1;
     const decoded = timedWords(chunk.tokens ?? [], chunk.timestamps ?? [], chunk.start, chunk.end, chunk.text);
     for (const word of decoded ?? []) {
-      if (word.start >= lower && word.start < upper) words.push(word);
+      if (word.start >= lower && word.start < upper) words.push({ ...word, needsReview });
     }
   }
   return words.sort((a, b) => a.start - b.start);
@@ -220,6 +224,7 @@ function turnsFromWords(words: SpokenWord[], meetingId: string, segments: Diariz
       text,
       words,
       unclearWords: flagUnclear(text),
+      reviewReason: group.words.some(word => word.needsReview) ? 'decoder-limit' as const : undefined,
     };
   }).filter(turn => turn.text.length > 0);
 }
@@ -231,12 +236,13 @@ export async function processMeetingOffline(meeting: Meeting, language: Transcri
   await downloadOfflineModels();
   if (!recording.exists || !recording.size) throw new Error('The saved recording is missing after installing speech models. Your other meetings are unchanged; try restoring the audio file or contact support.');
   if (!modelFilesReady()) throw new Error('Offline speech pack is not installed. Open Speech & processing and install the included pack.');
-  // Use the code-switch-tuned Whisper model for adaptive and Hindi modes. Let
-  // adaptive mode detect the language for each context window: forcing Hindi on
-  // English-heavy turns can return empty or hallucinated text. Explicit Hindi
-  // mode keeps the Hindi prompt and Romanized Hinglish output.
+  // Use the code-switch-tuned Whisper model for adaptive and Hindi modes. Detect
+  // English/Hindi per context window: forcing Hindi on short speech produced
+  // repeated words in synthetic checks. Candidate detection keeps Roman Hindi.
   const useHinglish = language !== 'en';
-  const promptLanguage = language === 'auto' ? '' : language;
+  const promptLanguage = language === 'en' ? 'en' : '';
+  const languageCandidates = language === 'hi' ? 'hi,en' : language === 'auto' ? 'en,hi' : undefined;
+  const maxTokensPerSecond = language === 'en' ? 6 : 10;
   const asrRoot = useHinglish ? hinglishRoot : whisperRoot;
   const modelPrefix = useHinglish ? 'base-hinglish' : 'base';
   const found = await detectSttModel(pathForNative(asrRoot.uri));
@@ -296,9 +302,10 @@ export async function processMeetingOffline(meeting: Meeting, language: Transcri
     const chunks = await asr.transcribeFileInChunks(wavPath, {
       windowSeconds: 14,
       overlapSeconds,
-      languageCandidates: language === 'auto' ? 'en,hi' : undefined,
+      languageCandidates,
+      maxTokensPerSecond,
     });
-    const spokenWords = wordsFromChunks(chunks, overlapSeconds).map(word => ({
+    const spokenWords = wordsFromChunks(chunks, overlapSeconds, maxTokensPerSecond).map(word => ({
       ...word,
       speaker: speakerAt(word.start, diarization, meeting.participants?.length ?? 0),
     }));

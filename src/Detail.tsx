@@ -289,6 +289,10 @@ export function Detail(props: Props) {
                 </Pressable>}</View>
               <IconButton icon="pencil-outline" label={'Edit turn at ' + clock(turn.start)} action={() => props.editTurn(turn)} />
             </View>
+            {turn.reviewReason === 'decoder-limit' && <View style={{ gap: 3 }}>
+              <Tag>Review suggested</Tag>
+              <Text style={s.small}>The speech decoder reached its output limit in this section. Listen and correct anything cut off.</Text>
+            </View>}
             {!!turn.unclearWords?.length && <Tag>Check highlighted words</Tag>}
             <TranscriptText turn={turn}
               onWordPress={audio && (voiceClips || showAudio) ? seconds => void playAt(seconds) : undefined} />

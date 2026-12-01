@@ -4,6 +4,8 @@ export type Turn = {
   words?: Array<{ text: string; start: number }>;
   /** Character ranges the recognizer or the user marked for human review. */
   unclearWords?: Array<{ from: number; to: number }>;
+  /** The recognizer reached its per-chunk output limit; listen before sharing. */
+  reviewReason?: 'decoder-limit';
 };
 export type TranscriptionLanguage = 'auto' | 'en' | 'hi';
 export type Highlight = {

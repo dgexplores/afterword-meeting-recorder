@@ -17,6 +17,6 @@ The current local APK uses a different key from the older signed pilot APK. It c
 
 ## Private GitHub path
 
-The private repository workflow is configured to build Android and attach an APK to a private `pilot-*` prerelease after CI passes. That has not been activated: the latest hosted runs were rejected before runner startup because GitHub reported an account payment/spending-limit problem. Even after CI is restored, signing secrets must be checked to confirm that CI uses the release key selected by the institute. GitHub Release downloads would be available only to repository collaborators.
+The private repository workflow is configured to build Android and attach an APK to a private `pilot-*` prerelease after CI passes. That has not been activated: run [46717226450](https://github.com/dgexplores/afterword-meeting-recorder/actions/runs/46717226450) was rejected before runner startup because GitHub reported an account payment/spending-limit problem. Even after CI is restored, signing secrets must be checked to confirm that CI uses the release key selected by the institute. GitHub Release downloads would be available only to repository collaborators.
 
 No app binaries are published to the Play Store or a public GitHub Release.

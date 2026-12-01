@@ -24,7 +24,7 @@ The Android 9 emulator showed a System UI “not responding” prompt during its
 - Evaluate consented English, Hindi and Hinglish meetings against an agreed accuracy bar; review names, accents and code-switching. People can correct transcript text, but should check it before sharing.
 - The profile and contacts are local labels, not authenticated accounts. Meetings do not sync between people or devices. Cross-meeting voiceprint recognition is not implemented; speakers are assigned manually per meeting.
 - The APK is locally signed with a key different from the older pilot APK. It cannot update an install signed with that older key; future sideload updates must retain the same package ID and signing key. No Play Store or GitHub binary release was published.
-- GitHub Actions runs are blocked before runner startup by the account's reported payment/spending limit. Hosted CI did not verify this build.
+- GitHub Actions run [46717226450](https://github.com/dgexplores/afterword-meeting-recorder/actions/runs/46717226450) was rejected before runner startup. Both required jobs had no steps; GitHub says recent payments failed or the spending limit needs to be increased. Hosted CI did not verify this build.
 - Institute approval is still required for recording consent, retention, deletion, backup and sharing rules.
 
 ## Storage

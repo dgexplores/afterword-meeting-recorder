@@ -15,7 +15,7 @@ The APK is about 382 MB and contains bundled local models. The 24% WER on the sy
 
 Profiles and contacts are stored on the phone and are not sign-in. Meetings do not sync. Speaker names are assigned manually per meeting; persistent voice recognition is not implemented. Sharing uses the Android share sheet and requires the recorder to choose the recipient.
 
-The current local signing key differs from the older pilot APK key. A clean install can use this current APK, but it cannot update an older-key installation. Sideload updates require the same package ID and signing key each time. Hosted GitHub Actions are currently blocked before runner startup by the account's reported payment/spending limit, so a GitHub-hosted update path is not active. No app binary has been published.
+The current local signing key differs from the older pilot APK key. A clean install can use this current APK, but it cannot update an older-key installation. Sideload updates require the same package ID and signing key each time. GitHub Actions run [46717226450](https://github.com/dgexplores/afterword-meeting-recorder/actions/runs/46717226450) was blocked before runner startup by the account's reported payment/spending limit, so a GitHub-hosted update path is not active. No app binary has been published.
 
 ## Before inviting Android testers
 

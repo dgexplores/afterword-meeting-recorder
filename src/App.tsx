@@ -405,6 +405,16 @@ function Workspace() {
     setDialog({ type: 'assignment', meeting, highlight: item });
   }
 
+  async function draftAssignmentEmail(meeting: Meeting, item: Highlight, owner: string) {
+    const subject = encodeURIComponent('Meeting follow-up: ' + meeting.title);
+    const body = encodeURIComponent(`Hi ${owner},\n\nYou have a follow-up from ${meeting.title}:\n\n${item.text}\n\nPlease confirm the due date if it was not agreed in the meeting.`);
+    try {
+      await Linking.openURL(`mailto:?subject=${subject}&body=${body}`);
+    } catch {
+      Alert.alert('Email app unavailable', 'Set up your institute email on this phone to open the draft.');
+    }
+  }
+
   function saveActionOwner(meeting: Meeting, item: Highlight, owner?: string) {
     const key = actionId(item);
     if (patch(meeting.id, old => {
@@ -660,6 +670,15 @@ function Workspace() {
         {dialog.type === 'assignment' && <>
           <Text style={s.muted}>The source speaker stays shown as the person who said this. Assign an owner only when the meeting makes it clear; otherwise leave it unassigned.</Text>
           <Text style={s.bodyText}>{dialog.highlight.text}</Text>
+          {dialog.meeting.actionOwners?.[actionId(dialog.highlight)] && !dialog.meeting.sample && <>
+            <Text style={s.small}>Open an email draft for this task. Add the colleague’s institute address and review it before sending.</Text>
+            <Button label="Draft email to assignee" icon="mail-outline" variant="outline"
+              action={() => {
+                if (dialog.type !== 'assignment') return;
+                const owner = dialog.meeting.actionOwners?.[actionId(dialog.highlight)];
+                if (owner) void draftAssignmentEmail(dialog.meeting, dialog.highlight, owner);
+              }} />
+          </>}
           <Button label="Leave unassigned" variant="outline" action={() => saveActionOwner(dialog.meeting, dialog.highlight)} />
           {[...new Set([...(dialog.meeting.participants ?? []), ...Object.values(dialog.meeting.speakerNames)])].map(name => (
             <Button key={name} label={`${dialog.meeting.actionOwners?.[actionId(dialog.highlight)] === name ? '✓ ' : ''}Assign to ${name}`}

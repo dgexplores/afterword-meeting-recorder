@@ -1,3 +1,6 @@
+import { requireNativeModule } from 'expo';
+import { Platform } from 'react-native';
+import { randomUUID } from 'expo-crypto';
 import SherpaOnnx, { createSTT, createOfflineSpeakerDiarization, detectSttModel } from 'expo-sherpa-onnx';
 import type { DiarizationSegment, OfflineRecognizerChunk } from 'expo-sherpa-onnx';
 import type { ModelState, ModelStateListener } from 'expo-sherpa-onnx';
@@ -332,6 +335,29 @@ export async function processMeetingOffline(meeting: Meeting, language: Transcri
   } finally {
     await diarizer?.destroy();
     await asr.destroy();
+    if (wav.exists) wav.delete();
+  }
+}
+
+export async function extractTurnVoice(meeting: Meeting, turn: Turn) {
+  if (Platform.OS !== 'android' || meeting.sample || !meeting.filename || turn.end - turn.start < 2.1) {
+    throw new Error('Choose a clear turn of at least three seconds from a recorded meeting.');
+  }
+  const recording = audioFile(meeting.filename);
+  if (!recording.exists) throw new Error('The recording is unavailable.');
+  await downloadOfflineModels();
+  const native = requireNativeModule<{
+    afterwordVoiceEmbedding(model: string, file: string, start: number, end: number): Promise<number[]>;
+  }>('ExpoSherpaOnnx');
+  const wav = new File(Paths.cache, `afterword-voice-${randomUUID()}.wav`);
+  try {
+    await Converter.convertToMonoWav(recording.uri, wav.uri, 16000);
+    const model = new File(embeddingRoot, '3dspeaker_speech_eres2net_base_sv_zh-cn_3dspeaker_16k.onnx');
+    const embedding = await native.afterwordVoiceEmbedding(pathForNative(model.uri), pathForNative(wav.uri), turn.start, Math.min(turn.end, turn.start + 12));
+    const norm = Math.hypot(...embedding);
+    if (!Number.isFinite(norm) || norm === 0) throw new Error('A voice profile could not be extracted.');
+    return embedding.map(value => value / norm);
+  } finally {
     if (wav.exists) wav.delete();
   }
 }

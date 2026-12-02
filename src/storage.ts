@@ -14,6 +14,7 @@ function db() {
     PRAGMA journal_mode = WAL;
     CREATE TABLE IF NOT EXISTS meetings (id TEXT PRIMARY KEY, data TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS preferences (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS voice_profiles (name TEXT PRIMARY KEY COLLATE NOCASE, embedding TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS local_contacts (name TEXT PRIMARY KEY COLLATE NOCASE);
   `);
   connection.withTransactionSync(() => {
@@ -127,4 +128,17 @@ export function saveContact(name: string) {
   if (!normalized || normalized.length > 60) throw new Error('Enter a name between 1 and 60 characters.');
   db().runSync('INSERT OR IGNORE INTO local_contacts (name) VALUES (?)', normalized);
   return listContacts();
+}
+
+export function listVoiceProfiles() {
+  return db().getAllSync<{ name: string; embedding: string }>('SELECT name, embedding FROM voice_profiles')
+    .map(row => ({ name: row.name, embedding: JSON.parse(row.embedding) as number[] }));
+}
+
+export function saveVoiceProfile(name: string, embedding: number[]) {
+  db().runSync('INSERT OR REPLACE INTO voice_profiles VALUES (?, ?)', name, JSON.stringify(embedding));
+}
+
+export function deleteVoiceProfiles() {
+  db().runSync('DELETE FROM voice_profiles');
 }

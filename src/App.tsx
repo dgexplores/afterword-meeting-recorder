@@ -12,10 +12,10 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { ActionRow, Detail, type DetailTab, type Jump } from './Detail';
 import { actionId, clock, speakerName, type Highlight, type Meeting, type Reference, type TranscriptionLanguage, type Turn } from './model';
 import { feedback, ReduceMotion, useSystemReduceMotion, useTransition } from './motion';
-import { processMeetingOffline, offlineModelStates, watchOfflineModels, downloadOfflineModels, isOfflineSmokeRequested } from './offline';
+import { processMeetingOffline, offlineModelStates, watchOfflineModels, downloadOfflineModels, extractTurnVoice, isOfflineSmokeRequested } from './offline';
 import { useRecording } from './recording';
 import { sample, sampleAudio } from './sample';
-import { getLocalProfile, getTranscriptionLanguage, isDeviceLockEnabled, listContacts, listMeetings, recoverRecordings, removeMeeting, saveContact, saveLocalProfile, saveMeeting, saveTranscriptionLanguage, setDeviceLockEnabled, type LocalProfile } from './storage';
+import { getLocalProfile, getTranscriptionLanguage, isDeviceLockEnabled, listContacts, listMeetings, listVoiceProfiles, saveVoiceProfile, deleteVoiceProfiles, recoverRecordings, removeMeeting, saveContact, saveLocalProfile, saveMeeting, saveTranscriptionLanguage, setDeviceLockEnabled, type LocalProfile } from './storage';
 import { Button, color, Icon, IconButton, s, Sheet, Tag } from './ui';
 
 type Route = { meetingId: string; tab: DetailTab; jump?: Jump };
@@ -425,6 +425,33 @@ function Workspace() {
     })) setDialog(undefined);
   }
 
+  async function enrollVoice(meeting: Meeting, turn: Turn, name: string) {
+    try {
+      saveVoiceProfile(name, await extractTurnVoice(meeting, turn));
+      Alert.alert('Voice profile saved', name + ' can now be suggested on this phone.');
+    } catch (issue) { Alert.alert('Voice setup', errorMessage(issue)); }
+  }
+
+  async function suggestVoice(meeting: Meeting, turn: Turn) {
+    try {
+      const profiles = listVoiceProfiles().filter(profile => meeting.participants?.includes(profile.name));
+      if (!profiles.length) return Alert.alert('No enrolled participants', 'Add enrolled colleagues to this meeting’s participant list.');
+      const voice = await extractTurnVoice(meeting, turn);
+      const [best, runnerUp] = profiles.filter(profile => profile.embedding.length === voice.length)
+        .map(profile => ({ name: profile.name, score: voice.reduce((sum, value, i) => sum + value * profile.embedding[i], 0) }))
+        .sort((a, b) => b.score - a.score);
+      if (!best || best.score < 0.75 || (runnerUp && best.score - runnerUp.score < 0.12)) {
+        return Alert.alert('No clear match', 'Listen and select the speaker yourself.');
+      }
+      Alert.alert('Possible speaker', 'Does this sound like ' + best.name + '?', [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Confirm', onPress: () => {
+          if (patch(meeting.id, old => ({ ...old, speakerNames: { ...old.speakerNames, [turn.speaker]: best.name } }))) setDialog(undefined);
+        } },
+      ]);
+    } catch (issue) { Alert.alert('Voice matching', errorMessage(issue)); }
+  }
+
   function editMeeting(meeting: Meeting) {
     setInput(meeting.title);
     setDialog({ type: 'title', meeting });
@@ -611,6 +638,14 @@ function Workspace() {
           </View>
         </>}
         {dialog.type === 'profile' && <>
+          {Platform.OS === 'android' && <Button label="Delete saved voice profiles" variant="outline" action={() => {
+            Alert.alert('Delete all voice profiles?', 'This removes saved voice samples used for matching on this phone.', [
+              { text: 'Cancel', style: 'cancel' },
+              { text: 'Delete', style: 'destructive', onPress: () => {
+                try { deleteVoiceProfiles(); } catch (issue) { setError(errorMessage(issue)); }
+              } },
+            ]);
+          }} />}
           <Text style={s.muted}>This profile belongs to this device only. It is not a verified institute account and does not grant access to other people’s meetings.</Text>
           <View style={s.field}><Text style={s.fieldLabel}>Your name</Text><TextInput style={s.input} value={nameInput} onChangeText={setNameInput} maxLength={60} /></View>
           <View style={s.field}><Text style={s.fieldLabel}>Institute or team · optional</Text><TextInput style={s.input} value={instituteInput} onChangeText={setInstituteInput} maxLength={100} /></View>
@@ -737,12 +772,23 @@ function Workspace() {
           }} />
           {!!dialog.meeting.participants?.length && <>
             <Text style={s.fieldLabel}>Assign this diarized voice to a participant</Text>
-            <Text style={s.small}>This changes the speaker name throughout this meeting. The app does not save voiceprints or auto-identify people across meetings.</Text>
+            <Text style={s.small}>This changes the speaker name throughout this meeting.</Text>
             <View style={s.inline}>{dialog.meeting.participants.map(name => <Button key={name} variant="outline"
               label={`${speakerName(dialog.meeting, dialog.turn.speaker) === name ? '✓ ' : ''}${name}`}
               action={() => {
                 if (patch(dialog.meeting.id, old => ({ ...old, speakerNames: { ...old.speakerNames, [dialog.turn.speaker]: name } }))) setDialog(undefined);
               }} />)}</View>
+          </>}
+          {Platform.OS === 'android' && !dialog.meeting.sample && dialog.turn.speaker !== 'unknown' && dialog.turn.end - dialog.turn.start >= 2.1 && <>
+            <Button label="Suggest an enrolled speaker" variant="outline" action={() => void suggestVoice(dialog.meeting, dialog.turn)} />
+            {dialog.meeting.speakerNames[dialog.turn.speaker] && <Button label="Save voice profile with consent" variant="outline" action={() => {
+              const { meeting, turn } = dialog;
+              const name = meeting.speakerNames[turn.speaker];
+              Alert.alert('Has ' + name + ' agreed?', 'Save or replace a voice profile on this phone from this turn. Confirm only if this clip contains their voice alone and they agreed to future matching.', [
+                { text: 'Cancel', style: 'cancel' },
+                { text: 'Save voice profile', onPress: () => void enrollVoice(meeting, turn, name) },
+              ]);
+            }} />}
           </>}
           <Text style={s.fieldLabel}>Assign just this turn to</Text>
           <View style={s.inline}>{[...new Set(dialog.meeting.turns?.map(turn => turn.speaker))].filter(speaker =>

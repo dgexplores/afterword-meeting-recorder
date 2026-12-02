@@ -345,7 +345,7 @@ index c5a65f1..e2a5eeb 100644
      Events("ttsChunk", "ttsComplete", "ttsError",
             "pipelinePartial", "pipelineSegment", "pipelineError", "pipelineStopped")
  
-@@ -375,501 +173,22 @@ class ExpoSherpaOnnxModule : Module() {
+@@ -375,501 +173,46 @@ class ExpoSherpaOnnxModule : Module() {
      // Offline TTS
      // =========================================================================
  
@@ -668,6 +668,30 @@ index c5a65f1..e2a5eeb 100644
      // Speaker Embedding Extractor
      // =========================================================================
  
++    AsyncFunction("afterwordVoiceEmbedding") { model: String, filePath: String, start: Double, end: Double ->
++      requireFile(model, "speaker embedding model")
++      require(start.isFinite() && end.isFinite() && start >= 0 && end - start in 2.0..15.0) {
++        "Choose a clear speaker clip between 2 and 15 seconds."
++      }
++      val wave = WaveReader.readWave(filePath)
++      val first = (start * wave.sampleRate).toInt()
++      val last = (end * wave.sampleRate).toInt().coerceAtMost(wave.samples.size)
++      require(last - first >= 2 * wave.sampleRate) { "The speaker clip is too short." }
++      val extractor = SpeakerEmbeddingExtractor(null, SpeakerEmbeddingExtractorConfig(model = model, numThreads = 2))
++      try {
++        val stream = extractor.createStream()
++        try {
++          stream.acceptWaveform(wave.samples.copyOfRange(first, last), wave.sampleRate)
++          require(extractor.isReady(stream)) { "The speaker clip could not be analyzed." }
++          extractor.compute(stream).map { it.toDouble() }
++        } finally {
++          stream.release()
++        }
++      } finally {
++        extractor.release()
++      }
++    }
++
 -    AsyncFunction("createSpeakerEmbeddingExtractor") { config: Map<String, Any?> ->
 -      val model = config["model"] as? String ?: ""
 -      if (model.isBlank()) throw Exception("Speaker embedding model path is required")
@@ -847,7 +871,7 @@ index c5a65f1..e2a5eeb 100644
      // =========================================================================
      // Offline Speaker Diarization
      // =========================================================================
-@@ -895,20 +214,6 @@ class ExpoSherpaOnnxModule : Module() {
+@@ -895,20 +238,6 @@ class ExpoSherpaOnnxModule : Module() {
        diarization.sampleRate()
      }
  
@@ -868,7 +892,7 @@ index c5a65f1..e2a5eeb 100644
      AsyncFunction("offlineSpeakerDiarizationProcessFile") { handle: Int, filePath: String ->
        val diarization = diarizationEngines[handle]
          ?: throw IllegalArgumentException("Invalid diarization handle: $handle")
-@@ -930,37 +235,32 @@ class ExpoSherpaOnnxModule : Module() {
+@@ -930,37 +259,32 @@ class ExpoSherpaOnnxModule : Module() {
          ?: throw IllegalArgumentException("Invalid diarization handle: $diarizationHandle")
        val recognizer = offlineRecognizers[asrHandle]
          ?: throw IllegalArgumentException("Invalid offline recognizer handle: $asrHandle")
@@ -927,7 +951,7 @@ index c5a65f1..e2a5eeb 100644
  
      AsyncFunction("destroyOfflineSpeakerDiarization") { handle: Int ->
        Log.i(TAG, "=== destroyOfflineSpeakerDiarization handle=$handle ===")
-@@ -976,531 +276,32 @@ class ExpoSherpaOnnxModule : Module() {
+@@ -976,531 +300,32 @@ class ExpoSherpaOnnxModule : Module() {
      // Spoken Language Identification
      // =========================================================================
  

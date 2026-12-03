@@ -12,6 +12,7 @@
 
 - APK built from the current source and installed over the existing 1.2.0 candidate on Android 16/API 36; Android accepted the update with the expected pilot signing certificate SHA-256 `abd1d014fcaa16027475109368b15e4821deb93ad8b67eac9bea7be563e6d411`.
 - An earlier 1.1.0 installation migrated its existing profile and meeting library. The app reopened the encrypted database and passed the bundled offline smoke after migration.
+- Current source compiled successfully for generic iOS device (`iphoneos`, arm64) with code signing disabled. This verifies compilation/linkage only; it does not exercise SecureStore, Keychain entitlements, migration, or runtime behavior.
 - Final candidate offline smoke: short English synthetic clip 0% WER, 1 speaker, 11 timed words; two-speaker English synthetic meeting 24% WER, 2 speakers, 130 timed words.
 - Source checks: TypeScript typecheck passed; 4/4 project tests passed; Expo Doctor 20/20; production dependency audit reported 0 vulnerabilities; `git diff --check` passed.
 

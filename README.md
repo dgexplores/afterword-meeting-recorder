@@ -4,7 +4,7 @@
 ![Android](https://img.shields.io/badge/Android-APK%20pilot-3DDC84?logo=android&logoColor=white)
 ![iOS](https://img.shields.io/badge/iOS-Simulator%20verified-626262?logo=apple&logoColor=white)
 
-> **Engineering preview · 3 December 2026.** Afterword turns a meeting recording into a source-linked brief, a full speaker-labelled chat, and trackable follow-ups. Start with synthetic sample meetings. Each recording requires an on-device consent acknowledgement; real meetings still need participant consent and institute recording/retention approval. Transcription runs locally and needs no institute server. Current local Android and iOS Simulator builds (1.0.6) pass synthetic offline speech checks. These are engineering pilot artifacts, not an approved institute production release.
+> **Engineering preview · 3 December 2026.** Afterword turns a meeting recording into a source-linked brief, a full speaker-labelled chat, and trackable follow-ups. Start with synthetic sample meetings. Each recording requires an on-device consent acknowledgement; real meetings still need participant consent and institute recording/retention approval. Transcription runs locally and needs no institute server. Android v1.0.7 and iOS Simulator v1.0.6 are local engineering pilot artifacts, not an approved institute production release.
 
 ## See the workflow
 
@@ -16,7 +16,7 @@ Follow one meeting from local recording through speaker-labelled transcript, sou
 
 | Download | What it is |
 | --- | --- |
-| Android APK | Current local artifact: [`Afterword-Android-v1.0.6.apk`](../../outputs/v1.0.6/Afterword-Android-v1.0.6.apk), SHA-256 in [verification](docs/VERIFICATION.md). Pilot-key signed; versionCode 8. Installed on Android 9/API 28 and Android 16/API 36 emulators, passed bundled offline speech smoke on both, and recorded/saved emulator audio after backgrounding the app on both. Physical-device checks and institute approval remain outstanding; this binary is not published in GitHub. |
+| Android APK | Current local artifact: [`Afterword-Android-v1.0.7.apk`](../../outputs/v1.0.7/Afterword-Android-v1.0.7.apk), SHA-256 `e53ff2d3377295312fac1116d7983d831bbb9c74c233d4bbf5a4eedfc8943d18`. Pilot-key signed; versionCode 9. On Android 16/API 36 emulator, recording stayed active and timer advanced after backgrounding and returning with biometric lock enabled. See [verification](docs/VERIFICATION.md). Physical-device checks and institute approval remain outstanding; this binary is not published in GitHub. |
 | iOS | Current local artifact: [`Afterword-iOS-v1.0.6-Simulator.zip`](../../outputs/v1.0.6/Afterword-iOS-v1.0.6-Simulator.zip). Version 1.0.6/build 8. Clean Release build installed and passed bundled offline smoke on iPhone 18 Pro Simulator, iOS 27.2. Simulator-only; not installable on a physical iPhone. |
 | [Silent screen preview](docs/media/Afterword-current-preview.mp4) | Seven app scenes using synthetic sample content. |
 | Source | Current source is in this private repository. Both current binaries are local handoff artifacts; no app-store or GitHub binary release has been published. |
@@ -49,7 +49,7 @@ On first launch, the app asks for a device-local profile name, with optional ins
 
 ### Background recording
 
-The recorder starts while Afterword is open and uses Android's microphone foreground service to continue when the screen is locked. The current APK declares minimum API 24 and targets API 36; v1.0.6 offline ASR smoke passed on Android 9/API 28, while previous checks passed on Android 16/API 36. The current Android background recording and biometric lock changes still need a controlled device capture check. Android 13 and newer require notification permission for visible lock-screen/status controls. Android's `expo-audio` module is built from source so the notification controls are included; its config plugin patches the Expo foreground service during CNG generation. Notification settings, force-stop, OS microphone policy and vendor battery restrictions can still stop or hide background capture. iOS simulator builds pass speech smoke; recording/playback on physical iPhone remains unverified.
+The recorder starts while Afterword is open and uses Android's microphone foreground service to continue when the screen is locked. The current APK declares minimum API 24 and targets API 36; offline ASR smoke passed on Android 9/API 28 and Android 16/API 36. v1.0.7 emulator checks also confirmed recording and timer continuity after backgrounding with biometric lock enabled. Physical-device capture behavior still needs a controlled check. Android 13 and newer require notification permission for visible lock-screen/status controls. Android's `expo-audio` module is built from source so the notification controls are included; its config plugin patches the Expo foreground service during CNG generation. Notification settings, force-stop, OS microphone policy and vendor battery restrictions can still stop or hide background capture. iOS simulator builds pass speech smoke; recording/playback on physical iPhone remains unverified.
 
 ## Try the app
 

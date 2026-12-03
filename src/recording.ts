@@ -105,6 +105,7 @@ export function useRecording(onSaved: (meeting: Meeting) => void, onError: (mess
     try {
       await task();
     } catch (error) {
+      if (phase === 'idle') recordingSessionActive.current = false;
       onError(error instanceof Error ? error.message : 'The recording operation failed.');
     } finally {
       locked.current = false;
@@ -115,6 +116,10 @@ export function useRecording(onSaved: (meeting: Meeting) => void, onError: (mess
   async function start(participants: string[] = []) {
     await run(async () => {
       if (phase !== 'idle') return;
+      // Permissions can temporarily move the app out of the foreground. Mark
+      // the in-progress capture before requesting them so biometric auto-lock
+      // does not lock the UI before native recording starts.
+      recordingSessionActive.current = true;
       const permission = await requestRecordingPermissionsAsync();
       if (!permission.granted) {
         throw new Error(permission.canAskAgain

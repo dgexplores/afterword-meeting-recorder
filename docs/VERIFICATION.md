@@ -1,6 +1,6 @@
 # Current verification
 
-**Date:** 3 December 2026. **Source:** pushed `main` commit `2115a89`, version 1.0.7 (Android versionCode 9; iOS build 9). The build fixes biometric auto-lock racing a recording startup by marking capture active before permission requests.
+**Date:** 3 December 2026. **Source:** private prerelease tag `pilot-v1.0.7` at commit `6533896`, version 1.0.7 (Android versionCode 9; iOS build 9). The build fixes biometric auto-lock racing a recording startup by marking capture active before permission requests.
 
 ## Checks passed
 
@@ -10,7 +10,7 @@
 - On a clean Android 9/API 28 emulator install, created a local profile, acknowledged the recording consent prompt, allowed microphone access, recorded 48 seconds with a visible live timer/waveform, stopped capture, and saw the saved item in the meeting list labeled `Audio saved`. A separate capture continued while the app was backgrounded with the Home button: on return the timer showed 00:28, and stopping reached `Ready to process`. The same flow worked on Android 16/API 36: after granting microphone and notification permissions, a backgrounded capture resumed at 00:49 and finalized at 01:28 with `Ready to process`. Screenshots are in `outputs/v1.0.6/android-recording-active.png`, `android-record-saved.png`, `android-background-recording-return.png`, `android-background-recording-saved.png`, `android-api36-recording-active.png`, `android-api36-background-return.png` and `android-api36-record-save.png`. This verifies basic capture, save and app-background continuation on these emulators; interruption, pause/resume, screen lock, biometric lock during capture, recovery after process death and physical-device behavior remain open.
 - Installed v1.0.7 over v1.0.6 on the Android 16/API 36 emulator with Afterword biometric lock enabled. A recording remained on the active capture screen after Home/background and relaunch; timer advanced from 00:04 to 00:18, and Stop & save reached `Ready to process`. This exercises the regression fix on an emulator only; physical-device behavior remains open.
 - Clean iOS CNG, CocoaPods install and Xcode Release Simulator build succeeded with signing disabled. Version 1.0.7/build 9 installed on iPhone 18 Pro Simulator (iOS 27.2). Offline smoke passed: short clip 0% WER, 1 speaker, 11 timed words; two-speaker clip 15% WER, 2 speakers, 128 timed words.
-- Android v1.0.7 APK is in sibling workspace `outputs/v1.0.7/Afterword-Android-v1.0.7.apk`, SHA-256 `e53ff2d3377295312fac1116d7983d831bbb9c74c233d4bbf5a4eedfc8943d18`. iOS Simulator v1.0.7 archive is `outputs/v1.0.7/Afterword-iOS-v1.0.7-Simulator.zip`, SHA-256 `e726301a664581c3d40c4e83fee577ed4e194389fb66fa8a91da2728bbf98619`. Both are local handoff files.
+- Android v1.0.7 APK is in the [private prerelease](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.0.7) and sibling workspace `outputs/v1.0.7/Afterword-Android-v1.0.7.apk`, SHA-256 `e53ff2d3377295312fac1116d7983d831bbb9c74c233d4bbf5a4eedfc8943d18`. iOS Simulator v1.0.7 archive is in the same release and local workspace at `outputs/v1.0.7/Afterword-iOS-v1.0.7-Simulator.zip`, SHA-256 `e726301a664581c3d40c4e83fee577ed4e194389fb66fa8a91da2728bbf98619`. GitHub confirms both uploaded asset digests match these checksums.
 
 ## Not verified / still required
 
@@ -18,7 +18,7 @@
 - Physical iPhone recording/playback, because no physical iPhone or Apple signing identity is available. The simulator archive is not installable on physical iPhone.
 - Representative, consented institute recordings in English, Hindi and Hinglish against agreed transcript and speaker-attribution acceptance limits. Synthetic English results do not establish production accuracy.
 - Institute approval for consent notice, recording permission, retention, deletion, backups, sharing and signing-key custody.
-- Hosted CI/release. Latest GitHub Actions run [47082907872](https://github.com/dgexplores/afterword-meeting-recorder/actions/runs/47082907872) for `24b9633` failed before runner startup: both initial jobs have zero steps; native build, smoke and release jobs were skipped. No hosted build or test ran. The private repository has an older `pilot-preview-2026-11-29` release; it does not contain v1.0.7. Current v1.0.7 artifacts are local until a fresh prerelease is published.
+- Hosted CI/release. GitHub Actions run [47084504304](https://github.com/dgexplores/afterword-meeting-recorder/actions/runs/47084504304) for the v1.0.7 tag failed before runner startup: both initial jobs have zero steps; native build, smoke and automated publish jobs were skipped. No hosted build or test ran. The v1.0.7 assets were built and checked locally, then uploaded as a private prerelease. The repo also retains the older `pilot-preview-2026-11-29` release.
 - A signed iOS device install and Android key custody/recovery plan.
 
 ## Product boundary

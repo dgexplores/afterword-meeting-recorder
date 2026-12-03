@@ -20,7 +20,7 @@ import { Button, color, Icon, IconButton, s, Sheet, Tag } from './ui';
 
 type Route = { meetingId: string; tab: DetailTab; jump?: Jump };
 type Dialog =
-  | { type: 'settings' } | { type: 'profile' } | { type: 'participants' } | { type: 'share'; meeting: Meeting } | { type: 'title'; meeting: Meeting }
+  | { type: 'settings' } | { type: 'profile' } | { type: 'participants' } | { type: 'consent' } | { type: 'share'; meeting: Meeting } | { type: 'title'; meeting: Meeting }
   | { type: 'assignment'; meeting: Meeting; highlight: Highlight }
   | { type: 'turn'; meeting: Meeting; turn: Turn }
   | { type: 'rename'; meeting: Meeting; turn: Turn }
@@ -66,6 +66,7 @@ function Workspace() {
   const [dialog, setDialog] = useState<Dialog>();
   const [contacts, setContacts] = useState<string[]>([]);
   const [participants, setParticipants] = useState<string[]>([]);
+  const [recordingConsentConfirmed, setRecordingConsentConfirmed] = useState(false);
   const [input, setInput] = useState('');
   const [nameInput, setNameInput] = useState('');
   const [instituteInput, setInstituteInput] = useState('');
@@ -203,6 +204,12 @@ function Workspace() {
 
   function settings() {
     setDialog({ type: 'settings' });
+  }
+
+  function requestRecording() {
+    setError('');
+    setRecordingConsentConfirmed(false);
+    setDialog({ type: 'consent' });
   }
 
   function openProfile() {
@@ -526,7 +533,7 @@ function Workspace() {
                 variant="danger" disabled={recording.busy} action={() => void recording.finish()} /></View>
             </View> : <>
               <Button label="Start recording" icon="mic" variant="light"
-                disabled={recording.busy} action={() => { setError(''); void recording.start(participants); }} />
+                disabled={recording.busy} action={requestRecording} />
               <Button label={participants.length ? `Participants · ${participants.length}` : 'Add participants'}
                 icon="people-outline" variant="outline" action={() => { setInput(''); setDialog({ type: 'participants' }); }} />
             </>}
@@ -580,7 +587,7 @@ function Workspace() {
         </View>
       </>}
     {dialog && <Sheet close={() => setDialog(undefined)} title={({
-      settings: 'Speech & processing', profile: 'Profile & privacy', participants: 'People in this meeting', share: 'Share meeting', title: 'Meeting options', turn: 'Transcript turn',
+      settings: 'Speech & processing', profile: 'Profile & privacy', participants: 'People in this meeting', consent: 'Before you record', share: 'Share meeting', title: 'Meeting options', turn: 'Transcript turn',
       assignment: 'Assign follow-up',
       rename: 'Rename speaker', link: 'Link an earlier moment',
     })[dialog.type]}>
@@ -658,6 +665,16 @@ function Workspace() {
             </Pressable>;
           })}
           <Button label={`Done · ${participants.length} selected`} action={() => setDialog(undefined)} />
+        </>}
+        {dialog.type === 'consent' && <>
+          <Text style={s.muted}>Tell everyone before recording starts. Audio and notes are saved on this phone and stay private unless you choose to share text. Confirm your institute's rules for recording, retention, and deletion before using Afterword for a real meeting.</Text>
+          <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: recordingConsentConfirmed }}
+            onPress={() => setRecordingConsentConfirmed(value => !value)} style={[s.card, s.row]}>
+            <Icon name={recordingConsentConfirmed ? 'checkbox' : 'square-outline'} tint={recordingConsentConfirmed ? color.green : color.muted} />
+            <Text style={[s.bodyText, s.fill]}>I've informed everyone and have permission to record this meeting.</Text>
+          </Pressable>
+          <Button label="Start recording" icon="mic" disabled={!recordingConsentConfirmed || recording.busy}
+            action={() => { if (!recordingConsentConfirmed) return; setDialog(undefined); void recording.start(participants); }} />
         </>}
         {dialog.type === 'share' && <>
           <Text style={s.muted}>Choose exactly what to send. Your phone’s share sheet lets you select WhatsApp or another app and recipient. Audio is never attached.</Text>

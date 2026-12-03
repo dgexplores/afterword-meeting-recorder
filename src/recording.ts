@@ -91,11 +91,11 @@ export function useRecording(onSaved: (meeting: Meeting) => void, onError: (mess
   }, [phase, recorder, state]);
 
   useEffect(() => {
-    if (phase !== 'recording' || state.durationMillis < maximumRecordingMillis || maximumDurationFinishRequested.current) return;
+    if (saving || phase === 'idle' || phase === 'saving' || state.durationMillis < maximumRecordingMillis || maximumDurationFinishRequested.current) return;
     maximumDurationFinishRequested.current = true;
     onError('The 60-minute recording limit was reached. Afterword is saving this meeting now.');
     void finish();
-  }, [finish, onError, phase, state.durationMillis]);
+  }, [finish, onError, phase, saving, state.durationMillis]);
 
   async function run(task: () => Promise<void>) {
     if (locked.current) return;
@@ -145,7 +145,7 @@ export function useRecording(onSaved: (meeting: Meeting) => void, onError: (mess
           await recorder.prepareToRecordAsync({ ...options, fileName: `meeting-${meetingId}` });
           background = false;
         }
-        recorder.record();
+        recorder.record({ forDuration: maximumRecordingMillis / 1000 });
       } catch {
         if (recorder.getStatus().canRecord) await recorder.stop().catch(() => {});
         await setAudioModeAsync({ allowsRecording: false, allowsBackgroundRecording: false }).catch(() => {});

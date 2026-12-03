@@ -17,6 +17,6 @@ The current APK uses the established pilot key and its update over the prior sam
 
 ## Private GitHub path
 
-The private repository workflow is configured to build Android and attach an APK to a private `pilot-*` prerelease after CI passes. That is not active: run [46717450866](https://github.com/dgexplores/afterword-meeting-recorder/actions/runs/46717450866) and previous runs failed before runner startup with no steps, consistent with a GitHub billing/spending-limit block. The latest source, including the privacy update, is not yet pushed. GitHub Release downloads would be available only to repository collaborators.
+The private repository workflow is configured to build Android and attach an APK to a private `pilot-*` prerelease after CI passes. That is not active: run [47060573692](https://github.com/dgexplores/afterword-meeting-recorder/actions/runs/47060573692) failed before runner startup: both required jobs have no runner or steps, so build/smoke/release jobs were skipped. The current privacy update is pushed in commit `5f5fb3e`; hosted verification is still unavailable. These no-runner failures are consistent with an account billing/spending-limit restriction. GitHub Release downloads would be available only to repository collaborators.
 
 No app binaries are published to the Play Store or a public GitHub Release.

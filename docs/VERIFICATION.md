@@ -31,4 +31,4 @@ Cross-meeting voice-profile enrollment was removed. Startup drops the legacy SQL
 
 ## GitHub status
 
-The current source through `71a6f26` is pushed to `origin/main`. The privacy update is uncommitted locally. GitHub Actions run [47056847074](https://github.com/dgexplores/afterword-meeting-recorder/actions/runs/47056847074) failed before executing steps, and the private pilot prerelease predates the current source. No new tag or release was created.
+The current source through `5f5fb3e` is pushed to `origin/main`. GitHub Actions run [47060573692](https://github.com/dgexplores/afterword-meeting-recorder/actions/runs/47060573692) failed before executing any steps: both required jobs have no runner/steps, and all downstream build/smoke/release jobs were skipped. The private pilot prerelease predates the current source. No new tag or release was created.

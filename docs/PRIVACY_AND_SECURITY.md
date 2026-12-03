@@ -19,7 +19,7 @@
 
 ## Risks and release limits
 
-- Candidate 1.2.0's SQLite database uses app-level encryption, but audio files do not. Device lock and full-device encryption depend on the device's passcode, operating-system state, and institute management. A user who can access the unlocked phone may access the app.
+- Candidate 1.2.0's SQLite database uses app-level encryption. Audio files remain separate files in the private app container and rely on platform storage protection and device security settings; Afterword does not encrypt them separately. Apple documents its default iOS data-protection class as encrypted at rest and accessible after first unlock, including while subsequently locked. Device lock and platform protection still depend on OS state, passcode configuration, and institute management. A user who can access the unlocked phone may access the app. [Apple file-protection guidance](https://developer.apple.com/documentation/uikit/encrypting-your-app-s-files)
 - iOS SQLCipher migration has not been verified on signed physical hardware. An unsigned simulator cannot access the required Keychain entitlement, so the iOS candidate must not be described as verified for encrypted storage until that device check passes.
 - iOS backup exclusion has not been validated against an actual iCloud/Finder backup or restore on a physical device. Backups made before a policy update may still contain older app data.
 - OS share destinations can retain the text the user explicitly shares. Deletion inside Afterword cannot revoke a recipient's copy.

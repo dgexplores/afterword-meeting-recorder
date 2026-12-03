@@ -13,6 +13,7 @@
 ## Android
 
 - Candidate 1.2.0 Release APK built and installed over the existing 1.1.0 app on Android 16/API 36. The established pilot signing certificate is unchanged. The app opened the existing profile and recordings after upgrade. The local database migrated to `afterword-secure.db`; the plaintext database and sidecars were removed only after exact meeting, preference, and contact row verification. A pulled database file was not readable as plaintext SQLite. Encrypted database reopen and offline smoke then passed: short English clip 0% WER, 1 speaker, 11 timed words; two-speaker English meeting 24% WER, 2 speakers, 130 timed words. Evidence: `outputs/v1.2.0/android-api36-migration/` and `outputs/v1.2.0/Afterword-Android-v1.2.0.apk` (local, not yet published).
+- The final privacy-copy APK was reinstalled over the migrated app, reopened the encrypted database, and passed the same offline smoke. The database directory contained `afterword-secure.db` and encrypted SQLite sidecars only. Android's emulator evidence does not replace physical-device checks.
 - The candidate stores its SQLCipher key in platform SecureStore and configures SQLite with SQLCipher. Upgrade migration preserves existing meeting metadata, preferences, and contacts. Audio files remain separate app-sandbox files and are not encrypted by this database change.
 
 - Clean Expo native generation and Release build succeeded. VersionCode 12 installed over v1.0.9 on Android 16/API 36. APK v2 signature matches the established pilot certificate SHA-256 `abd1d014fcaa16027475109368b15e4821deb93ad8b67eac9bea7be563e6d411`.
@@ -21,6 +22,7 @@
 ## iOS
 
 - Candidate 1.2.0 Release Simulator build was produced, but migration is **not verified on iOS**. The unsigned simulator build cannot access the required Keychain entitlement; it displayed the SecureStore entitlement error before migration, and the existing plaintext database remained intact. A physical signed iPhone and signing team are unavailable in this environment. Do not distribute this candidate as an iOS-ready build until a signed-device migration and reopen check passes.
+- The current source also compiles for generic `iphoneos` arm64 with code signing disabled. This verifies target compilation/linkage only; it does not test Keychain access, migration, or runtime behavior.
 
 - Clean Expo native generation and CocoaPods install succeeded. Xcode Release Simulator build succeeded with code signing disabled.
 - Version 1.1.0/build 12 installed and launched on iPhone 18 Pro Simulator (iOS 27.2). Startup cache recovery removed a synthetic abandoned WAV, stale offline-check result, and selected-text export while preserving an unrelated file. Bundled offline smoke passed: short English clip 0% WER, 1 speaker, 11 timed words; two-speaker English meeting 15% WER, 2 speakers, 128 timed words.

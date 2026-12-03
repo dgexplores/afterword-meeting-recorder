@@ -11,6 +11,7 @@
 ## Verified
 
 - APK built from the current source and installed over the existing 1.2.0 candidate on Android 16/API 36; Android accepted the update with the expected pilot signing certificate SHA-256 `abd1d014fcaa16027475109368b15e4821deb93ad8b67eac9bea7be563e6d411`.
+- Final privacy-copy APK installed over the migrated app, reopened the existing encrypted database, and passed the same offline smoke. The database directory contained only `afterword-secure.db` and its WAL/SHM files.
 - An earlier 1.1.0 installation migrated its existing profile and meeting library. The app reopened the encrypted database and passed the bundled offline smoke after migration.
 - Current source compiled successfully for generic iOS device (`iphoneos`, arm64) with code signing disabled. This verifies compilation/linkage only; it does not exercise SecureStore, Keychain entitlements, migration, or runtime behavior.
 - Final candidate offline smoke: short English synthetic clip 0% WER, 1 speaker, 11 timed words; two-speaker English synthetic meeting 24% WER, 2 speakers, 130 timed words.
@@ -25,6 +26,6 @@ Evidence is kept locally in `outputs/v1.2.0/android-api36-migration/`. Synthetic
 - Representative, consented English, Hindi, and Hinglish recordings measured against institute-approved transcript and speaker-attribution acceptance limits.
 - Hosted CI and release workflow. Recent GitHub Actions runs fail before runner startup; there is no successful hosted run for this candidate.
 - Institute approval of consent, retention/deletion, backup, sharing, device access, and signing-key custody. The app remains local to one device with no institute login, shared access controls, remote wipe, or account recovery.
-- Audio recordings remain separate sandbox files and are not encrypted by SQLCipher.
+- Audio recordings remain separate files in the app's private sandbox; they rely on platform storage protection and device security settings, and are not separately encrypted by Afterword or SQLCipher. The app now states this before recording and in privacy settings.
 
 Keep the current private 1.1.0 release available until the iOS migration and remaining pilot gates pass. Do not describe 1.2.0 as production-ready or use it for real institute meetings without the approvals and checks above.

@@ -140,7 +140,7 @@ jobs:
           xcodebuild -workspace ios/Afterword.xcworkspace -scheme Afterword
           -configuration Release -sdk iphonesimulator
           -destination 'generic/platform=iOS Simulator'
-          -derivedDataPath /tmp/afterword-ios CODE_SIGNING_ALLOWED=NO build
+          -derivedDataPath /tmp/afterword-ios CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- build
       - name: Boot iPhone 18 Pro simulator
         run: |
           simulator_udid=$(xcrun simctl list devices available --json | python3 -c 'import json,sys; devices=json.load(sys.stdin)["devices"]; print(next(d["udid"] for group in devices.values() for d in group if d["name"] == "iPhone 18 Pro"))')

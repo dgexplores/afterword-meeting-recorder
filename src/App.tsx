@@ -682,7 +682,7 @@ function Workspace() {
           </View>
           <View style={s.card}>
             <Text style={s.fieldLabel}>Your meeting data</Text>
-            <Text style={s.muted}>Meetings, transcripts, participant names, speaker corrections, and follow-up status stay in this app on this device; the local database is encrypted. Audio recordings stay in the app's private storage and rely on your device's built-in storage protection; Afterword does not separately encrypt audio files. Offline speech processing stays here. Nothing leaves this device unless you explicitly share selected text.</Text>
+            <Text style={s.muted}>Meetings, transcripts, participant names, speaker corrections, and follow-up status are stored in an encrypted database on this device. Saved audio is encrypted separately. Playback and processing temporarily decrypt audio into the app cache. Offline speech processing stays here. Nothing leaves this device unless you explicitly share selected text.</Text>
           </View>
           <Button label="Speech & language settings" icon="settings-outline" variant="outline" action={() => { setDialog(undefined); settings(); }} />
         </>}
@@ -706,7 +706,7 @@ function Workspace() {
           <Button label={`Done · ${participants.length} selected`} action={() => setDialog(undefined)} />
         </>}
         {dialog.type === 'consent' && <>
-          <Text style={s.muted}>Tell everyone before recording starts. Audio and notes are saved on this phone. Transcripts are stored in the encrypted local database; audio relies on your device's built-in storage protection and is not separately encrypted by Afterword. Confirm your institute's rules for recording, retention, and deletion before using Afterword for a real meeting.</Text>
+          <Text style={s.muted}>Tell everyone before recording starts. Audio and notes are saved on this phone. Transcripts are stored in an encrypted local database, and saved recordings are encrypted separately. Playback and processing temporarily decrypt audio into the app cache. Confirm your institute's rules for recording, retention, and deletion before using Afterword for a real meeting.</Text>
           <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: recordingConsentConfirmed }}
             onPress={() => setRecordingConsentConfirmed(value => !value)} style={[s.card, s.row]}>
             <Icon name={recordingConsentConfirmed ? 'checkbox' : 'square-outline'} tint={recordingConsentConfirmed ? color.green : color.muted} />

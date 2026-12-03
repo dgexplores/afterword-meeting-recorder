@@ -1,5 +1,15 @@
 # Current verification
 
+## v1.2.2 privacy-copy candidate
+
+- Android 1.2.2 / versionCode 15 was installed over the previous emulator app. Offline smoke passed: short English sample 0% WER; two-speaker sample 24% WER, 130 timed words; encrypted audio integrity/decrypt round-trip and abandoned encrypted-partial recovery passed.
+- iOS 1.2.2 / build 15 Release Simulator app was built, installed, and launched. Offline smoke passed: short English sample 0% WER; two-speaker sample 15% WER, 128 timed words; encrypted audio integrity/decrypt round-trip and abandoned encrypted-partial recovery passed.
+- Updated source passed TypeScript typecheck, all 4 server tests, Expo Doctor (20/20), production dependency audit (0 vulnerabilities), and `git diff --check`.
+- Android APK signature and iOS ad hoc Simulator signature verified. This iOS artifact is not for physical iPhone installation.
+- Updated consent and profile wording explains separately encrypted saved audio and temporary app-cache decryption during playback/processing.
+
+The device, institute approval, representative accuracy, and hosted CI gates below remain open. These local checks do not make this a production release.
+
 **Date:** 3 December 2026. **Current candidate:** Afterword 1.2.1 (Android versionCode 14; iOS build 14), published as a private prerelease. It is not an approved production release. It has not passed hosted CI, representative real-meeting accuracy review, physical-device validation, or institute approval.
 
 ## 1.2.1 candidate evidence

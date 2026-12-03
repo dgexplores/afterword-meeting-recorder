@@ -16,7 +16,7 @@ Follow one meeting from local recording through speaker-labelled transcript, sou
 
 | Download | What it is |
 | --- | --- |
-| Android APK | Current local artifact: [`Afterword-Android-v1.0.6.apk`](../../outputs/v1.0.6/Afterword-Android-v1.0.6.apk), SHA-256 in [verification](docs/VERIFICATION.md). Pilot-key signed; versionCode 8. Installed on Android 9/API 28 emulator, passed bundled offline speech smoke, and recorded/saved emulator audio both in-app and after backgrounding the app. Physical-device checks and institute approval remain outstanding; this binary is not published in GitHub. |
+| Android APK | Current local artifact: [`Afterword-Android-v1.0.6.apk`](../../outputs/v1.0.6/Afterword-Android-v1.0.6.apk), SHA-256 in [verification](docs/VERIFICATION.md). Pilot-key signed; versionCode 8. Installed on Android 9/API 28 and Android 16/API 36 emulators, passed bundled offline speech smoke on both, and recorded/saved emulator audio after backgrounding the app on both. Physical-device checks and institute approval remain outstanding; this binary is not published in GitHub. |
 | iOS | Current local artifact: [`Afterword-iOS-v1.0.6-Simulator.zip`](../../outputs/v1.0.6/Afterword-iOS-v1.0.6-Simulator.zip). Version 1.0.6/build 8. Clean Release build installed and passed bundled offline smoke on iPhone 18 Pro Simulator, iOS 27.2. Simulator-only; not installable on a physical iPhone. |
 | [Silent screen preview](docs/media/Afterword-current-preview.mp4) | Seven app scenes using synthetic sample content. |
 | Source | Current source is in this private repository. Both current binaries are local handoff artifacts; no app-store or GitHub binary release has been published. |

@@ -108,7 +108,12 @@ function Workspace() {
       setMeetings(listMeetings());
       setTranscriptionLanguage(getTranscriptionLanguage());
       setContacts(listContacts());
-      const savedProfile = getLocalProfile();
+      const existingProfile = getLocalProfile();
+      const smokeRequested = await isOfflineSmokeRequested();
+      const savedProfile = existingProfile ?? (smokeRequested
+        ? { name: 'Offline smoke', institute: '', email: '' }
+        : undefined);
+      if (!existingProfile && savedProfile) saveLocalProfile(savedProfile);
       const lock = isDeviceLockEnabled();
       setProfile(savedProfile);
       setDeviceLock(lock);
@@ -689,6 +694,11 @@ function Workspace() {
             <Text style={s.fieldLabel}>Permissions</Text>
             <Text style={s.muted}>Microphone · {micPermission}. Requested only when you start recording. No contacts, camera, or location access is requested.</Text>
             <Button label="Open device permission settings" icon="settings-outline" variant="outline" action={() => void Linking.openSettings()} />
+          </View>
+          <View style={s.card}>
+            <Text style={s.fieldLabel}>Local storage and recovery</Text>
+            <Text style={s.muted}>Your meeting library and encryption keys stay on this device. Afterword does not back them up or sync them. If this phone is lost, reset, or the app data or secure keys are removed, recordings may no longer be recoverable. Share selected text to keep a copy under your institute’s policy; this does not back up audio or let you restore the meeting inside Afterword.</Text>
+            <Text style={s.small}>This pilot has no full-library export or restore. Keep the app installed and protect the device until your institute approves a recovery plan.</Text>
           </View>
           <View style={s.card}>
             <Text style={s.fieldLabel}>App lock</Text>

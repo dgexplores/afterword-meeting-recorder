@@ -1,0 +1,27 @@
+# Afterword local data lifecycle
+
+This describes the current private pilot behavior. It is an engineering reference, not an institute retention policy.
+
+## Data and key locations
+
+| Data | Current location and protection | Recovery or deletion behavior |
+| --- | --- | --- |
+| Meeting titles, transcript turns, briefs, follow-ups, contacts and preferences | SQLCipher database in the app's private documents area. Its random key is stored in platform SecureStore with `WHEN_UNLOCKED_THIS_DEVICE_ONLY`. | Deleting a meeting removes its database row. The app has no full-library backup, export or restore. The key is device-bound; this is not account recovery. |
+| Saved meeting audio | App-private documents as authenticated AES-GCM chunks. A distinct random key is stored in SecureStore with `WHEN_UNLOCKED_THIS_DEVICE_ONLY`. | Deleting a meeting removes its encrypted and legacy plaintext recording files plus matching decrypted cache copies. Interrupted encryption is recovered at startup while preserving the source recording. |
+| Audio temporarily needed for playback or processing | Decrypted copies in app cache; WAV conversion is also kept in app cache. | Normal completion cleans temporary files. Startup cleanup removes recognized abandoned cache files. OS process termination may leave cache files until the next app launch or OS cache eviction. |
+| Explicitly shared brief or transcript | Plain text is handed to the operating-system share sheet; the selected destination may retain a copy outside Afterword. | This is an explicit disclosure and is not a full meeting backup. Afterword cannot revoke copies saved by another app or person. |
+| Speech and speaker models | Bundled in the app and installed into app-private storage. | Models can be reinstalled from the app bundle; they do not contain meeting data. |
+
+## Backup boundary
+
+Android disables automatic app-data backup. The iOS build excludes the app's documents directory from ordinary backup and disables file sharing. Platform backup exclusion is best-effort behavior, not proof that every device or prior backup contains no meeting data. The device-bound SecureStore keys are not designed to migrate to another phone.
+
+The current pilot has no full-library encrypted archive, restore flow, cross-device sync, institute identity, remote deletion, or account recovery. Loss, reset, app-data removal, SecureStore/key loss, or movement to another phone can make saved encrypted data inaccessible. Selective text sharing may preserve chosen notes, subject to institute policy, but it does not preserve audio or an importable Afterword meeting.
+
+## Deletion boundary
+
+The app removes its active meeting row, associated recording files and recognizable decrypted cache files when a user deletes a meeting. Normal filesystem deletion is not a cryptographic-erasure guarantee for flash storage, OS snapshots, previously created device backups, share destinations, or copies made outside the app. Institute retention and deletion rules must account for those boundaries.
+
+## Pilot decision needed before real-meeting use
+
+The selected prototype policy is device-only: there is no backup or restore path in this pilot. The institute still needs to approve that policy before real-meeting use. Any later recovery design needs institute-approved key custody, participant notice, retention, authorized restore roles, lost-device response, verification on physical Android/iOS devices, and a tested deletion policy. Do not invent or distribute a recovery key outside that approval.

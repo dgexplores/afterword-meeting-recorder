@@ -19,19 +19,13 @@ import onnx
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 EXPORTER = ROOT / "tools" / "whisper" / "export-onnx-with-attention.py"
+HINGLISH_CONVERTER = ROOT / "tools" / "convert_hinglish_whisper.py"
 OUTPUT = ROOT / "assets" / "generated" / "AfterwordOfflineModelPack.tar.bz2"
 MODEL_BASE = "https://github.com/k2-fsa/sherpa-onnx/releases/download"
 SEGMENTATION = f"{MODEL_BASE}/speaker-segmentation-models/sherpa-onnx-pyannote-segmentation-3-0.tar.bz2"
 SEGMENTATION_SHA256 = "24615ee884c897d9d2ba09bb4d30da6bb1b15e685065962db5b02e76e4996488"
 EMBEDDING = f"{MODEL_BASE}/speaker-recongition-models/3dspeaker_speech_eres2net_base_sv_zh-cn_3dspeaker_16k.onnx"
 EMBEDDING_SHA256 = "f1ee61be04000b50392a63442e5dd9feaea7e81dddd494d3647cf1c3d88a1498"
-HINGLISH_REVISION = "9721eb71eea141fae0982cfcdb9dd2e3d4953c4a"
-HINGLISH_BASE = f"https://huggingface.co/parismitaglobalsolutions/indicconformer-sherpa-onnx/resolve/{HINGLISH_REVISION}/hi-hinglish-swift"
-HINGLISH_FILES = {
-    "base-hinglish-encoder.int8.onnx": ("encoder.int8.onnx", "817f10919051ba8c784935a54da22683fceefd45a8c3547e68369204fc36c5ff"),
-    "base-hinglish-decoder.int8.onnx": ("decoder.int8.onnx", "19e88530a38a00af1744bc2c9340e72d4687f017e19b37b1b6c69c2b5128fc12"),
-    "base-hinglish-tokens.txt": ("tokens.txt", "b34b360dbb493e781e479794586d661700670d65564001f23024971d1f2fa126"),
-}
 # OpenAI Whisper's checkpoint URL embeds its expected SHA-256 in the path.
 # Pin the full digest explicitly so a dependency update cannot silently change
 # the base checkpoint used for a new release build.
@@ -84,7 +78,11 @@ def main() -> None:
         exporter = export / EXPORTER.name
         shutil.copy2(EXPORTER, exporter)
         shutil.copy2(ROOT / "tools" / "whisper" / "export-onnx.py", export / "export_onnx.py")
+        converter = export / HINGLISH_CONVERTER.name
+        shutil.copy2(HINGLISH_CONVERTER, converter)
         subprocess.run([sys.executable, str(exporter), "--model", "base"], cwd=export, check=True)
+        subprocess.run([sys.executable, str(converter), "--output", "base-hinglish.pt"], cwd=export, check=True)
+        subprocess.run([sys.executable, str(exporter), "--model", "base-hinglish"], cwd=export, check=True)
 
         pack = temp / "AfterwordOfflineModels"
         whisper_dir = pack / "afterword-whisper-base-attention"
@@ -100,8 +98,8 @@ def main() -> None:
 
         hinglish_dir = pack / "afterword-whisper-base-hinglish-attention"
         hinglish_dir.mkdir(parents=True)
-        for filename, (source_name, digest) in HINGLISH_FILES.items():
-            fetch_verified(f"{HINGLISH_BASE}/{source_name}", hinglish_dir / filename, digest)
+        for filename in ("base-hinglish-encoder.int8.onnx", "base-hinglish-decoder.int8.onnx", "base-hinglish-tokens.txt"):
+            shutil.copy2(export / filename, hinglish_dir / filename)
         hinglish_encoder = onnx.load(str(hinglish_dir / "base-hinglish-encoder.int8.onnx"), load_external_data=False)
         hinglish_decoder = onnx.load(str(hinglish_dir / "base-hinglish-decoder.int8.onnx"), load_external_data=False)
         if not any(item.key == "version" and item.value == "2" for item in hinglish_encoder.metadata_props):
@@ -131,7 +129,7 @@ def main() -> None:
         (pack / "MODEL-INFO.json").write_text(json.dumps({
             "recognizers": [
                 "OpenAI Whisper base multilingual, Sherpa ONNX attention export, int8 for English-only mode",
-                f"Oriserve Whisper-Hindi2Hinglish-Swift, Apache 2.0, preconverted int8 ONNX with attention, pinned export revision {HINGLISH_REVISION} for adaptive and Hindi modes",
+                "Whisper Base Hinglish, pinned safetensors checkpoint, Sherpa ONNX attention export, int8 for adaptive and Hindi modes",
             ],
             "languages": ["adaptive Hindi-English Hinglish transcription (Roman Hindi + English)", "English-only transcription"],
             "wordTiming": "cross-attention alignment and DTW token start times for both recognizers",
@@ -146,7 +144,7 @@ def main() -> None:
         (pack / "MODEL-LICENSES.txt").write_text(
             "Whisper base weights: OpenAI Whisper, MIT License.\n"
             "Whisper ONNX exporter: sherpa-onnx, Apache License 2.0.\n"
-            "Hinglish Whisper weights: Oriserve Whisper-Hindi2Hinglish-Swift, Apache License 2.0; ONNX export from parismitaglobalsolutions/indicconformer-sherpa-onnx.\n"
+            "Hinglish Whisper weights: abhishekgautamm/whisper-base-hinglish, MIT License.\n"
             "Speaker segmentation weights: pyannote/segmentation-3.0, MIT License.\n"
             "Speaker embedding weights: 3D-Speaker ERes2Net, Apache License 2.0.\n"
             "The app generates this pack from the upstream checkpoint and model assets; no meeting recordings are included.\n"

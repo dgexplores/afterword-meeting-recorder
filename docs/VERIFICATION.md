@@ -2,10 +2,11 @@
 
 ## Main branch build-integrity hardening
 
-- `tools/prepare_offline_models.py` checks the Whisper base checkpoint, upstream speaker-segmentation archive, 3D-Speaker embedding, and pinned Hinglish weights before packaging. The Whisper checkpoint is `ed3a0b6b1c0edf879ad9b11b1af5a0e6ab5db9205f891f668f8b0e6c6326e34e`; the speaker archive is `24615ee884c897d9d2ba09bb4d30da6bb1b15e685065962db5b02e76e4996488`; the 3D-Speaker embedding is `f1ee61be04000b50392a63442e5dd9feaea7e81dddd494d3647cf1c3d88a1498`. The archive-extracted segmentation ONNX hash (`d582f4b4c6b48205de7e0643c57df0df5615a3c176189be3fc461e9d18827b5d`) and embedding hash match the v1.2.3 model pack; GitHub publishes the embedding asset digest.
+- `tools/prepare_offline_models.py` verifies the Whisper Base checkpoint (`ed3a0b6b1c0edf879ad9b11b1af5a0e6ab5db9205f891f668f8b0e6c6326e34e`), the Whisper Base Hinglish safetensors checkpoint (`9a8ebe03ab89ffc610ca0d724fcaa68ef229b32f1cfa2e766f58eac45019741c`), the upstream speaker-segmentation archive (`24615ee884c897d9d2ba09bb4d30da6bb1b15e685065962db5b02e76e4996488`), and the 3D-Speaker embedding (`f1ee61be04000b50392a63442e5dd9feaea7e81dddd494d3647cf1c3d88a1498`) before packaging. The generated model-pack SHA-256 is `177018d353d0424b61d5838dc7acb23226b846a3fcfc8eb972ad49431041a819`.
 - GitHub's `checks` job now runs `npm audit --omit=dev` as part of the standard workflow. The same audit passed locally with 0 vulnerabilities; the workflow YAML parsed and the model-pack script compiled.
-- A fresh model-pack build succeeded in isolated Python 3.14.6 with the pinned requirements. Its Whisper encoder had a different file SHA-256 from v1.2.3, while decoder, Hinglish files, tokens, and speaker models matched. The rebuilt and v1.2.3 int8 encoders produced exactly equal KV outputs for deterministic random features and the bundled 86-second meeting audio on CPU ONNX Runtime (maximum absolute output difference 0.0). This is runtime-output evidence for those inputs; it does not claim cross-platform bit-identical export bytes.
-- These are build-tooling changes on `main` after the `pilot-v1.2.3` tag. They do not change the v1.2.3 app binaries; the next release will include the updated checks.
+- A clean model-pack build completed in isolated Python 3.12.13 with pinned requirements. Re-exported encoder files differ in SHA-256 from the previously installed pack, but their CPU ONNX Runtime KV outputs were exactly equal for the bundled 8-second English clip (maximum absolute difference 0.0). The regenerated base decoder, Hinglish decoder, token, segmentation, and speaker-embedding files match the previously installed pack. This verifies runtime output on the tested sample; it does not claim bit-identical export files or wider accuracy equivalence.
+- Clean Android 16/API 36 and iPhone 18 Pro Simulator/iOS 27.2 installs both passed the bundled offline smoke and per-meeting cache deletion checks. See [v1.2.4 candidate evidence](CANDIDATE_1.2.4.md).
+- The GitHub Actions workflow is configured, but its latest runs fail before runner startup because of an account payment/spending-limit restriction. Local Release builds and checks were used; hosted CI remains outstanding.
 
 ## v1.2.3 meeting deletion cache fix
 
@@ -26,9 +27,9 @@ These results are local emulator and Simulator evidence. Physical-device, instit
 
 The device, institute approval, representative accuracy, and hosted CI gates below remain open. These local checks do not make this a production release.
 
-**Date:** 3 December 2026. **Current candidate:** Afterword 1.2.3 (Android versionCode 16; iOS build 16), published as a private prerelease. It is not an approved production release. It has not passed hosted CI, representative real-meeting accuracy review, physical-device validation, or institute approval.
+**Date:** 4 December 2026. **Current candidate:** Afterword 1.2.4 (Android versionCode 17; iOS build 17), published as a private prerelease. It is not an approved production release. It has not passed hosted CI, representative real-meeting accuracy review, physical-device validation, or institute approval.
 
-The [v1.2.3 private release](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.3) contains the APK, Simulator archive, matching source snapshot, checksum manifest, smoke evidence, and release notes. Artifact SHA-256 values match the local build. See [candidate notes](CANDIDATE_1.2.3.md) for the scope and limitations.
+The [v1.2.4 private release](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.4) contains the APK, Simulator archive, matching source snapshot, checksum manifest, smoke evidence, and release notes. Artifact SHA-256 values match the local build. See [candidate notes](CANDIDATE_1.2.4.md) for the scope and limitations.
 
 ## 1.2.1 candidate evidence
 

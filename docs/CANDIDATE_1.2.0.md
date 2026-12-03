@@ -7,7 +7,7 @@
 - SQLCipher encrypted SQLite storage for meeting metadata, transcripts, preferences, and local contacts.
 - A SecureStore-managed random database key, plus a checked migration from the previous plaintext database. Migration removes old database files only after comparing all meeting, preference, and contact rows against the encrypted copy.
 - AES-GCM chunk encryption for saved audio, with a separate SecureStore-managed key, authenticated file headers and chunks, verified atomic completion, encrypted recording recovery, and temporary plaintext audio only in app cache during playback or processing.
-- Android APK signed with the established pilot certificate and an ad hoc signed iOS Simulator archive. Local artifacts are in `../../outputs/v1.2.0/`; SHA-256 values are in that folder's `SHA256SUMS`.
+- Android APK signed with the established pilot certificate and an ad hoc signed iOS Simulator archive. Both were later published in the private [v1.2.0 prerelease](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.0). Additional migration evidence and artifact checksums were retained in the local engineering handoff.
 
 ## Verified
 
@@ -19,7 +19,7 @@
 - Audio protection and offline processing smoke on Android 16/API 36: encrypted file round-trip and both bundled speech samples passed. Existing emulator recordings migrated to `.m4a.enc`; no plaintext `meeting-*.m4a` remained in the app files directory.
 - Source checks: TypeScript typecheck passed; 4/4 project tests passed; Expo Doctor 20/20; production dependency audit reported 0 vulnerabilities; `git diff --check` passed.
 
-Evidence is kept locally in `../../outputs/v1.2.0/`, including `android-api36-migration/` and `ios-simulator-offline-smoke-result.txt`. Synthetic English checks establish only that this pipeline ran on these simulators; they do not establish real-meeting accuracy.
+Evidence is kept in the [private v1.2.0 prerelease](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.0) and the local engineering handoff. Synthetic English checks establish only that this pipeline ran on these simulators; they do not establish real-meeting accuracy.
 
 ## Not verified / required before production use
 

@@ -25,7 +25,7 @@ Synthetic English clips verify operation only. They do not establish accuracy fo
 
 ## Release limits
 
-- GitHub Actions failed before runner startup; hosted CI did not execute. Builds and checks were run locally.
+- GitHub Actions failed before runner startup; its check annotation reports recent account payment failures or an Actions spending-limit restriction. Hosted CI did not execute. Builds and checks were run locally.
 - Physical Android and iPhone recording, interruption, background/lock-screen behavior, long-session recovery, backup/restore, battery, heat, and accessibility remain unverified.
 - Representative consented meetings and institute approval remain outstanding.
 - Data remains on one device. There is no institute login, shared workspace, sync, remote wipe, or account recovery.

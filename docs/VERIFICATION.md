@@ -1,6 +1,6 @@
 # Current verification
 
-**Date:** 3 December 2026. **Source:** working tree based on pushed `main` commit `8111578`, pending the 1.0.3 commit. The update requires participants to confirm they were informed before each recording, and uses the native recorder duration limit to stop capture at 60 minutes. Earlier privacy work removed cross-meeting voice-profile enrollment and removes the legacy `voice_profiles` table on upgrade.
+**Date:** 3 December 2026. **Source:** pushed `main` commit `703fdae`. The update requires participants to confirm they were informed before each recording, and uses the native recorder duration limit to stop capture at 60 minutes. Earlier privacy work removed cross-meeting voice-profile enrollment and removes the legacy `voice_profiles` table on upgrade.
 
 ## Checks passed
 
@@ -17,7 +17,7 @@ Cross-meeting voice-profile enrollment was removed. A previous iOS Simulator mig
 
 ## Still required before an institute production release
 
-- Run hosted CI from the new source. The latest attempt, [47062998954](https://github.com/dgexplores/afterword-meeting-recorder/actions/runs/47062998954), failed before any step ran. GitHub reported failed account payments or a spending limit that needs to be increased; no build, smoke, or release job executed.
+- Run hosted CI from the new source. The latest attempt, [47066839414](https://github.com/dgexplores/afterword-meeting-recorder/actions/runs/47066839414), failed before any step ran. GitHub reported failed account payments or a spending limit that needs to be increased; no build, smoke, or release job executed.
 - Validate physical Android recording, permissions, background/lock-screen behavior, notifications, pause/resume/stop, interruptions, save/recovery, playback, sharing, heat, battery, and Reduce Motion on representative phones.
 - Validate physical iPhone recording and playback. The current iOS package is Simulator-only; no physical iPhone or Apple signing identity is available.
 - Evaluate consented English, Hindi, and Hinglish meetings against an agreed transcript and speaker-attribution acceptance bar.
@@ -26,4 +26,4 @@ Cross-meeting voice-profile enrollment was removed. A previous iOS Simulator mig
 
 ## GitHub status
 
-The 1.0.3 update is intended for the private `main` branch; no release tag or binary release was created. The current binaries are for local engineering evaluation and must not be represented as an institute-approved production release.
+The 1.0.3 update is pushed to private `main` at `703fdae`; no release tag or binary release was created. The current binaries are for local engineering evaluation and must not be represented as an institute-approved production release.

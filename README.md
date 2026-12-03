@@ -6,7 +6,7 @@
 
 > **Engineering preview · 3 December 2026.** Afterword turns a meeting recording into a source-linked brief, a full speaker-labelled chat, and trackable follow-ups. Start with synthetic sample meetings. Each recording requires an on-device consent acknowledgement; real meetings still need participant consent and institute recording/retention approval. Transcription runs locally and needs no institute server. The private v1.1.0 pilot release remains the published download; the newer v1.2.0 Android APK and iOS Simulator archive are local engineering candidates, not an approved institute production release.
 
-> **1.2.0 engineering candidate:** a pilot-key-signed Android APK and ad hoc signed iOS Simulator archive are available in the local handoff at `../../outputs/v1.2.0/`. Saved recordings and the SQLite library are encrypted. Android 16 and iPhone 18 Pro Simulator synthetic audio round-trip and offline transcription checks passed. This candidate has not been published: physical-device checks, representative meeting accuracy, hosted CI, and institute approval remain open. See [candidate notes](docs/CANDIDATE_1.2.0.md).
+> **1.2.0 private pilot prerelease:** a pilot-key-signed Android APK and ad hoc signed iOS Simulator archive are available in the local handoff at `../../outputs/v1.2.0/`. Saved recordings and the SQLite library are encrypted. Android 16 and iPhone 18 Pro Simulator synthetic audio round-trip and offline transcription checks passed. This is for synthetic-data evaluation only; physical-device checks, representative meeting accuracy, hosted CI, and institute approval remain open. See [candidate notes](docs/CANDIDATE_1.2.0.md).
 
 ## See the workflow
 

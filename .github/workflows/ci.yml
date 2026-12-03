@@ -295,7 +295,7 @@ jobs:
           cp docs/media/Afterword-workflow-map.png release/Afterword-workflow-map.png
           cp README.md release/Afterword-README.md
           cp docs/PITCH.md release/Afterword-Pitch-Brief.md
-          cp docs/PILOT_RELEASE_NOTES.md release/Afterword-Release-Notes.md
+          cp docs/PILOT_RELEASE_NOTES_1.2.0.md release/Afterword-Release-Notes.md
           cp docs/VERIFICATION.md release/Afterword-Verification.md
           cp docs/ACCESSIBILITY.md release/Afterword-Accessibility-Review.md
           cp docs/PRIVACY_AND_SECURITY.md release/Afterword-Privacy-and-Security.md
@@ -318,6 +318,6 @@ jobs:
           release/Afterword-SHA256.txt
           --repo "$GITHUB_REPOSITORY"
           --title "Afterword private pilot preview · $GITHUB_REF_NAME"
-          --notes-file docs/PILOT_RELEASE_NOTES.md
+          --notes-file docs/PILOT_RELEASE_NOTES_1.2.0.md
           --prerelease
           --verify-tag

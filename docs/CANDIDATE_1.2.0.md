@@ -1,6 +1,6 @@
 # Afterword 1.2.0 engineering candidate
 
-**Status:** local Android candidate; not a production release. The 1.2.0 version numbers are set in source, but this candidate has not been published as a GitHub release.
+**Status:** private pilot prerelease, not a production release. Android and iOS Simulator artifacts are available in the local handoff; GitHub Actions could not start hosted release jobs because of the account runner/billing restriction.
 
 ## Included
 

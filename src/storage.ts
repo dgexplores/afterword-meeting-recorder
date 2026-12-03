@@ -308,7 +308,7 @@ export function removeMeeting(meeting: Meeting) {
       if (partial.exists) partial.delete();
     }
   }
-  removeDecryptedAudioCache(`afterword-decrypted-${meeting.id}-`);
+  removeDecryptedAudioCache(meeting.id);
   db().runSync('DELETE FROM meetings WHERE id = ?', meeting.id);
 }
 

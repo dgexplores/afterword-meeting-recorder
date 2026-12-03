@@ -199,10 +199,15 @@ export async function decryptAudioToCache(source: File, cacheName: string) {
   }
 }
 
-export function removeDecryptedAudioCache(prefix: string) {
+export function removeDecryptedAudioCache(meetingId: string) {
+  const prefixes = [
+    `afterword-decrypted-${meetingId}-`,
+    `afterword-decrypted-process-${meetingId}-`,
+    `afterword-decrypted-upload-${meetingId}-`,
+  ];
   try {
     for (const entry of Paths.cache.list()) {
-      if (entry.name.startsWith(prefix) && entry.name.endsWith('.m4a')) {
+      if (prefixes.some(prefix => entry.name.startsWith(prefix)) && entry.name.endsWith('.m4a')) {
         const file = new File(Paths.cache, entry.name);
         if (file.exists) file.delete();
       }

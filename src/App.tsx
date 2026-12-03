@@ -7,7 +7,7 @@ import * as LocalAuthentication from 'expo-local-authentication';
 import { randomUUID } from 'expo-crypto';
 import { Asset } from 'expo-asset';
 import { getRecordingPermissionsAsync } from 'expo-audio';
-import { assertEncryptedAudio, encryptAudioFile } from './secureAudio';
+import { assertEncryptedAudio, encryptAudioFile, removeDecryptedAudioCache } from './secureAudio';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
@@ -422,6 +422,28 @@ function Workspace() {
       await recoverRecordings();
       if (abandonedPartial.exists) throw new Error('Startup recovery left an abandoned encrypted partial in the meeting library.');
       outputs.push('Abandoned encrypted partial recovery · passed');
+      const deletionId = randomUUID();
+      const neighborId = deletionId.slice(0, -1) + (deletionId.endsWith('0') ? '1' : '0');
+      const deletionMeeting: Meeting = {
+        id: deletionId, title: 'Synthetic cache deletion check', createdAt: Date.now(), duration: 1,
+        filename: `meeting-${deletionId}.m4a.enc`, speakerNames: {}, completed: [], references: [],
+      };
+      const deletionAudio = [new File(Paths.document, deletionMeeting.filename!), new File(Paths.document, `meeting-${deletionId}.m4a`)];
+      const decryptedCopies = [
+        new File(Paths.cache, `afterword-decrypted-${deletionId}-playback.m4a`),
+        new File(Paths.cache, `afterword-decrypted-process-${deletionId}-job.m4a`),
+        new File(Paths.cache, `afterword-decrypted-upload-${deletionId}-job.m4a`),
+      ];
+      const unrelatedCopy = new File(Paths.cache, `afterword-decrypted-process-${neighborId}-neighbor-job.m4a`);
+      targets.push(...deletionAudio, ...decryptedCopies, unrelatedCopy);
+      for (const file of [...deletionAudio, ...decryptedCopies, unrelatedCopy]) await file.write('synthetic deletion fixture');
+      saveMeeting(deletionMeeting);
+      removeMeeting(deletionMeeting);
+      if (deletionAudio.some(file => file.exists) || decryptedCopies.some(file => file.exists) ||
+          listMeetings().some(meeting => meeting.id === deletionId) || !unrelatedCopy.exists) {
+        throw new Error('Deleting a meeting did not remove its audio, transcript record, and decrypted cache copies safely.');
+      }
+      outputs.push('Meeting deletion removes playback/transcription/upload cache copies · passed');
       outputs.push('Encrypted audio integrity and decrypt round-trip · passed');
       const checkSummaries = outputs.filter(line => checks.some(check => line.startsWith(`${check.title} ·`)));
       outputs.push(`CHECK COMPLETE · ${checkSummaries.join(' | ')}`);

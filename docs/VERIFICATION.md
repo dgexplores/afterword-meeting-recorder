@@ -1,5 +1,14 @@
 # Current verification
 
+## v1.2.3 meeting deletion cache fix
+
+- Android 1.2.3 / versionCode 16 was installed over the previous app on Android 16/API 36. Offline smoke passed: short English 0% WER; two-speaker English 24% WER, 130 timed words; encrypted-audio round-trip; abandoned encrypted-partial recovery; and deletion of a meeting's recording, database row, and playback/transcription/upload decrypted cache copies while retaining a neighboring meeting cache.
+- iOS 1.2.3 / build 16 Release Simulator app built, ad hoc signed, installed, and launched. Offline smoke passed: short English 0% WER; two-speaker English 15% WER, 128 timed words; encrypted-audio round-trip; abandoned encrypted-partial recovery; and the same meeting-deletion cache regression check.
+- Updated source passed TypeScript typecheck, all 4 server tests, Expo Doctor (20/20), production dependency audit (0 vulnerabilities), and `git diff --check`. Android APK signature verified against the established pilot certificate. iOS Simulator archive passed ZIP integrity and code-signature checks.
+- [v1.2.3 private release](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.3) contains Android and Simulator builds, source, checksums, and smoke evidence.
+
+These results are local emulator and Simulator evidence. Physical-device, institute approval, representative accuracy, and hosted CI gates below remain open. They do not make this a production release.
+
 ## v1.2.2 privacy-copy candidate
 
 - Android 1.2.2 / versionCode 15 was installed over the previous emulator app. Offline smoke passed: short English sample 0% WER; two-speaker sample 24% WER, 130 timed words; encrypted audio integrity/decrypt round-trip and abandoned encrypted-partial recovery passed.
@@ -10,9 +19,9 @@
 
 The device, institute approval, representative accuracy, and hosted CI gates below remain open. These local checks do not make this a production release.
 
-**Date:** 3 December 2026. **Current candidate:** Afterword 1.2.2 (Android versionCode 15; iOS build 15), published as a private prerelease. It is not an approved production release. It has not passed hosted CI, representative real-meeting accuracy review, physical-device validation, or institute approval.
+**Date:** 3 December 2026. **Current candidate:** Afterword 1.2.3 (Android versionCode 16; iOS build 16), published as a private prerelease. It is not an approved production release. It has not passed hosted CI, representative real-meeting accuracy review, physical-device validation, or institute approval.
 
-The [v1.2.2 private release](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.2) contains the APK, Simulator archive, matching source snapshot, checksum manifest, smoke evidence, screenshot, and release notes. Artifact SHA-256 values match the local build. See [candidate notes](CANDIDATE_1.2.2.md) for the scope and limitations.
+The [v1.2.3 private release](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.3) contains the APK, Simulator archive, matching source snapshot, checksum manifest, smoke evidence, and release notes. Artifact SHA-256 values match the local build. See [candidate notes](CANDIDATE_1.2.3.md) for the scope and limitations.
 
 ## 1.2.1 candidate evidence
 
@@ -57,4 +66,4 @@ The [v1.2.2 private release](https://github.com/dgexplores/afterword-meeting-rec
 - Signed iOS SQLCipher/SecureStore and audio-key migration, update, reopen, and recovery behavior on a physical iPhone.
 - Institute identity, shared workspace, cross-device sync, centralized deletion, and account recovery. App data remains local to the device; uninstall removes local data.
 
-Treat v1.2.2 as a private engineering candidate for synthetic demos and controlled evaluation. Do not use it to record real institute meetings until the institute approves the process and the device and accuracy checks above pass.
+Treat v1.2.3 as a private engineering candidate for synthetic demos and controlled evaluation. Do not use it to record real institute meetings until the institute approves the process and the device and accuracy checks above pass.

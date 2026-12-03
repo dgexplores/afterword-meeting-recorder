@@ -21,7 +21,9 @@ EXPORTER = ROOT / "tools" / "whisper" / "export-onnx-with-attention.py"
 OUTPUT = ROOT / "assets" / "generated" / "AfterwordOfflineModelPack.tar.bz2"
 MODEL_BASE = "https://github.com/k2-fsa/sherpa-onnx/releases/download"
 SEGMENTATION = f"{MODEL_BASE}/speaker-segmentation-models/sherpa-onnx-pyannote-segmentation-3-0.tar.bz2"
+SEGMENTATION_SHA256 = "24615ee884c897d9d2ba09bb4d30da6bb1b15e685065962db5b02e76e4996488"
 EMBEDDING = f"{MODEL_BASE}/speaker-recongition-models/3dspeaker_speech_eres2net_base_sv_zh-cn_3dspeaker_16k.onnx"
+EMBEDDING_SHA256 = "f1ee61be04000b50392a63442e5dd9feaea7e81dddd494d3647cf1c3d88a1498"
 HINGLISH_REVISION = "9721eb71eea141fae0982cfcdb9dd2e3d4953c4a"
 HINGLISH_BASE = f"https://huggingface.co/parismitaglobalsolutions/indicconformer-sherpa-onnx/resolve/{HINGLISH_REVISION}/hi-hinglish-swift"
 HINGLISH_FILES = {
@@ -89,7 +91,7 @@ def main() -> None:
             raise RuntimeError("Whisper Hinglish decoder export is missing cross-attention outputs for word alignment.")
 
         segmentation_archive = temp / "speaker-segmentation.tar.bz2"
-        fetch(SEGMENTATION, segmentation_archive)
+        fetch_verified(SEGMENTATION, segmentation_archive, SEGMENTATION_SHA256)
         segmentation_extract = temp / "segmentation"
         segmentation_extract.mkdir()
         with tarfile.open(segmentation_archive, "r:bz2") as archive:
@@ -105,7 +107,7 @@ def main() -> None:
 
         embedding_dir = pack / "afterword-speaker-embedding"
         embedding_dir.mkdir()
-        fetch(EMBEDDING, embedding_dir / pathlib.PurePosixPath(EMBEDDING).name)
+        fetch_verified(EMBEDDING, embedding_dir / pathlib.PurePosixPath(EMBEDDING).name, EMBEDDING_SHA256)
 
         (pack / "MODEL-INFO.json").write_text(json.dumps({
             "recognizers": [
@@ -115,6 +117,10 @@ def main() -> None:
             "languages": ["adaptive Hindi-English Hinglish transcription (Roman Hindi + English)", "English-only transcription"],
             "wordTiming": "cross-attention alignment and DTW token start times for both recognizers",
             "speakerSeparation": "Pyannote segmentation 3.0 and 3D-Speaker ERes2Net base",
+            "speakerModelChecksums": {
+                pathlib.PurePosixPath(EMBEDDING).name: EMBEDDING_SHA256,
+                pathlib.PurePosixPath(SEGMENTATION).name: SEGMENTATION_SHA256,
+            },
             "privateRecordingData": "none; only public model weights are included",
             "exportScriptCommit": "k2-fsa/sherpa-onnx@64754d7a242107e4c570ac7eec4ab866ac52e2e7",
         }, indent=2) + "\n")

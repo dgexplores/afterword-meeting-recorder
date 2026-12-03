@@ -23,6 +23,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - run: npm audit --omit=dev
       - run: test ! -e ios && test ! -e android
       - run: npx expo-doctor
       - run: npm run typecheck

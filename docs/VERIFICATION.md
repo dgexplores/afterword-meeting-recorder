@@ -1,5 +1,11 @@
 # Current verification
 
+## Main branch build-integrity hardening
+
+- `tools/prepare_offline_models.py` now checks SHA-256 for the upstream speaker-segmentation archive (`24615ee884c897d9d2ba09bb4d30da6bb1b15e685065962db5b02e76e4996488`) and 3D-Speaker embedding model (`f1ee61be04000b50392a63442e5dd9feaea7e81dddd494d3647cf1c3d88a1498`) before packaging. The extracted segmentation ONNX hash (`d582f4b4c6b48205de7e0643c57df0df5615a3c176189be3fc461e9d18827b5d`) and embedding hash match the files in the v1.2.3 model pack; GitHub publishes the same digest for the embedding asset. Hinglish model files already had pinned hashes.
+- GitHub's `checks` job now runs `npm audit --omit=dev` as part of the standard workflow. The same audit passed locally with 0 vulnerabilities; the workflow YAML parsed and the model-pack script compiled.
+- These are build tooling changes on `main` after the `pilot-v1.2.3` tag. They do not change the v1.2.3 app binaries; the next release will include the updated checks.
+
 ## v1.2.3 meeting deletion cache fix
 
 - Android 1.2.3 / versionCode 16 was installed over the previous app on Android 16/API 36. Offline smoke passed: short English 0% WER; two-speaker English 24% WER, 130 timed words; encrypted-audio round-trip; abandoned encrypted-partial recovery; and deletion of a meeting's recording, database row, and playback/transcription/upload decrypted cache copies while retaining a neighboring meeting cache.

@@ -2,6 +2,7 @@ import { Directory, File, Paths } from 'expo-file-system';
 import * as SecureStore from 'expo-secure-store';
 import { getRandomBytes } from 'expo-crypto';
 import { openDatabaseSync } from 'expo-sqlite';
+import { assertEncryptedAudio, encryptAudioFile, removeDecryptedAudioCache } from './secureAudio';
 import type { Meeting } from './model';
 import { earlierSample, sample } from './sample';
 
@@ -11,6 +12,7 @@ const plaintextDatabaseName = 'afterword.db';
 const encryptedDatabaseName = 'afterword-secure.db';
 
 export type LocalProfile = { name: string; institute: string; email: string };
+let recordingRecovery: Promise<string | undefined> | undefined;
 
 function removeDatabaseFiles(name: string) {
   const directory = new Directory(Paths.document, 'SQLite');
@@ -170,6 +172,22 @@ export function saveMeeting(meeting: Meeting) {
     meeting.id, JSON.stringify(meeting));
 }
 
+export async function encryptMeetingAudio(meeting: Meeting) {
+  if (!meeting.filename) throw new Error('This meeting has no recording to protect.');
+  if (meeting.filename.endsWith('.m4a.enc')) {
+    await assertEncryptedAudio(audioFile(meeting.filename));
+    return meeting;
+  }
+  const plaintext = audioFile(meeting.filename);
+  const encryptedName = `${meeting.filename}.enc`;
+  const encrypted = audioFile(encryptedName);
+  await encryptAudioFile(plaintext, encrypted);
+  const protectedMeeting = { ...meeting, filename: encryptedName };
+  saveMeeting(protectedMeeting);
+  if (plaintext.exists) plaintext.delete();
+  return protectedMeeting;
+}
+
 function purgeAbandonedTemporaryArtifacts() {
   try {
     const entries = Paths.cache.list();
@@ -178,6 +196,8 @@ function purgeAbandonedTemporaryArtifacts() {
       // A prior process can be killed before its finally block deletes them.
       const name = entry.name;
       if (/^afterword-[a-z0-9-]+-16k\.wav$/i.test(name) ||
+          /^afterword-decrypted-[a-z0-9-]+\.m4a$/i.test(name) ||
+          /^afterword-encrypt-recovery-[a-z0-9-]+\.m4a$/i.test(name) ||
           /^Afterword-[a-z0-9_-]+-(?:brief|actions|transcript)\.txt$/i.test(name) ||
           /^afterword-offline-smoke-result\.txt$/i.test(name)) {
         try {
@@ -189,40 +209,98 @@ function purgeAbandonedTemporaryArtifacts() {
   } catch { /* Cache cleanup is best effort and must not block opening the library. */ }
 }
 
-export function recoverRecordings() {
+async function recoverRecordingsOnce(): Promise<string | undefined> {
   purgeAbandonedTemporaryArtifacts();
-  const referenced = new Set(listMeetings().map(meeting => meeting.filename));
+  const meetingsByFilename = new Map(listMeetings().filter(meeting => meeting.filename)
+    .map(meeting => [meeting.filename!, meeting]));
   const locations = [
     Paths.document,
     new Directory(Paths.document, 'Audio'),
     new Directory(Paths.document, 'ExpoAudio'),
   ];
+  const candidates: File[] = [];
+  const testAudio = new RegExp('^meeting-test-[0-9]+-[0-9]+\\.m4a(?:\\.enc(?:\\.partial)?)?$', 'i');
   for (const location of locations) {
     if (!location.exists) continue;
     for (const file of location.list()) {
-      if (!(file instanceof File) || !/^meeting-[a-f0-9-]+\.m4a$/.test(file.name) ||
-          referenced.has(file.name) || !file.size) continue;
-      const target = audioFile(file.name);
-      if (file.uri !== target.uri) {
-        if (target.exists) file.delete();
-        else file.move(target);
+      if (!(file instanceof File)) continue;
+      if (location.uri === Paths.document.uri && testAudio.test(file.name)) {
+        if (file.exists) file.delete();
+        continue;
       }
-      if (!target.exists || !target.size) continue;
-      const id = file.name.slice(8, -4);
-      saveMeeting({
-        id, filename: file.name, title: 'Recovered recording',
-        createdAt: target.creationTime || Date.now(), duration: 0, speakerNames: {}, completed: [], references: [],
-      });
-      referenced.add(file.name);
+      if (/^meeting-[a-f0-9-]+\.m4a(?:\.enc)?$/i.test(file.name) && file.size) candidates.push(file);
     }
   }
+  let recoveryIssue: unknown;
+  for (const candidate of candidates) {
+    if (!candidate.exists || !candidate.size) continue;
+    try {
+      const encrypted = candidate.name.endsWith('.enc');
+      const plaintextName = encrypted ? candidate.name.slice(0, -4) : candidate.name;
+      const encryptedName = encrypted ? candidate.name : `${candidate.name}.enc`;
+      const target = audioFile(encryptedName);
+      let duplicateEncryptedFile = false;
+      if (encrypted) {
+        if (candidate.uri !== target.uri) {
+          if (!target.exists) await candidate.move(target);
+          else duplicateEncryptedFile = true;
+        }
+        await assertEncryptedAudio(target);
+        if (duplicateEncryptedFile && candidate.exists) candidate.delete();
+      } else {
+        await encryptAudioFile(candidate, target);
+      }
+      const meeting = meetingsByFilename.get(encryptedName) ?? meetingsByFilename.get(plaintextName);
+      if (meeting) {
+        if (meeting.filename !== encryptedName) {
+          const updated = { ...meeting, filename: encryptedName };
+          saveMeeting(updated);
+          meetingsByFilename.delete(meeting.filename!);
+          meetingsByFilename.set(encryptedName, updated);
+        }
+      } else {
+        const id = candidate.name.match(/^meeting-([a-f0-9-]+)\.m4a(?:\.enc)?$/i)?.[1];
+        if (!id) continue;
+        const recovered: Meeting = {
+          id, filename: encryptedName, title: 'Recovered recording',
+          createdAt: target.creationTime || Date.now(), duration: 0, speakerNames: {}, completed: [], references: [],
+        };
+        saveMeeting(recovered);
+        meetingsByFilename.set(encryptedName, recovered);
+      }
+      const plaintext = audioFile(plaintextName);
+      if (plaintext.uri !== target.uri && plaintext.exists) plaintext.delete();
+      if (!encrypted && candidate.uri !== plaintext.uri && candidate.exists) candidate.delete();
+    } catch (error) {
+      recoveryIssue ??= error;
+    }
+  }
+  if (recoveryIssue) {
+    const reason = recoveryIssue instanceof Error ? ` ${recoveryIssue.message}` : '';
+    return `Some recordings could not be encrypted or verified.${reason} Their original files were kept, and the rest of your meeting library is available.`;
+  }
+  return undefined;
+}
+
+export function recoverRecordings() {
+  if (!recordingRecovery) {
+    recordingRecovery = recoverRecordingsOnce().finally(() => { recordingRecovery = undefined; });
+  }
+  return recordingRecovery;
 }
 
 export function removeMeeting(meeting: Meeting) {
   if (meeting.filename) {
-    const file = audioFile(meeting.filename);
-    if (file.exists) file.delete();
+    const filenames = new Set([meeting.filename, meeting.filename.endsWith('.m4a.enc')
+      ? meeting.filename.slice(0, -4) : `${meeting.filename}.enc`]);
+    for (const filename of filenames) {
+      const file = audioFile(filename);
+      if (file.exists) file.delete();
+      const partial = new File(file.uri + '.partial');
+      if (partial.exists) partial.delete();
+    }
   }
+  removeDecryptedAudioCache(`afterword-decrypted-${meeting.id}-`);
   db().runSync('DELETE FROM meetings WHERE id = ?', meeting.id);
 }
 

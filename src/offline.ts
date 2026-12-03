@@ -6,6 +6,7 @@ import { Asset } from 'expo-asset';
 import { Directory, File, Paths } from 'expo-file-system';
 import { audioFile } from './storage';
 import { actionId, type Highlight, type Meeting, type Summary, type TranscriptionLanguage, type Turn } from './model';
+import { decryptAudioToCache } from './secureAudio';
 
 const modelId = 'afterword_offline_model_pack';
 const modelRoot = new Directory(Paths.document, 'AfterwordOfflineModels');
@@ -271,13 +272,15 @@ export async function processMeetingOffline(meeting: Meeting, language: Transcri
   });
   let asr = await createSTT(recognizerConfig(promptLanguage));
   let diarizer: Awaited<ReturnType<typeof createOfflineSpeakerDiarization>> | undefined;
+  let readableRecording: Awaited<ReturnType<typeof decryptAudioToCache>> | undefined;
   try {
+    readableRecording = await decryptAudioToCache(recording, `afterword-decrypted-process-${meeting.id}-${Date.now()}.m4a`);
     try {
-      await Converter.convertToMonoWav(recording.uri, wav.uri, 16000);
+      await Converter.convertToMonoWav(readableRecording.file.uri, wav.uri, 16000);
     } catch (issue) {
       if (await isOfflineSmokeRequested()) {
         const cause = issue instanceof Error ? issue.message : String(issue);
-        throw new Error(`Audio path diagnostic: Expo sees source exists=${recording.exists}, size=${recording.size}, uri=${recording.uri}; ${cause}`);
+        throw new Error(`Audio path diagnostic: Expo sees source exists=${readableRecording.file.exists}, size=${readableRecording.file.size}, uri=${readableRecording.file.uri}; ${cause}`);
       }
       throw issue;
     }
@@ -331,6 +334,7 @@ export async function processMeetingOffline(meeting: Meeting, language: Transcri
   } finally {
     await diarizer?.destroy();
     await asr.destroy();
+    readableRecording?.release();
     if (wav.exists) wav.delete();
   }
 }

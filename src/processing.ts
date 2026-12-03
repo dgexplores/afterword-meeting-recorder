@@ -1,5 +1,6 @@
 import { fetch } from 'expo/fetch';
 import { audioFile } from './storage';
+import { decryptAudioToCache } from './secureAudio';
 import type { Meeting, Summary, TranscriptionLanguage, Turn } from './model';
 
 export function processorUrl(input: string) {
@@ -25,15 +26,18 @@ export async function processMeeting(meeting: Meeting, url: string, token: strin
   if (file.size > 24_000_000 || meeting.duration > 3600) {
     throw new Error('Processing supports recordings up to 24 MB and 60 minutes.');
   }
+  const readableRecording = await decryptAudioToCache(file, `afterword-decrypted-upload-${meeting.id}-${Date.now()}.m4a`);
   let response;
   try {
     response = await fetch(processorUrl(url) + '/process', {
       method: 'POST', redirect: 'error', headers: { 'Content-Type': 'audio/mp4', Authorization: 'Bearer ' + token, 'X-Afterword-Language': language },
-      body: await file.arrayBuffer(), signal,
+      body: await readableRecording.file.arrayBuffer(), signal,
     });
   } catch (error) {
     if (signal.aborted) throw error;
     throw new Error('Could not reach the processor. Check its address and network connection.');
+  } finally {
+    readableRecording.release();
   }
   const data = await response.json().catch(() => null);
   if (!response.ok) throw new Error(data?.error ?? 'The processor returned an unexpected response.');

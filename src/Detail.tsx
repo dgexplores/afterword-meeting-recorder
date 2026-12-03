@@ -4,6 +4,7 @@ import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-au
 import { actionId, clock, minutes, speakerName, type Highlight, type Meeting, type Reference, type Turn } from './model';
 import { feedback, ReduceMotion, useTransition } from './motion';
 import { sampleAudio } from './sample';
+import { decryptAudioToCache } from './secureAudio';
 import { audioFile } from './storage';
 import { Button, Icon, IconButton, Tag, color, s } from './ui';
 
@@ -56,7 +57,10 @@ function Evidence({ highlight, meeting, open }: { highlight: Highlight; meeting:
 export function Detail(props: Props) {
   const { meeting, meetings, tab, jump, processing, openTurn } = props;
   const reduced = useContext(ReduceMotion);
-  const audio = meeting.sample ? sampleAudio[meeting.id] : meeting.filename ? audioFile(meeting.filename).uri : null;
+  const sampleRecording = meeting.sample ? sampleAudio[meeting.id] : null;
+  const [decryptedAudioUri, setDecryptedAudioUri] = useState<string | null>(null);
+  const [audioPreparing, setAudioPreparing] = useState(false);
+  const audio = sampleRecording ?? decryptedAudioUri;
   const player = useAudioPlayer(audio, { updateInterval: 250 });
   const status = useAudioPlayerStatus(player);
   const scroll = useRef<ScrollViewInstance | null>(null);
@@ -76,6 +80,33 @@ export function Detail(props: Props) {
     (turn.start >= minute || turn.end > minute)) ?? [];
   const duration = Math.max(meeting.duration, status.duration || 0, ...(meeting.turns ?? []).map(turn => turn.end));
   const pageStarts = minutes({ ...meeting, duration });
+
+  useEffect(() => {
+    if (sampleRecording || !meeting.filename || tab !== 'Chat' || (!showAudio && !voiceClips)) {
+      setDecryptedAudioUri(null);
+      setAudioPreparing(false);
+      return;
+    }
+    let active = true;
+    let release = () => {};
+    setDecryptedAudioUri(null);
+    setAudioPreparing(true);
+    void decryptAudioToCache(audioFile(meeting.filename), `afterword-decrypted-${meeting.id}-${Date.now()}.m4a`)
+      .then(lease => {
+        if (!active) { lease.release(); return; }
+        release = lease.release;
+        setDecryptedAudioUri(lease.file.uri);
+      })
+      .catch(issue => {
+        if (active) props.onError(issue instanceof Error ? issue.message : 'The recording could not be prepared for playback.');
+      })
+      .finally(() => { if (active) setAudioPreparing(false); });
+    return () => {
+      active = false;
+      player.pause();
+      release();
+    };
+  }, [meeting.filename, meeting.id, player, props.onError, sampleRecording, showAudio, tab, voiceClips]);
 
   useEffect(() => {
     if (clipEnd !== undefined && status.playing && status.currentTime >= clipEnd) {
@@ -126,7 +157,7 @@ export function Detail(props: Props) {
   }, [activeId, follow, meeting.turns, minute, reduced, tab]);
 
   async function playAt(seconds?: number, end?: number) {
-    if (!audio || !status.isLoaded) return props.onError('Audio is still loading or is unavailable.');
+    if (!audio || !status.isLoaded) return props.onError(audioPreparing ? 'Preparing the encrypted recording for playback…' : 'Audio is still loading or is unavailable.');
     try {
       await setAudioModeAsync({ allowsRecording: false, allowsBackgroundRecording: false, playsInSilentMode: true });
       if (seconds !== undefined || status.didJustFinish || status.currentTime >= status.duration) {
@@ -269,7 +300,7 @@ export function Detail(props: Props) {
                 <Text style={s.link}>{clock(start)}</Text>
               </Pressable>)}
             </ScrollView>
-            <Text style={s.small}>{voiceClips ? 'Voice clips are on. Play a single speaker turn, or tap an underlined word to start from that word.' : 'Words only. Turn on Voice clips or Full audio; then tap an underlined word to jump to that moment.'} Use the pencil to correct a speaker or link an earlier moment.</Text>
+            <Text style={s.small}>{audioPreparing ? 'Preparing the encrypted recording for playback…' : voiceClips ? 'Voice clips are on. Play a single speaker turn, or tap an underlined word to start from that word.' : 'Words only. Turn on Voice clips or Full audio; then tap an underlined word to jump to that moment.'} Use the pencil to correct a speaker or link an earlier moment.</Text>
           </View>
           {!visible.length && <Text style={s.muted}>No transcript turns in this minute.</Text>}
           {visible.map(turn => <TranscriptCard key={turn.id} side={[...new Set(meeting.turns?.map(part => part.speaker))].indexOf(turn.speaker) % 2 === 1 ? 'right' : 'left'} focused={highlighted === turn.id} playing={activeId === turn.id}

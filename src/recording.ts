@@ -9,7 +9,7 @@ import { randomUUID } from 'expo-crypto';
 import { File } from 'expo-file-system';
 import type { Meeting } from './model';
 import { feedback } from './motion';
-import { audioFile, saveMeeting } from './storage';
+import { audioFile, encryptMeetingAudio } from './storage';
 
 const options = {
   ...RecordingPresets.HIGH_QUALITY,
@@ -229,10 +229,12 @@ export function useRecording(onSaved: (meeting: Meeting) => void, onError: (mess
       const pendingRecording = pending.current;
       if (!pendingRecording) throw new Error('The recording could not be finalized. Retry saving it.');
       const { uri, meeting } = pendingRecording;
+      let storedMeeting: Meeting;
       try {
         const target = audioFile(meeting.filename!);
-        if (!target.exists) new File(uri).move(target);
-        saveMeeting(meeting);
+        if (!target.exists) await new File(uri).move(target);
+        storedMeeting = await encryptMeetingAudio(meeting);
+        pendingRecording.meeting = storedMeeting;
       } catch {
         throw new Error('The recording could not be saved. Free some storage and tap Retry save.');
       }
@@ -244,7 +246,7 @@ export function useRecording(onSaved: (meeting: Meeting) => void, onError: (mess
       maximumDurationFinishRequested.current = false;
       setPhase('idle');
       feedback.saved();
-      onSaved(meeting);
+      onSaved(storedMeeting);
     });
   }
 

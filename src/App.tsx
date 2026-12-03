@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  AccessibilityInfo, Alert, Animated, AppState, BackHandler, Linking, Platform, Pressable, ScrollView, StatusBar, StyleSheet, Text, TextInput, View,
+  AccessibilityInfo, ActivityIndicator, Alert, Animated, AppState, BackHandler, Linking, Platform, Pressable, ScrollView, StatusBar, StyleSheet, Text, TextInput, View,
 } from 'react-native';
 import type { ScrollViewInstance } from 'react-native';
 import * as LocalAuthentication from 'expo-local-authentication';
 import { Asset } from 'expo-asset';
 import { getRecordingPermissionsAsync } from 'expo-audio';
+import { assertEncryptedAudio, encryptAudioFile } from './secureAudio';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
@@ -56,6 +57,7 @@ export default function App() {
 function Workspace() {
   const [meetings, setMeetings] = useState<Meeting[]>([]);
   const [ready, setReady] = useState(false);
+  const [loadingLibrary, setLoadingLibrary] = useState(true);
   const [profile, setProfile] = useState<LocalProfile>();
   const [deviceLock, setDeviceLock] = useState(false);
   const [unlocked, setUnlocked] = useState(true);
@@ -97,10 +99,11 @@ function Workspace() {
   const captureTransition = useTransition(capturing, 210);
   const bars = capturing ? waveform.map((_, index) => recording.levels[index - (waveform.length - recording.levels.length)] ?? 0) : waveform.map(height => height / 60);
 
-  function load() {
+  async function load() {
     setError('');
+    setLoadingLibrary(true);
     try {
-      recoverRecordings();
+      const recordingNotice = await recoverRecordings();
       setMeetings(listMeetings());
       setTranscriptionLanguage(getTranscriptionLanguage());
       setContacts(listContacts());
@@ -113,12 +116,15 @@ function Workspace() {
       setInstituteInput(savedProfile?.institute ?? '');
       setEmailInput(savedProfile?.email ?? '');
       setReady(true);
+      if (recordingNotice) setError(recordingNotice);
     } catch (issue) {
       setError(errorMessage(issue));
+    } finally {
+      setLoadingLibrary(false);
     }
   }
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { void load(); }, []);
   useEffect(() => {
     let active = true;
     void isOfflineSmokeRequested().then(requested => {
@@ -368,6 +374,7 @@ function Workspace() {
     setOfflineSampleRunning(true);
     const outputs: string[] = [];
     const targets: File[] = [];
+    let currentStage = 'Preparing synthetic speech checks';
     const smokeResult = new File(Paths.cache, 'afterword-offline-smoke-result.txt');
     if (smokeResult.exists) smokeResult.delete();
     const checks = [
@@ -376,15 +383,24 @@ function Workspace() {
     ];
     try {
       for (const [index, check] of checks.entries()) {
-        const filename = `meeting-test-${Date.now()}-${index}.m4a`;
-        const target = new File(Paths.document, filename);
-        targets.push(target);
-        setOfflineCheck(`Copying synthetic ${check.title.toLowerCase()}…`);
+        const sourceName = `meeting-test-${Date.now()}-${index}.m4a`;
+        const filename = `${sourceName}.enc`;
+        const target = new File(Paths.document, sourceName);
+        const encryptedTarget = new File(Paths.document, filename);
+        targets.push(target, encryptedTarget);
+        currentStage = `Copying synthetic ${check.title.toLowerCase()}`;
+        setOfflineCheck(`${currentStage}…`);
         const asset = Asset.fromModule(check.asset);
         await asset.downloadAsync();
         if (!asset.localUri) throw new Error('Bundled synthetic speech is unavailable.');
         await new File(asset.localUri).copy(target);
-        setOfflineCheck(`Processing synthetic ${check.title.toLowerCase()} on this device…`);
+        currentStage = `Encrypting synthetic ${check.title.toLowerCase()}`;
+        await encryptAudioFile(target, encryptedTarget);
+        currentStage = `Verifying encrypted ${check.title.toLowerCase()}`;
+        await assertEncryptedAudio(encryptedTarget);
+        target.delete();
+        currentStage = `Transcribing encrypted synthetic ${check.title.toLowerCase()}`;
+        setOfflineCheck(`${currentStage} on this device…`);
         const participants = check.participants;
         const result = await processMeetingOffline({ id: `offline-check-${Date.now()}-${index}`, title: check.title, createdAt: Date.now(), duration: check.duration, filename, participants, speakerNames: {}, completed: [], references: [] }, check.language);
         const speakers = new Set(result.turns.map(turn => turn.speaker).filter(speaker => speaker !== 'unknown'));
@@ -399,6 +415,7 @@ function Workspace() {
           return `${turn.start.toFixed(1)}–${turn.end.toFixed(1)}s · Speaker ${turn.speaker} · ${wordCount} timed ${wordCount === 1 ? 'word' : 'words'}: ${turn.text}`;
         }));
       }
+      outputs.push('Encrypted audio integrity and decrypt round-trip · passed');
       const checkSummaries = outputs.filter(line => checks.some(check => line.startsWith(`${check.title} ·`)));
       outputs.push(`CHECK COMPLETE · ${checkSummaries.join(' | ')}`);
       await smokeResult.write(`PASS\n${outputs.join('\n')}`);
@@ -406,7 +423,7 @@ function Workspace() {
       setTimeout(() => offlineSettingsScroll.current?.scrollToEnd({ animated: false }), 100);
       console.log(`[AFTERWORD_OFFLINE_SMOKE_COMPLETE] ${checkSummaries.join(' | ')}`);
     } catch (issue) {
-      const message = errorMessage(issue);
+      const message = `${currentStage} failed: ${errorMessage(issue)}`;
       try { await smokeResult.write(`FAIL\n${message}\n${outputs.join('\n')}`); } catch { /* The visible error remains available on screen. */ }
       console.error(`[AFTERWORD_OFFLINE_SMOKE_ERROR] ${message}\n${outputs.join('\n')}`);
       setOfflineCheck(message);
@@ -487,7 +504,8 @@ function Workspace() {
       <IconButton icon="close" label="Dismiss message" action={() => setError('')} />
     </View> : null}
     {!ready ? <View style={s.content}><Text style={s.sectionTitle}>Meeting library</Text>
-      <Button label="Retry" action={load} /></View> : !profile ? <ScrollView contentContainerStyle={[s.content, { flexGrow: 1, justifyContent: 'center' }]}>
+      {loadingLibrary ? <><ActivityIndicator color={color.purple} /><Text style={s.muted}>Checking and protecting saved recordings on this device…</Text></> :
+        <Button label="Retry" action={() => void load()} />}</View> : !profile ? <ScrollView contentContainerStyle={[s.content, { flexGrow: 1, justifyContent: 'center' }]}>
         <View style={styles.brand}><Icon name="pulse" size={24} tint={color.lavender} /></View>
         <Text accessibilityRole="header" style={s.title}>Set up this device</Text>
         <Text style={s.muted}>Create a local profile for this phone. It helps label your workspace; it is not an online account and does not sync to other people.</Text>

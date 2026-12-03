@@ -7,6 +7,7 @@
 - A clean model-pack build completed in isolated Python 3.12.13 with pinned requirements. Re-exported encoder files differ in SHA-256 from the previously installed pack, but their CPU ONNX Runtime KV outputs were exactly equal for the bundled 8-second English clip (maximum absolute difference 0.0). The regenerated base decoder, Hinglish decoder, token, segmentation, and speaker-embedding files match the previously installed pack. This verifies runtime output on the tested sample; it does not claim bit-identical export files or wider accuracy equivalence.
 - Clean Android 16/API 36 and iPhone 18 Pro Simulator/iOS 27.2 installs both passed the bundled offline smoke and per-meeting cache deletion checks. See [v1.2.4 candidate evidence](CANDIDATE_1.2.4.md).
 - The GitHub Actions workflow is configured, but its latest runs fail before runner startup because of an account payment/spending-limit restriction. Local Release builds and checks were used; hosted CI remains outstanding.
+- After the v1.2.5 tag, static review found and fixed two workflow defects on `main`: the iOS smoke parser expected an obsolete result string, and release publication could not update an existing local fallback prerelease. YAML and embedded shell scripts parse, and the updated iOS match was checked against the simulator's actual smoke result. Hosted execution remains unverified.
 
 ## v1.2.3 meeting deletion cache fix
 

@@ -113,8 +113,8 @@ function Workspace() {
       setInstituteInput(savedProfile?.institute ?? '');
       setEmailInput(savedProfile?.email ?? '');
       setReady(true);
-    } catch {
-      setError('Your meeting library could not open.');
+    } catch (issue) {
+      setError(errorMessage(issue));
     }
   }
 

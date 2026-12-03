@@ -3,12 +3,12 @@
     "name": "Afterword",
     "slug": "afterword-meetings",
     "scheme": "afterword",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "ios": {
       "bundleIdentifier": "com.afterword.meetings",
-      "buildNumber": "12",
+      "buildNumber": "13",
       "supportsTablet": true,
       "privacyManifests": {
         "NSPrivacyTracking": false,
@@ -52,7 +52,7 @@
     },
     "android": {
       "package": "com.afterword.meetings",
-      "versionCode": 12,
+      "versionCode": 13,
       "permissions": [
         "android.permission.RECORD_AUDIO"
       ],
@@ -67,7 +67,12 @@
           "enableBackgroundPlayback": false
         }
       ],
-      "expo-sqlite",
+      [
+        "expo-sqlite",
+        {
+          "useSQLCipher": true
+        }
+      ],
       "./plugins/withReleaseHttps",
       "expo-asset",
       "expo-font",
@@ -81,7 +86,8 @@
       "expo-notifications",
       "./plugins/withAudioRecordingControls",
       "./plugins/withSherpaJniKeepRules",
-      "./plugins/withLocalDataBackupPolicy"
+      "./plugins/withLocalDataBackupPolicy",
+      "expo-secure-store"
     ],
     "icon": "./assets/icon.png"
   }

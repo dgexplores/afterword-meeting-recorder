@@ -1,15 +1,139 @@
 import { Directory, File, Paths } from 'expo-file-system';
+import * as SecureStore from 'expo-secure-store';
+import { getRandomBytes } from 'expo-crypto';
 import { openDatabaseSync } from 'expo-sqlite';
 import type { Meeting } from './model';
 import { earlierSample, sample } from './sample';
 
 let database: ReturnType<typeof openDatabaseSync> | undefined;
+const databaseKeyStoreKey = 'afterword.database.encryption-key.v1';
+const plaintextDatabaseName = 'afterword.db';
+const encryptedDatabaseName = 'afterword-secure.db';
 
 export type LocalProfile = { name: string; institute: string; email: string };
 
+function removeDatabaseFiles(name: string) {
+  const directory = new Directory(Paths.document, 'SQLite');
+  for (const suffix of ['', '-wal', '-shm', '-journal']) {
+    const file = new File(directory, `${name}${suffix}`);
+    if (file.exists) file.delete();
+  }
+}
+
+function sqlLiteral(value: string) {
+  if (!/^[0-9a-f]{64}$/i.test(value)) throw new Error('The local database key is invalid.');
+  return `'x${value}'`;
+}
+
+function encryptedDatabase(key: string) {
+  const connection = openDatabaseSync(encryptedDatabaseName);
+  try {
+    connection.execSync(`PRAGMA key = ${sqlLiteral(key)};`);
+    const cipher = connection.getFirstSync<{ cipher_version: string }>('PRAGMA cipher_version');
+    if (!cipher?.cipher_version) {
+      throw new Error('Encrypted local storage is unavailable in this app build. Your existing meetings were not changed.');
+    }
+    return connection;
+  } catch (error) {
+    connection.closeSync();
+    throw error;
+  }
+}
+
+function assertCipherSupport(key: string) {
+  const connection = openDatabaseSync(':memory:');
+  try {
+    connection.execSync(`PRAGMA key = ${sqlLiteral(key)};`);
+    const cipher = connection.getFirstSync<{ cipher_version: string }>('PRAGMA cipher_version');
+    if (!cipher?.cipher_version) {
+      throw new Error('Encrypted local storage is unavailable in this app build. Your existing meetings were not changed.');
+    }
+  } finally {
+    connection.closeSync();
+  }
+}
+
+function migratePlaintextDatabase(key: string) {
+  const sqliteDirectory = new Directory(Paths.document, 'SQLite');
+  const legacy = new File(sqliteDirectory, plaintextDatabaseName);
+  if (!legacy.exists) return;
+  const targetFile = new File(sqliteDirectory, encryptedDatabaseName);
+  const targetPath = targetFile.uri.replace(/^file:\/\//, '').replace(/'/g, "''");
+  const source = openDatabaseSync(plaintextDatabaseName);
+  let encrypted: ReturnType<typeof openDatabaseSync> | undefined;
+  try {
+    source.execSync('PRAGMA wal_checkpoint(TRUNCATE);');
+    const oldMeetings = source.getAllSync<{ id: string; data: string }>('SELECT id, data FROM meetings ORDER BY id');
+    const oldPreferences = source.getAllSync<{ key: string; value: string }>('SELECT key, value FROM preferences ORDER BY key');
+    const oldContacts = source.getAllSync<{ name: string }>('SELECT name FROM local_contacts ORDER BY name COLLATE NOCASE');
+    if (targetFile.exists) targetFile.delete();
+    source.execSync(`ATTACH DATABASE '${targetPath}' AS encrypted KEY ${sqlLiteral(key)}; SELECT sqlcipher_export('encrypted'); DETACH DATABASE encrypted;`);
+    source.closeSync();
+    encrypted = encryptedDatabase(key);
+    const tables = encrypted.getFirstSync<{ count: number }>(
+      "SELECT count(*) AS count FROM sqlite_master WHERE type = 'table' AND name IN ('meetings', 'preferences', 'local_contacts')",
+    );
+    if (!tables || tables.count !== 3) throw new Error('The encrypted meeting library could not be verified.');
+    const newMeetings = encrypted.getAllSync<{ id: string; data: string }>('SELECT id, data FROM meetings ORDER BY id');
+    const newPreferences = encrypted.getAllSync<{ key: string; value: string }>('SELECT key, value FROM preferences ORDER BY key');
+    const newContacts = encrypted.getAllSync<{ name: string }>('SELECT name FROM local_contacts ORDER BY name COLLATE NOCASE');
+    if (JSON.stringify(oldMeetings) !== JSON.stringify(newMeetings) ||
+        JSON.stringify(oldPreferences) !== JSON.stringify(newPreferences) ||
+        JSON.stringify(oldContacts) !== JSON.stringify(newContacts)) {
+      throw new Error('The encrypted meeting library did not preserve all meetings, settings, and contacts.');
+    }
+    encrypted.closeSync();
+    encrypted = undefined;
+    removeDatabaseFiles(plaintextDatabaseName);
+  } catch (error) {
+    try { source.closeSync(); } catch { /* Source may already be closed. */ }
+    try { encrypted?.closeSync(); } catch { /* Preserve the original migration error. */ }
+    removeDatabaseFiles(encryptedDatabaseName);
+    throw error;
+  }
+}
+
 function db() {
   if (database) return database;
-  const connection = openDatabaseSync('afterword.db');
+  const sqliteDirectory = new Directory(Paths.document, 'SQLite');
+  const encryptedFile = new File(sqliteDirectory, encryptedDatabaseName);
+  const hasEncryptedDatabase = encryptedFile.exists;
+  const legacyFile = new File(sqliteDirectory, plaintextDatabaseName);
+  const hasLegacyDatabase = legacyFile.exists;
+  let key = SecureStore.getItem(databaseKeyStoreKey, {
+    keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+  });
+  if (!key) {
+    if (hasEncryptedDatabase) {
+      throw new Error('The key for your encrypted meeting library is unavailable. The library was not changed.');
+    }
+    key = Array.from(getRandomBytes(32), byte => byte.toString(16).padStart(2, '0')).join('');
+  }
+  // Fail before writing a key or touching a plaintext library if this native
+  // build cannot open SQLCipher (for example, an unsigned iOS Simulator app).
+  assertCipherSupport(key);
+  if (!hasEncryptedDatabase && !hasLegacyDatabase) {
+    SecureStore.setItem(databaseKeyStoreKey, key, {
+      keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+    });
+  }
+  if (hasEncryptedDatabase && !hasLegacyDatabase) {
+    const connection = encryptedDatabase(key);
+    try {
+      connection.getFirstSync('SELECT count(*) FROM sqlite_master');
+    } catch {
+      connection.closeSync();
+      throw new Error('The key could not unlock your encrypted meeting library. The library was not changed.');
+    }
+    connection.closeSync();
+  }
+  if (hasLegacyDatabase && !SecureStore.getItem(databaseKeyStoreKey)) {
+    SecureStore.setItem(databaseKeyStoreKey, key, {
+      keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+    });
+  }
+  migratePlaintextDatabase(key);
+  const connection = encryptedDatabase(key);
   connection.execSync(`
     PRAGMA journal_mode = WAL;
     CREATE TABLE IF NOT EXISTS meetings (id TEXT PRIMARY KEY, data TEXT NOT NULL);

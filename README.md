@@ -6,6 +6,8 @@
 
 > **Engineering preview · 3 December 2026.** Afterword turns a meeting recording into a source-linked brief, a full speaker-labelled chat, and trackable follow-ups. Start with synthetic sample meetings. Each recording requires an on-device consent acknowledgement; real meetings still need participant consent and institute recording/retention approval. Transcription runs locally and needs no institute server. Android and iOS Simulator v1.1.0 are private engineering pilot artifacts, not an approved institute production release.
 
+> **1.2.0 engineering candidate:** a pilot-key-signed Android APK is available locally at `outputs/v1.2.0/Afterword-Android-v1.2.0.apk`. It adds an encrypted SQLite library and passed Android 16 emulator migration, reopen, and offline smoke checks. This candidate has not been published: signed iPhone migration, physical-device checks, representative meeting accuracy, hosted CI, and institute approval remain open. See [candidate notes](docs/CANDIDATE_1.2.0.md).
+
 ## See the workflow
 
 [![Watch the narrated Afterword workflow](docs/media/Afterword-workflow-map.png)](docs/media/Afterword-Workflow-Pitch.mp4)

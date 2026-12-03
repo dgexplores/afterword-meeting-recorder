@@ -1,0 +1,29 @@
+# Afterword 1.2.0 engineering candidate
+
+**Status:** local Android candidate; not a production release. The 1.2.0 version numbers are set in source, but this candidate has not been published as a GitHub release.
+
+## Included
+
+- SQLCipher encrypted SQLite storage for meeting metadata, transcripts, preferences, and local contacts.
+- A SecureStore-managed random database key, plus a checked migration from the previous plaintext database. Migration removes old database files only after comparing all meeting, preference, and contact rows against the encrypted copy.
+- Android APK signed with the established pilot certificate. Local artifact: `outputs/v1.2.0/Afterword-Android-v1.2.0.apk`.
+
+## Verified
+
+- APK built from the current source and installed over the existing 1.2.0 candidate on Android 16/API 36; Android accepted the update with the expected pilot signing certificate SHA-256 `abd1d014fcaa16027475109368b15e4821deb93ad8b67eac9bea7be563e6d411`.
+- An earlier 1.1.0 installation migrated its existing profile and meeting library. The app reopened the encrypted database and passed the bundled offline smoke after migration.
+- Final candidate offline smoke: short English synthetic clip 0% WER, 1 speaker, 11 timed words; two-speaker English synthetic meeting 24% WER, 2 speakers, 130 timed words.
+- Source checks: TypeScript typecheck passed; 4/4 project tests passed; Expo Doctor 20/20; production dependency audit reported 0 vulnerabilities; `git diff --check` passed.
+
+Evidence is kept locally in `outputs/v1.2.0/android-api36-migration/`. Synthetic English checks establish only that this pipeline ran on this emulator; they do not establish real-meeting accuracy.
+
+## Not verified / required before production use
+
+- **iOS encrypted storage:** the unsigned Simulator build cannot access the required Keychain entitlement. It did not migrate or delete the existing plaintext database. A signed physical iPhone migration, encrypted reopen, update, and recovery check is required.
+- Physical Android and iPhone recording/playback, interruptions, background and screen-lock behavior, long-session recovery, backup/restore, battery, heat, and accessibility checks.
+- Representative, consented English, Hindi, and Hinglish recordings measured against institute-approved transcript and speaker-attribution acceptance limits.
+- Hosted CI and release workflow. Recent GitHub Actions runs fail before runner startup; there is no successful hosted run for this candidate.
+- Institute approval of consent, retention/deletion, backup, sharing, device access, and signing-key custody. The app remains local to one device with no institute login, shared access controls, remote wipe, or account recovery.
+- Audio recordings remain separate sandbox files and are not encrypted by SQLCipher.
+
+Keep the current private 1.1.0 release available until the iOS migration and remaining pilot gates pass. Do not describe 1.2.0 as production-ready or use it for real institute meetings without the approvals and checks above.

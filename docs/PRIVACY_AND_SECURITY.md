@@ -10,6 +10,7 @@
 
 ## Implemented controls
 
+- Candidate 1.2.0 encrypts the SQLite meeting library with SQLCipher. Its random database key is stored with platform SecureStore (iOS Keychain / Android Keystore-backed storage). Existing plaintext database rows are copied and verified before the legacy database files are removed. The migration keeps the legacy database if export or verification fails. This protection applies to SQLite metadata and transcript content; saved audio files remain separate and are not app-level encrypted.
 - Android declares `allowBackup: false`; app data remains in Android's private application sandbox.
 - iOS startup marks the Documents directory excluded from device backups. File sharing and opening Documents in place are explicitly disabled in the app configuration. Apple describes the exclusion attribute as guidance to the backup system, not a guarantee, and notes that some file operations can reset it. Validate the attribute after recording, database writes, updates, restore, and on a physical iPhone before relying on this control. See [Apple's backup guidance](https://developer.apple.com/documentation/foundation/optimizing-your-app-s-data-for-icloud-backup).
 - The optional app lock uses the device's native biometric/passcode prompt and locks the UI when the app leaves the foreground, except during active recording. It is an access screen, not application-level encryption.
@@ -18,7 +19,8 @@
 
 ## Risks and release limits
 
-- SQLite and audio files do not use app-level encryption. Device lock and full-device encryption depend on the device's passcode, operating-system state, and institute management. A user who can access the unlocked phone may access the app.
+- Candidate 1.2.0's SQLite database uses app-level encryption, but audio files do not. Device lock and full-device encryption depend on the device's passcode, operating-system state, and institute management. A user who can access the unlocked phone may access the app.
+- iOS SQLCipher migration has not been verified on signed physical hardware. An unsigned simulator cannot access the required Keychain entitlement, so the iOS candidate must not be described as verified for encrypted storage until that device check passes.
 - iOS backup exclusion has not been validated against an actual iCloud/Finder backup or restore on a physical device. Backups made before a policy update may still contain older app data.
 - OS share destinations can retain the text the user explicitly shares. Deletion inside Afterword cannot revoke a recipient's copy.
 - The app has no institute identity, server-side authorization, remote wipe, centralized retention enforcement, cross-device sync, or account recovery.

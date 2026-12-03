@@ -4,7 +4,7 @@
 ![Android](https://img.shields.io/badge/Android-APK%20pilot-3DDC84?logo=android&logoColor=white)
 ![iOS](https://img.shields.io/badge/iOS-Simulator%20verified-626262?logo=apple&logoColor=white)
 
-> **Engineering preview · 3 December 2026.** Afterword turns a meeting recording into a source-linked brief, a full speaker-labelled chat, and trackable follow-ups. Start with synthetic sample meetings. Real meetings need participant consent and the institute's recording/retention approval; transcription runs locally and needs no institute server. Current local Android and iOS Simulator builds (1.0.1) pass synthetic offline speech checks. These are engineering pilot artifacts, not an approved institute production release.
+> **Engineering preview · 3 December 2026.** Afterword turns a meeting recording into a source-linked brief, a full speaker-labelled chat, and trackable follow-ups. Start with synthetic sample meetings. Real meetings need participant consent and the institute's recording/retention approval; transcription runs locally and needs no institute server. Current local Android and iOS Simulator builds (1.0.2) pass synthetic offline speech checks. These are engineering pilot artifacts, not an approved institute production release.
 
 ## See the workflow
 
@@ -16,8 +16,8 @@ Follow one meeting from local recording through speaker-labelled transcript, sou
 
 | Download | What it is |
 | --- | --- |
-| Android APK | Current local artifact: `outputs/Afterword-Android-pilot-v1.0.1-privacy-update.apk` in the workspace, SHA-256 in the adjacent `.sha256` file. Signed with the pilot upload key; versionCode 3. Installed over the prior pilot-key build and passed bundled offline speech smoke on Android 9/API 28 emulator. Physical-device capture and institute approval remain outstanding; this binary is not published in GitHub. |
-| iOS | Current local artifact: `outputs/Afterword-iOS-v1.0.1-privacy-update-Simulator.zip` in the workspace, version 1.0.1/build 3. Clean Release build installed and passed bundled offline smoke on iPhone 18 Pro Simulator, iOS 27.2. Simulator-only; not installable on a physical iPhone. |
+| Android APK | Current local artifact: `outputs/Afterword-Android-pilot-v1.0.2.apk` in the workspace, SHA-256 in the adjacent `.sha256` file. Signed with the pilot key; versionCode 4. Installed over the prior pilot-key build and passed bundled offline speech smoke on Android 9/API 28 emulator. Physical-device capture and institute approval remain outstanding; this binary is not published in GitHub. |
+| iOS | Current local artifact: `outputs/Afterword-iOS-v1.0.2-Simulator.zip` in the workspace, version 1.0.2/build 4. Clean Release build installed and passed bundled offline smoke on iPhone 18 Pro Simulator, iOS 27.2. Simulator-only; not installable on a physical iPhone. |
 | [Silent screen preview](docs/media/Afterword-current-preview.mp4) | Seven app scenes using synthetic sample content. |
 | Source | Current source is in this private repository. Both current binaries are local handoff artifacts; no app-store or GitHub binary release has been published. |
 
@@ -127,7 +127,7 @@ For a physical iPhone, connect it, enable Developer Mode when prompted, then ope
 
 #### Current build verification
 
-The SDK 58 iOS Release app built from fresh CNG generation for the ARM64 iPhone 18 Pro simulator (iOS 27.2), installed and launched to the local-profile setup screen. Debug also rendered the setup screen from Metro once the current model archive was present. The privacy-update Simulator artifact is version 1.0.1/build 3. A fresh `expo prebuild --clean` generates `ExpoAppSceneDelegate`, with `Info.plist` naming `Afterword.SceneDelegate`; this preserves the iOS 27 scene-based launch needed by the earlier native lifecycle fix. The simulator app bundle and screenshots in the handoff outputs are local build artifacts, not part of the Git repository.
+The SDK 58 iOS Release app built from fresh CNG generation for the ARM64 iPhone 18 Pro simulator (iOS 27.2), installed and launched to the local-profile setup screen. Debug also rendered the setup screen from Metro once the current model archive was present. The current Simulator artifact is version 1.0.2/build 4. A fresh `expo prebuild --clean` generates `ExpoAppSceneDelegate`, with `Info.plist` naming `Afterword.SceneDelegate`; this preserves the iOS 27 scene-based launch needed by the earlier native lifecycle fix. The simulator app bundle and screenshots in the handoff outputs are local build artifacts, not part of the Git repository.
 
 Chat is the complete timestamped turn-by-turn transcript; audio is opt-in, and individual clip playback ends at the selected turn. Brief is a shorter source-linked view: it keeps recognizable decision, follow-up, question, risk, and disagreement cues plus selected key points, rather than repeating every spoken turn. It preserves the full source turn when labeling an action or decision so a stated owner, deadline, or qualification is not cut off. Cue detection can miss or misclassify meaning; use the timestamp links and Chat as the record, and review the brief before sharing. No owner or deadline is invented.
 

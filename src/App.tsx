@@ -517,6 +517,7 @@ function Workspace() {
                 style={[styles.bar, { height: 5 + level * 46,
                   backgroundColor: i % 3 === 0 ? '#D1BFFF' : '#9F83E5', opacity: i < 3 || i > 20 ? 0.45 : 0.9 }]} />)}
             </Animated.View>
+            {!capturing && <Text style={s.small}>Up to 60 minutes · saved on this device · transcribed offline</Text>}
             {capturing ? <View style={s.inline}>
               {(recording.phase === 'recording' || recording.phase === 'paused') && <View style={s.fill}>
                 <Button label={recording.phase === 'paused' ? 'Resume' : 'Pause'} icon={recording.phase === 'paused' ? 'play' : 'pause'}

@@ -19,6 +19,7 @@ const options = {
   bitRate: 48000,
   isMeteringEnabled: true,
 };
+const maximumRecordingMillis = 60 * 60 * 1000;
 type Phase = 'idle' | 'recording' | 'paused' | 'interrupted' | 'saving';
 type Pending = { uri: string; meeting: Meeting };
 
@@ -33,6 +34,7 @@ export function useRecording(onSaved: (meeting: Meeting) => void, onError: (mess
   const activeParticipants = useRef<string[]>([]);
   const pending = useRef<Pending | null>(null);
   const nativeWasRecording = useRef(false);
+  const maximumDurationFinishRequested = useRef(false);
   const notificationCategory = useRef('afterword_recording');
   const actionHandlers = useRef<{ pause: () => Promise<void>; finish: () => Promise<void> }>({
     pause: async () => {}, finish: async () => {},
@@ -88,6 +90,13 @@ export function useRecording(onSaved: (meeting: Meeting) => void, onError: (mess
     }
   }, [phase, recorder, state]);
 
+  useEffect(() => {
+    if (phase !== 'recording' || state.durationMillis < maximumRecordingMillis || maximumDurationFinishRequested.current) return;
+    maximumDurationFinishRequested.current = true;
+    onError('The 60-minute recording limit was reached. Afterword is saving this meeting now.');
+    void finish();
+  }, [finish, onError, phase, state.durationMillis]);
+
   async function run(task: () => Promise<void>) {
     if (locked.current) return;
     locked.current = true;
@@ -112,6 +121,7 @@ export function useRecording(onSaved: (meeting: Meeting) => void, onError: (mess
           : 'Enable microphone access for Afterword in your device settings.');
       }
       const meetingId = randomUUID();
+      maximumDurationFinishRequested.current = false;
       activeMeetingId.current = meetingId;
       activeParticipants.current = [...new Set(participants.map(name => name.trim()).filter(Boolean))];
       let background = true;
@@ -218,6 +228,7 @@ export function useRecording(onSaved: (meeting: Meeting) => void, onError: (mess
       if (Platform.OS === 'ios') await Notifications.cancelScheduledNotificationAsync('afterword-recording-controls').catch(() => {});
       activeMeetingId.current = null;
       activeParticipants.current = [];
+      maximumDurationFinishRequested.current = false;
       setPhase('idle');
       feedback.saved();
       onSaved(meeting);

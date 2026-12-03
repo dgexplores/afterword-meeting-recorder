@@ -12,6 +12,7 @@ import sys
 import tarfile
 import tempfile
 import time
+import urllib.parse
 
 import onnx
 
@@ -31,6 +32,23 @@ HINGLISH_FILES = {
     "base-hinglish-decoder.int8.onnx": ("decoder.int8.onnx", "19e88530a38a00af1744bc2c9340e72d4687f017e19b37b1b6c69c2b5128fc12"),
     "base-hinglish-tokens.txt": ("tokens.txt", "b34b360dbb493e781e479794586d661700670d65564001f23024971d1f2fa126"),
 }
+# OpenAI Whisper's checkpoint URL embeds its expected SHA-256 in the path.
+# Pin the full digest explicitly so a dependency update cannot silently change
+# the base checkpoint used for a new release build.
+WHISPER_BASE_SHA256 = "ed3a0b6b1c0edf879ad9b11b1af5a0e6ab5db9205f891f668f8b0e6c6326e34e"
+
+
+def pin_whisper_base_checkpoint() -> None:
+    import whisper
+
+    checkpoint_url = whisper._MODELS["base"]
+    checkpoint_hash = urllib.parse.urlparse(checkpoint_url).path.split("/")[-2]
+    if checkpoint_hash != WHISPER_BASE_SHA256:
+        raise RuntimeError(f"The configured Whisper base checkpoint is not pinned to the approved SHA-256: {checkpoint_hash}")
+    checkpoint = pathlib.Path(whisper._download(checkpoint_url, str(pathlib.Path.home() / ".cache" / "whisper"), False))
+    digest = hashlib.sha256(checkpoint.read_bytes()).hexdigest()
+    if digest != WHISPER_BASE_SHA256:
+        raise RuntimeError(f"Whisper base checkpoint checksum mismatch: {digest}")
 
 
 def fetch(url: str, path: pathlib.Path) -> None:
@@ -58,6 +76,7 @@ def fetch_verified(url: str, path: pathlib.Path, expected_sha256: str) -> None:
 
 def main() -> None:
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
+    pin_whisper_base_checkpoint()
     with tempfile.TemporaryDirectory(prefix="afterword-models-") as temp_name:
         temp = pathlib.Path(temp_name)
         export = temp / "export"

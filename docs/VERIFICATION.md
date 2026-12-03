@@ -2,9 +2,10 @@
 
 ## Main branch build-integrity hardening
 
-- `tools/prepare_offline_models.py` now checks SHA-256 for the upstream speaker-segmentation archive (`24615ee884c897d9d2ba09bb4d30da6bb1b15e685065962db5b02e76e4996488`) and 3D-Speaker embedding model (`f1ee61be04000b50392a63442e5dd9feaea7e81dddd494d3647cf1c3d88a1498`) before packaging. The extracted segmentation ONNX hash (`d582f4b4c6b48205de7e0643c57df0df5615a3c176189be3fc461e9d18827b5d`) and embedding hash match the files in the v1.2.3 model pack; GitHub publishes the same digest for the embedding asset. Hinglish model files already had pinned hashes.
+- `tools/prepare_offline_models.py` checks the Whisper base checkpoint, upstream speaker-segmentation archive, 3D-Speaker embedding, and pinned Hinglish weights before packaging. The Whisper checkpoint is `ed3a0b6b1c0edf879ad9b11b1af5a0e6ab5db9205f891f668f8b0e6c6326e34e`; the speaker archive is `24615ee884c897d9d2ba09bb4d30da6bb1b15e685065962db5b02e76e4996488`; the 3D-Speaker embedding is `f1ee61be04000b50392a63442e5dd9feaea7e81dddd494d3647cf1c3d88a1498`. The archive-extracted segmentation ONNX hash (`d582f4b4c6b48205de7e0643c57df0df5615a3c176189be3fc461e9d18827b5d`) and embedding hash match the v1.2.3 model pack; GitHub publishes the embedding asset digest.
 - GitHub's `checks` job now runs `npm audit --omit=dev` as part of the standard workflow. The same audit passed locally with 0 vulnerabilities; the workflow YAML parsed and the model-pack script compiled.
-- These are build tooling changes on `main` after the `pilot-v1.2.3` tag. They do not change the v1.2.3 app binaries; the next release will include the updated checks.
+- A fresh model-pack build succeeded in isolated Python 3.14.6 with the pinned requirements. Its Whisper encoder had a different file SHA-256 from v1.2.3, while decoder, Hinglish files, tokens, and speaker models matched. The rebuilt and v1.2.3 int8 encoders produced exactly equal KV outputs for deterministic random features and the bundled 86-second meeting audio on CPU ONNX Runtime (maximum absolute output difference 0.0). This is runtime-output evidence for those inputs; it does not claim cross-platform bit-identical export bytes.
+- These are build-tooling changes on `main` after the `pilot-v1.2.3` tag. They do not change the v1.2.3 app binaries; the next release will include the updated checks.
 
 ## v1.2.3 meeting deletion cache fix
 

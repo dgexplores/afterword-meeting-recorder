@@ -17,18 +17,18 @@
 
 The speech checks use bundled synthetic English clips. Errors are plainly present in the two-speaker transcript; these results show that local inference, diarization and word timing execute, not acceptable real-meeting accuracy. No consented natural English, Hindi or Hinglish meeting set was evaluated against an agreed accuracy threshold. All shared notes require human review.
 
-Cross-meeting voice-profile enrollment was removed. Startup drops the legacy SQLite `voice_profiles` table so upgraded installations delete saved embeddings; this migration is covered by code inspection but has not been exercised against a real upgraded database. Per-meeting diarization still uses embeddings transiently to label turns. The private Android signing key still needs institute-approved custody/escrow.
+Cross-meeting voice-profile enrollment was removed. Startup drops the legacy SQLite `voice_profiles` table so upgraded installations delete saved embeddings. I exercised the migration in the iOS Simulator by seeding one legacy profile row, launching Afterword, terminating it to flush SQLite WAL, and verifying the table was absent. The Simulator database was restored from its pre-test copy afterward. Per-meeting diarization still uses embeddings transiently to label turns. The private Android signing key still needs institute-approved custody/escrow.
 
 ## Still required for an institute-ready release
 
-- Get hosted CI running from the current pushed source. Workflow [47056847074](https://github.com/dgexplores/afterword-meeting-recorder/actions/runs/47056847074) failed before any steps ran: required jobs have no runner and zero steps; downstream build/smoke/release jobs were skipped.
+- Get hosted CI running from the current pushed source. Workflow [47060573692](https://github.com/dgexplores/afterword-meeting-recorder/actions/runs/47060573692) failed before any steps ran: required jobs have no runner and zero steps; downstream build/smoke/release jobs were skipped.
 - Validate physical Android recording, permissions, background/lock-screen behavior, notifications, pause/resume/stop, interruptions, save/recovery, playback, sharing, heat, battery and Reduce Motion on representative phones.
 - Validate physical iPhone recording and playback. This environment has no Apple signing identity or connected iPhone; the current artifact is Simulator-only.
 - Evaluate consented English, Hindi and Hinglish meetings on representative devices against an agreed transcription and speaker attribution acceptance bar.
 - Obtain institute approval for recording notice/consent, retention, deletion, backup, sharing, device access and Android signing-key custody.
-- Test the legacy voice-profile data deletion against an upgraded installation containing existing profiles.
+
 - Decide whether the local device-only library is sufficient. There is no authenticated institute account, cross-device sync, shared access control or recovery after uninstall.
 
 ## GitHub status
 
-The current source through `5f5fb3e` is pushed to `origin/main`. GitHub Actions run [47060573692](https://github.com/dgexplores/afterword-meeting-recorder/actions/runs/47060573692) failed before executing any steps: both required jobs have no runner/steps, and all downstream build/smoke/release jobs were skipped. The private pilot prerelease predates the current source. No new tag or release was created.
+The current source through `9c950e8` is pushed to `origin/main`. GitHub Actions run [47060573692](https://github.com/dgexplores/afterword-meeting-recorder/actions/runs/47060573692) failed before executing any steps: both required jobs have no runner/steps, and all downstream build/smoke/release jobs were skipped. The private pilot prerelease predates the current source. No new tag or release was created.

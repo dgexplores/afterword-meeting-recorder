@@ -14,7 +14,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-adb install "$apk_path"
+adb install -r "$apk_path"
 api_level=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
 adb shell am start -W -n com.afterword.meetings/.MainActivity \
   -a android.intent.action.MAIN -c android.intent.category.LAUNCHER
@@ -28,7 +28,7 @@ capture_hierarchy() {
 }
 for _ in $(seq 1 60); do
   capture_hierarchy
-  if [[ -s "$window_xml" ]] && grep -Eq 'Meeting desk|Set up this device' "$window_xml"; then
+  if [[ -s "$window_xml" ]] && grep -Eq 'Meeting desk|Set up this device|Test offline speech with synthetic clips' "$window_xml"; then
     ready=true
     break
   fi
@@ -79,7 +79,8 @@ for _ in $(seq 1 180); do
       grep -q 'Short English clip' "$log_file" &&
       grep -q 'Two-speaker English meeting' "$log_file" &&
       grep -q '2 speakers' "$log_file" &&
-      grep -q 'timed words' "$log_file"; then
+      grep -q 'timed words' "$log_file" &&
+      grep -q 'Abandoned encrypted partial recovery.*passed' "$log_file"; then
     workflow_ok=true
     break
   fi
@@ -92,7 +93,9 @@ if [[ "$workflow_ok" != true ]]; then
   tail -30 "$log_file" >&2
   exit 1
 fi
-if grep -Eq 'FATAL EXCEPTION|Unable to load script|ReactNativeJS.*(Invariant Violation|Unhandled JS Exception)' "$log_file"; then
+if grep -Eq 'Unable to load script|ReactNativeJS.*(Invariant Violation|Unhandled JS Exception)' "$log_file" ||
+    (grep -q 'FATAL EXCEPTION' "$log_file" &&
+      grep -A 6 'FATAL EXCEPTION' "$log_file" | grep -q 'Process: com.afterword.meetings'); then
   echo "Android logcat contains a fatal application error." >&2
   exit 1
 fi

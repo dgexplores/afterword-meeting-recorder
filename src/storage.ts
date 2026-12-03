@@ -220,10 +220,18 @@ async function recoverRecordingsOnce(): Promise<string | undefined> {
   ];
   const candidates: File[] = [];
   const testAudio = new RegExp('^meeting-test-[0-9]+-[0-9]+\\.m4a(?:\\.enc(?:\\.partial)?)?$', 'i');
+  const abandonedEncryptedPartial = /^meeting-[a-f0-9-]+\.m4a\.enc\.partial$/i;
   for (const location of locations) {
     if (!location.exists) continue;
     for (const file of location.list()) {
       if (!(file instanceof File)) continue;
+      if (abandonedEncryptedPartial.test(file.name)) {
+        // The encryption flow leaves the plaintext source untouched until the
+        // completed encrypted file is verified and its database reference saved.
+        // An abandoned .partial is therefore always safe to discard on recovery.
+        try { if (file.exists) file.delete(); } catch { /* Best-effort cleanup; keep recovering other files. */ }
+        continue;
+      }
       if (location.uri === Paths.document.uri && testAudio.test(file.name)) {
         if (file.exists) file.delete();
         continue;

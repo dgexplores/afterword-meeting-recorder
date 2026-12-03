@@ -1,6 +1,13 @@
 # Current verification
 
-**Date:** 3 December 2026. **Current candidate:** Afterword 1.2.0 (Android versionCode 13; iOS build 13). This is a locally built engineering candidate, not an approved production release. It has not passed hosted CI, representative real-meeting accuracy review, physical-device validation, or institute approval.
+**Date:** 3 December 2026. **Current candidate:** Afterword 1.2.1 (Android versionCode 14; iOS build 14). This is a locally built engineering candidate, not an approved production release. It has not passed hosted CI, representative real-meeting accuracy review, physical-device validation, or institute approval.
+
+## 1.2.1 candidate evidence
+
+- Android Release APK built with the established pilot signing key and installed as an update on Android 16/API 36. The app's bundled offline smoke passed from a cold launch: short English clip 0% WER, 1 speaker, 11 timed words; two-speaker English meeting 24% WER, 2 speakers, 130 timed words; abandoned encrypted partial recovery passed; encrypted audio integrity and decrypt round-trip passed. Saved meeting audio remains `.m4a.enc`. APK: `../../outputs/v1.2.1/Afterword-Android-v1.2.1.apk`; smoke log: `../../outputs/v1.2.1/android-api36-recovery/logcat.txt`.
+- iOS version 14 Release Simulator build completed with ad hoc signing and launched over the prior Simulator install. Smoke passed: short English clip 0% WER, 1 speaker, 11 timed words; two-speaker English meeting 15% WER, 2 speakers, 128 timed words; abandoned encrypted partial recovery passed; encrypted audio integrity and decrypt round-trip passed. No `.partial` files remained; the encrypted database has no plaintext SQLite header. Archive: `../../outputs/v1.2.1/Afterword-iOS-Simulator-v1.2.1.zip`; smoke output: `../../outputs/v1.2.1/ios-simulator-offline-smoke-result.txt`.
+- Android UI hierarchy collection can crash its own `uiautomator` process on this emulator; app launch and speech/recovery checks completed successfully. The release helper was adjusted to ignore test-service crashes unless the crash names the Afterword process, recognize the app's privacy-check screen, and require the recovery assertion.
+- These are simulator/emulator results, not physical-device validation. iOS ad hoc Simulator signing is not App Store or device distribution signing.
 
 ## Source and automated checks
 
@@ -10,7 +17,7 @@
 - `npm audit --omit=dev` reported 0 vulnerabilities.
 - `git diff --check` passed.
 
-## Android
+## Earlier Android verification
 
 - Candidate 1.2.0 Release APK built and installed over the existing 1.1.0 app on Android 16/API 36. The established pilot signing certificate is unchanged. The app opened the existing profile and recordings after upgrade. The local database migrated to `afterword-secure.db`; the plaintext database and sidecars were removed only after exact meeting, preference, and contact row verification. A pulled database file was not readable as plaintext SQLite. Encrypted database reopen and offline smoke then passed: short English clip 0% WER, 1 speaker, 11 timed words; two-speaker English meeting 24% WER, 2 speakers, 130 timed words. Evidence is in `../../outputs/v1.2.0/android-api36-migration/` and `../../outputs/v1.2.0/Afterword-Android-v1.2.0.apk` (local, not published).
 - The final privacy-copy APK was reinstalled over the migrated app, reopened the encrypted database, and passed the same offline smoke. The database directory contained `afterword-secure.db` and encrypted SQLite sidecars only. Android's emulator evidence does not replace physical-device checks.
@@ -20,7 +27,7 @@
 - Clean Expo native generation and Release build succeeded. VersionCode 12 installed over v1.0.9 on Android 16/API 36. APK v2 signature matches the established pilot certificate SHA-256 `abd1d014fcaa16027475109368b15e4821deb93ad8b67eac9bea7be563e6d411`.
 - Startup cache recovery removed a synthetic abandoned WAV, stale offline-check result, and selected-text export while preserving an unrelated file. Bundled offline smoke passed on API 36: short English clip 0% WER, 1 speaker, 11 timed words; two-speaker English meeting 24% WER, 2 speakers, 130 timed words. The generic UI hierarchy smoke helper also triggered a test-service crash on the configured accessibility emulator; the exact app build completed its speech check, and a clean-launch retry without UI hierarchy dumps passed with no application `FATAL EXCEPTION`. Evidence is in `outputs/v1.1.0/android-api36-runtime/`.
 
-## iOS
+## Earlier iOS verification
 
 - Candidate 1.2.0 Release Simulator build was produced. The unsigned simulator build cannot access Keychain; it displayed the SecureStore entitlement error before migration. An ad hoc signed Simulator build then launched and passed encrypted-audio round-trip and offline smoke (0% short English WER; 15% two-speaker English WER, 128 timed words). The app data contains `afterword-secure.db` with a non-SQLite plaintext header and no remaining synthetic meeting audio. This verifies the Simulator path only. A physical signed iPhone and signing team are unavailable in this environment; migration, update, and reopen behavior on iPhone remains unverified.
 - The current source also compiles for generic `iphoneos` arm64 with code signing disabled. This verifies target compilation/linkage only; it does not test Keychain access, migration, or runtime behavior.

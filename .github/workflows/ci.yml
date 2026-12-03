@@ -289,13 +289,16 @@ jobs:
           path: release
       - name: Assemble release bundle
         run: |
+          release_notes="docs/PILOT_RELEASE_NOTES_${GITHUB_REF_NAME#pilot-v}.md"
+          if [ ! -f "$release_notes" ]; then release_notes=docs/PILOT_RELEASE_NOTES_1.2.1.md; fi
+          echo "RELEASE_NOTES_PATH=$release_notes" >> "$GITHUB_ENV"
           git archive --format=zip --output=release/Afterword-source.zip "$GITHUB_SHA"
           cp docs/media/Afterword-current-preview.mp4 release/Afterword-current-preview.mp4
           cp docs/media/Afterword-Workflow-Pitch.mp4 release/Afterword-Workflow-Pitch.mp4
           cp docs/media/Afterword-workflow-map.png release/Afterword-workflow-map.png
           cp README.md release/Afterword-README.md
           cp docs/PITCH.md release/Afterword-Pitch-Brief.md
-          cp docs/PILOT_RELEASE_NOTES_1.2.0.md release/Afterword-Release-Notes.md
+          cp "$RELEASE_NOTES_PATH" release/Afterword-Release-Notes.md
           cp docs/VERIFICATION.md release/Afterword-Verification.md
           cp docs/ACCESSIBILITY.md release/Afterword-Accessibility-Review.md
           cp docs/PRIVACY_AND_SECURITY.md release/Afterword-Privacy-and-Security.md
@@ -318,6 +321,6 @@ jobs:
           release/Afterword-SHA256.txt
           --repo "$GITHUB_REPOSITORY"
           --title "Afterword private pilot preview · $GITHUB_REF_NAME"
-          --notes-file docs/PILOT_RELEASE_NOTES_1.2.0.md
+          --notes-file "$RELEASE_NOTES_PATH"
           --prerelease
           --verify-tag

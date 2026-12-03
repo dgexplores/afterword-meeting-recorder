@@ -4,6 +4,7 @@ import {
 } from 'react-native';
 import type { ScrollViewInstance } from 'react-native';
 import * as LocalAuthentication from 'expo-local-authentication';
+import { randomUUID } from 'expo-crypto';
 import { Asset } from 'expo-asset';
 import { getRecordingPermissionsAsync } from 'expo-audio';
 import { assertEncryptedAudio, encryptAudioFile } from './secureAudio';
@@ -415,13 +416,19 @@ function Workspace() {
           return `${turn.start.toFixed(1)}–${turn.end.toFixed(1)}s · Speaker ${turn.speaker} · ${wordCount} timed ${wordCount === 1 ? 'word' : 'words'}: ${turn.text}`;
         }));
       }
+      const abandonedPartial = new File(Paths.document, `meeting-${randomUUID()}.m4a.enc.partial`);
+      targets.push(abandonedPartial);
+      await abandonedPartial.write('AFWA-interrupted-encryption');
+      await recoverRecordings();
+      if (abandonedPartial.exists) throw new Error('Startup recovery left an abandoned encrypted partial in the meeting library.');
+      outputs.push('Abandoned encrypted partial recovery · passed');
       outputs.push('Encrypted audio integrity and decrypt round-trip · passed');
       const checkSummaries = outputs.filter(line => checks.some(check => line.startsWith(`${check.title} ·`)));
       outputs.push(`CHECK COMPLETE · ${checkSummaries.join(' | ')}`);
       await smokeResult.write(`PASS\n${outputs.join('\n')}`);
       setOfflineCheck(outputs.join('\n'));
       setTimeout(() => offlineSettingsScroll.current?.scrollToEnd({ animated: false }), 100);
-      console.log(`[AFTERWORD_OFFLINE_SMOKE_COMPLETE] ${checkSummaries.join(' | ')}`);
+      console.log(`[AFTERWORD_OFFLINE_SMOKE_COMPLETE] ${checkSummaries.join(' | ')} | ${outputs.slice(-3).join(' | ')}`);
     } catch (issue) {
       const message = `${currentStage} failed: ${errorMessage(issue)}`;
       try { await smokeResult.write(`FAIL\n${message}\n${outputs.join('\n')}`); } catch { /* The visible error remains available on screen. */ }

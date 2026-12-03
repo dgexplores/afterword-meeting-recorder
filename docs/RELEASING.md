@@ -6,7 +6,7 @@ The repository is private. Source changes go to `main`; downloadable pilot build
 
 1. Update the app and README. For every update, increase `expo.android.versionCode` in `app.json`; also increase `expo.ios.buildNumber` when making an iPhone release. Keep `expo.version` as the user-visible version. Android refuses an APK update whose version code is not greater than the installed build.
 2. Run `npm ci`, `npx expo-doctor`, `npm run typecheck`, `npm test`, and `npm audit --omit=dev`.
-3. Push the reviewed commit to `main` and wait for clean Android and iOS Release builds and their available smoke checks. If GitHub reports a billing/spending-limit block, builds and emulator jobs did not run; resolve it before tagging a downloadable private release. Never substitute a locally built APK for the tag-verified release artifacts; the current local Android artifact is pilot-key signed but has not passed hosted CI or institute release gates.
+3. Push the reviewed commit to `main` and wait for clean Android and iOS Release builds and their available smoke checks. If GitHub reports a billing/spending-limit block, hosted jobs did not run. For a time-limited no-cost pilot, a local fallback may be released only after the full local release gates in `VERIFICATION.md` pass, the Android APK is confirmed signed with the established key, all assets are checksummed, and the release is clearly marked prerelease with institute/device limits. Never describe that fallback as hosted-CI verified or institute-approved. Restore hosted CI before the next release.
 4. Create and push a date-stamped prerelease tag on that commit:
 
    ```sh
@@ -14,7 +14,7 @@ The repository is private. Source changes go to `main`; downloadable pilot build
    git push origin pilot-preview-YYYY-MM-DD
    ```
 
-5. GitHub Actions rebuilds both native apps from the tag. The Android job requires the four `ANDROID_KEYSTORE_*` / `ANDROID_KEY_*` Actions Secrets, signs with the stable pilot key, and uploads the APK. The iOS job packages an unsigned Simulator app. The publish job creates a private GitHub prerelease with the APK, Simulator app, source snapshot, narrated workflow pitch and poster, silent screen preview, pitch brief, README, and SHA-256 manifest.
+5. GitHub Actions rebuilds both native apps from the tag when hosted billing is available. The Android job requires the four `ANDROID_KEYSTORE_*` / `ANDROID_KEY_*` Actions Secrets, signs with the stable pilot key, and uploads the APK. The iOS job packages an unsigned Simulator app. The publish job creates a private GitHub prerelease with the APK, Simulator app, source snapshot, narrated workflow pitch and poster, silent screen preview, pitch brief, README, and SHA-256 manifest. If hosted CI is blocked, follow the explicit local fallback in step 3 and preserve its evidence.
 6. Open **Releases** in the private repository and download the assets. Give download access by granting repository collaborator access under **Settings → Collaborators**; do not make this repository public to distribute a pilot build.
 
 ## Installation and updates

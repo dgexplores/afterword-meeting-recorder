@@ -1,30 +1,31 @@
-# Afterword 1.0.3 engineering pilot
+# Afterword 1.0.7 private engineering pilot
 
-**Status as of 3 December 2026:** local engineering build for evaluation with synthetic content. It is not an institute-approved production release. No Play Store, App Store, or GitHub binary release exists.
+Afterword records meetings on-device and creates a source-linked, speaker-labelled transcript, concise brief, and follow-up list. This prerelease is for institute evaluation with synthetic content and controlled device checks. It is not an institute-approved production release. Do not use it to record real institute meetings until the institute approves participant notice, consent, retention, deletion, backup, sharing, device access, and key custody.
 
-## Local artifacts
+## Included
 
-- **Android APK:** `Afterword-Android-pilot-v1.0.3.apk`, versionCode 5, signed with the established pilot key. It updated the same-key installation and passed offline English ASR, two-speaker diarization, and word-timing checks on an Android 9/API 28 emulator.
-- **iOS Simulator:** `Afterword-iOS-v1.0.3-Simulator.zip`, version 1.0.3/build 5, installed and passed offline speech checks on the iPhone 18 Pro Simulator running iOS 27.2. This is not a physical iPhone install.
-- SHA-256 manifests, screenshots, logs, and smoke results are alongside the binaries in the workspace `outputs/` folder. The artifacts are not committed to the repository.
+- **Android:** signed APK, version 1.0.7/versionCode 9. Sideload on Android 7.0/API 24 or later. It is signed with the established pilot key and can update an install signed by that same key.
+- **iOS:** iOS Simulator app, version 1.0.7/build 9. This is a simulator build, not installable on a physical iPhone. A signed physical-device build is not included.
+- **Source and handoff:** exact GitHub source tag, screen preview, pitch brief, README, and SHA-256 manifest.
 
-## What changed
+## Verified locally
 
-- Recording requires an on-device confirmation that participants were informed and recording is permitted under institute policy.
-- The one-hour cap is enforced by the native recorder and automatically saves the resulting recording when the app receives the stop status.
-- Local transcript processing, speaker attribution, and word timing remain on-device. The app still asks people to review names and wording before sharing.
+- Android Release APK built from clean Expo native generation and passed signature verification. On Android 16/API 36, bundled synthetic speech smoke passed: short clip 0% WER; two-speaker clip 24% WER, two speakers, 130 timed words. Background recording remained active with the biometric app lock enabled. API 28 capture was also checked; see `VERIFICATION.md` for limits.
+- iOS Release Simulator app built from clean native generation, installed on iPhone 18 Pro Simulator (iOS 27.2), and passed bundled offline speech smoke: short clip 0% WER; two-speaker clip 15% WER, two speakers, 128 timed words.
+- Typecheck, 4 project tests, Expo Doctor, and production dependency audit passed locally for the source build.
 
-## Pilot boundaries
+Synthetic English clips validate that local recording and speech processing run. They do not establish accuracy on real English, Hindi, or Hinglish meetings. Review every transcript, speaker label, summary, and action before use or sharing.
 
-The APK is about 382 MB and contains bundled local models. Synthetic speech checks show the pipeline runs: Android short English clip 0% WER and two-speaker English clip 24% WER; iOS Simulator results were 0% and 15% respectively. These clips do not establish real-meeting accuracy. English, Hindi, and Hinglish meeting performance has not been evaluated against an agreed acceptance threshold. A 54-second emulator capture was saved after the consent acknowledgement; no real meeting was recorded.
+## Pilot limits
 
-Profiles, contacts, transcripts, and recordings are device-local; they do not sync to an institute account. Participants must be assigned to diarized speakers manually. Afterword does not perform persistent voice recognition. Local artifacts require physical-device checks, institute approval for consent and data-handling rules, and approved signing-key custody before real institute meetings.
+- Recordings and notes stay on one device; there is no institute sign-in, shared workspace, synchronization, centralized deletion, or account recovery.
+- A physical Android/iPhone capture, playback, heat, battery, and long-session check has not been completed. The iOS package is simulator-only.
+- GitHub Actions could not start jobs for this source because of the account billing/spending-limit restriction. Native builds and smoke checks above were performed locally; no hosted CI run passed.
+- The previous private release `pilot-preview-2026-11-29` contains older artifacts. This release supersedes it for v1.0.7 evaluation; it does not supersede institute approval or physical-device testing.
 
-## Before an institute pilot
+## Before real-meeting use
 
-1. Restore GitHub Actions billing or configure a free self-hosted runner and obtain clean CI results. The latest run was blocked before starting because GitHub reported failed account payments or an exhausted spending limit.
-2. Install on representative Android phones and a physical iPhone. Check recording, permissions, background and lock-screen behavior, pause/resume/stop, interruptions, save/recovery, playback, sharing, battery, heat, and Reduce Motion.
-3. Evaluate consented English, Hindi, and Hinglish meetings and agree on acceptable transcript and speaker-attribution quality.
-4. Approve participant notice, consent, retention, deletion, backup, sharing, device access, and custody of the Android signing key.
-
-See [`VERIFICATION.md`](VERIFICATION.md) and [`ANDROID_DISTRIBUTION.md`](ANDROID_DISTRIBUTION.md) for build evidence and the current install path.
+1. Have the institute approve the recording notice, consent process, data retention and deletion, device/cloud backup, sharing, and signing-key custody.
+2. Validate on representative physical Android phones and an iPhone, including long capture, interruptions, screen lock, playback, recovery, battery, heat, and accessibility settings.
+3. Evaluate consented English, Hindi, and code-switched meetings against agreed transcription and speaker-attribution targets.
+4. Restore hosted CI billing or configure an institute-controlled runner and obtain passing build, smoke, and release workflow results.

@@ -1,22 +1,24 @@
 # Android install and update path
 
-## Installing this pilot APK
+## Current private pilot APK
 
-1. The current artifact `outputs/Afterword-Android-pilot-v1.0.3.apk` is a local 382 MB pilot-key signed build (version 1.0.3, versionCode 5). Its SHA-256 is recorded in the adjacent `.sha256` file. It passed API 28 offline ASR, two-speaker diarization and timed-word checks, and installed over the previous version signed by the same key. It has not been published to GitHub. Use synthetic samples until physical-device capture and institute approval are complete.
-2. On the Android phone, download the APK and open it from **Files/Downloads**.
-3. If Android asks, allow the Files app or browser to install unknown apps, then return to the installer and tap **Install**.
-4. Open Afterword, create a local device profile, and use the synthetic sample before recording a real meeting.
+The signed v1.0.7 APK is available in the private [GitHub prerelease](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.0.7) and in the local handoff at `outputs/v1.0.7/Afterword-Android-v1.0.7.apk`. It uses package `com.afterword.meetings`, versionCode 9, and the established pilot signing key. SHA-256: `e53ff2d3377295312fac1116d7983d831bbb9c74c233d4bbf5a4eedfc8943d18`.
 
-This would be a manual sideload after a stable release exists. There is no Play Store listing, automatic updater or account-based download page. The current APK is not in a GitHub Release.
+This is a local engineering evaluation build. Use synthetic samples until the institute approves real-meeting recording and physical-device checks are complete. There is no Play Store listing, automatic updater, or public download page.
 
-## How updates will work
+1. A repository collaborator downloads the APK from the private GitHub release.
+2. On Android, open the downloaded APK from **Files/Downloads**.
+3. If Android asks, allow the Files app or browser to install unknown apps, return to the installer, and tap **Install**.
+4. Open Afterword, create a local device profile, and try the synthetic samples.
 
-For an update, build a new APK with the same application ID (`com.afterword.meetings`) and the same signing key. Increase `versionCode` and `versionName`, share the new APK through the same approved private channel, then each tester opens it and taps **Install**. Android installs it over the prior version and keeps local data when package and key match.
+## Updates and signing
 
-The current APK uses the established pilot key and its update over the prior same-key pilot build succeeded. Before institute distribution, approve key ownership and custody, place a protected escrow copy under institute policy, and test the complete install/record/recover workflow on physical devices. Do not uninstall an older-key installation just to switch APKs unless its local meeting data has been exported or institute-approved backup is in place.
+Future APKs must use the same application ID and signing key with a higher `versionCode`. Android can then install the update without removing local data. Do not uninstall an older-key build until its meeting data has been exported under institute policy.
 
-## Private GitHub path
+The signing key is backed up outside the repository at `~/Library/Application Support/Afterword/Signing/afterword-pilot-upload.p12`; its password is stored in macOS Keychain. Approve key ownership and custody and arrange a second encrypted escrow copy before broader institute deployment.
 
-The private repository workflow is configured to build Android and attach an APK to a private `pilot-*` prerelease after CI passes. That is not active: run [47066839414](https://github.com/dgexplores/afterword-meeting-recorder/actions/runs/47066839414) failed before runner startup. GitHub reported: “The job was not started because recent account payments have failed or your spending limit needs to be increased.” No workflow steps or release builds ran. Source commit `703fdae` is pushed; hosted verification is unavailable until the account billing restriction is resolved. GitHub Release downloads would be available only to repository collaborators.
+## Hosted release workflow
 
-No app binaries are published to the Play Store or a public GitHub Release.
+GitHub Actions builds and tests release assets before publishing `pilot-*` tags. Runs currently fail before the jobs start because of the account billing/spending-limit restriction. The v1.0.7 release is the no-cost local-build fallback: clean Android/iOS Release builds, matching signing identity, bundled model smoke checks, emulator recording checks, checksums, and a source snapshot were verified locally before uploading the private prerelease. Hosted CI must be restored before future automated releases.
+
+The iOS asset in the release is a Simulator build, not installable on a physical iPhone. iPhone distribution requires Apple device signing and an approved route such as TestFlight or institute device distribution. Physical-device recording, playback, battery, and thermal checks remain outstanding.

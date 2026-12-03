@@ -538,7 +538,7 @@ function Workspace() {
                 style={[styles.bar, { height: 5 + level * 46,
                   backgroundColor: i % 3 === 0 ? '#D1BFFF' : '#9F83E5', opacity: i < 3 || i > 20 ? 0.45 : 0.9 }]} />)}
             </Animated.View>
-            {!capturing && <Text style={s.small}>Up to 60 minutes · saved on this device · transcribed offline</Text>}
+            {!capturing && <Text style={styles.heroNote}>Up to 60 minutes · saved on this device · transcribed offline</Text>}
             {capturing ? <View style={s.inline}>
               {(recording.phase === 'recording' || recording.phase === 'paused') && <View style={s.fill}>
                 <Button label={recording.phase === 'paused' ? 'Resume' : 'Pause'} icon={recording.phase === 'paused' ? 'play' : 'pause'}
@@ -833,6 +833,7 @@ const styles = StyleSheet.create({
   brand: { width: 43, height: 43, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: color.hero },
   brandText: { color: color.ink, fontWeight: '800', fontSize: 20, letterSpacing: -0.5 },
   hero: { backgroundColor: color.hero, padding: 17, borderRadius: 25, gap: 12 },
+  heroNote: { color: color.lavender, fontSize: 12, lineHeight: 17 },
   heroLabel: { flexDirection: 'row', alignItems: 'center', gap: 7, alignSelf: 'flex-start',
     backgroundColor: '#403551', borderRadius: 50, paddingHorizontal: 11, paddingVertical: 6 },
   heroStatus: { color: color.white, fontSize: 12, fontWeight: '700' },

@@ -1,26 +1,41 @@
 # Current verification
 
-**Date:** 3 December 2026. **Source:** private prerelease tag `pilot-v1.0.7` at commit `6533896`, version 1.0.7 (Android versionCode 9; iOS build 9). The build fixes biometric auto-lock racing a recording startup by marking capture active before permission requests.
+**Date:** 3 December 2026. **Candidate:** Afterword 1.0.8, Android versionCode 10 and iOS build 10. This is a local engineering pilot. It has not passed hosted CI, representative real-meeting accuracy review, physical-device validation, or institute approval.
 
-## Checks passed
+## Source and automated checks
 
-- `npm run typecheck`, `npm test` (4/4), `npx expo-doctor` (20/20), and `npm audit --omit=dev` (0 vulnerabilities).
-- Clean Android CNG and Release build succeeded for v1.0.7/versionCode 9. APK v2 signature verification passed; signer certificate SHA-256 is `abd1d014fcaa16027475109368b15e4821deb93ad8b67eac9bea7be563e6d411`, matching the established pilot key. v1.0.6's Android 9/API 28 synthetic offline ASR, speaker separation and timed-word checks passed: short clip 0% WER, 1 speaker, 11 timed words; two-speaker clip 24% WER, 2 speakers, 131 timed words. Synthetic accuracy only.
-- The v1.0.7 APK was installed on Android 16/API 36. Both bundled offline speech cases passed: short clip 0% WER, 1 speaker, 11 timed words; two-speaker clip 24% WER, 2 speakers, 130 timed words. After profile setup and granting microphone plus notification permissions, a 1:28 capture continued after sending the app to background and finalized to `Ready to process` on return. Latest smoke log and screenshot are in `outputs/v1.0.7/android-api36-smoke/`.
-- On a clean Android 9/API 28 emulator install, created a local profile, acknowledged the recording consent prompt, allowed microphone access, recorded 48 seconds with a visible live timer/waveform, stopped capture, and saw the saved item in the meeting list labeled `Audio saved`. A separate capture continued while the app was backgrounded with the Home button: on return the timer showed 00:28, and stopping reached `Ready to process`. The same flow worked on Android 16/API 36: after granting microphone and notification permissions, a backgrounded capture resumed at 00:49 and finalized at 01:28 with `Ready to process`. Screenshots are in `outputs/v1.0.6/android-recording-active.png`, `android-record-saved.png`, `android-background-recording-return.png`, `android-background-recording-saved.png`, `android-api36-recording-active.png`, `android-api36-background-return.png` and `android-api36-record-save.png`. This verifies basic capture, save and app-background continuation on these emulators; interruption, pause/resume, screen lock, biometric lock during capture, recovery after process death and physical-device behavior remain open.
-- Installed v1.0.7 over v1.0.6 on the Android 16/API 36 emulator with Afterword biometric lock enabled. A recording remained on the active capture screen after Home/background and relaunch; timer advanced from 00:04 to 00:18, and Stop & save reached `Ready to process`. This exercises the regression fix on an emulator only; physical-device behavior remains open.
-- Clean iOS CNG, CocoaPods install and Xcode Release Simulator build succeeded with signing disabled. Version 1.0.7/build 9 installed on iPhone 18 Pro Simulator (iOS 27.2). Offline smoke passed: short clip 0% WER, 1 speaker, 11 timed words; two-speaker clip 15% WER, 2 speakers, 128 timed words.
-- Android v1.0.7 APK is in the [private prerelease](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.0.7) and sibling workspace `outputs/v1.0.7/Afterword-Android-v1.0.7.apk`, SHA-256 `e53ff2d3377295312fac1116d7983d831bbb9c74c233d4bbf5a4eedfc8943d18`. iOS Simulator v1.0.7 archive is in the same release and local workspace at `outputs/v1.0.7/Afterword-iOS-v1.0.7-Simulator.zip`, SHA-256 `e726301a664581c3d40c4e83fee577ed4e194389fb66fa8a91da2728bbf98619`. GitHub confirms both uploaded asset digests match these checksums.
+- `npm run typecheck` passed.
+- `npm test -- --runInBand` passed 4/4 project tests.
+- `npx expo-doctor` passed 20/20 checks.
+- `npm audit --omit=dev` reported 0 vulnerabilities.
+- `git diff --check` passed.
 
-## Not verified / still required
+## Android
 
-- Physical Android pause/resume, screen-locked capture, recovery after process death, playback, notifications, heat and battery. App-background and biometric-lock continuation passed only on API 28/API 36 emulators; do not generalize these results to physical devices.
-- Physical iPhone recording/playback, because no physical iPhone or Apple signing identity is available. The simulator archive is not installable on physical iPhone.
-- Representative, consented institute recordings in English, Hindi and Hinglish against agreed transcript and speaker-attribution acceptance limits. Synthetic English results do not establish production accuracy.
-- Institute approval for consent notice, recording permission, retention, deletion, backups, sharing and signing-key custody.
-- Hosted CI/release. GitHub Actions run [47084504304](https://github.com/dgexplores/afterword-meeting-recorder/actions/runs/47084504304) for the v1.0.7 tag failed before runner startup: both initial jobs have zero steps; native build, smoke and automated publish jobs were skipped. No hosted build or test ran. The v1.0.7 assets were built and checked locally, then uploaded as a private prerelease. The repo also retains the older `pilot-preview-2026-11-29` release.
-- A signed iOS device install and Android key custody/recovery plan.
+- v1.0.8 Release APK built after clean Expo native generation, installed and launched on Android 16/API 36 emulator. Package `com.afterword.meetings`, versionCode 10, minimum API 24. APK v2 signature verifies with the established pilot certificate SHA-256 `abd1d014fcaa16027475109368b15e4821deb93ad8b67eac9bea7be563e6d411`.
+- The bundled offline smoke passed on API 36: short English clip 0% WER, 1 speaker, 11 timed words; two-speaker English meeting 24% WER, 2 speakers, 130 timed words. These are synthetic fixtures, not an accuracy benchmark.
+- The earlier v1.0.7 regression check exercised a backgrounded recording with biometric lock on Android 16/API 36. Current v1.0.8 build was not used for a new long physical capture test.
+- The focused accessibility review checked Android TalkBack hierarchy and 200% system font scale. Primary controls expose readable labels and decorative icons are hidden; see [ACCESSIBILITY.md](ACCESSIBILITY.md). Spoken traversal was not fully evaluated.
 
-## Product boundary
+## iOS
 
-This is a local-only institute evaluation build, not an institute-approved production release. It has no institute sign-in, shared workspace, cross-device sync, centralized deletion enforcement or recovery after uninstall. Recordings and transcripts remain on one device unless the user explicitly shares selected text. Human review is required before acting on or sharing generated transcript and brief content.
+- Clean Expo native generation, CocoaPods install, and Xcode Release Simulator build succeeded with code signing disabled.
+- Version 1.0.8/build 10 installed and launched on iPhone 18 Pro Simulator (iOS 27.2). Bundled offline smoke passed: short English clip 0% WER, 1 speaker, 11 timed words; two-speaker English meeting 15% WER, 2 speakers, 128 timed words.
+- This is a Simulator archive only. It is not installable on a physical iPhone.
+
+## Artifacts
+
+- Android APK: `outputs/v1.0.8/Afterword-Android-v1.0.8.apk`, SHA-256 `bcec4432f89d120053bcbc21edaebf21b0acf1e29b580c4ca69e98fc5e4ea123`.
+- iOS Simulator archive: `outputs/v1.0.8/Afterword-iOS-v1.0.8-Simulator.zip`, SHA-256 `d80a2a09361f556f4224f8ff605f0a3fea1440521b9475cf4aca2a3eefa3224a`.
+- Android run evidence and screenshot: `outputs/v1.0.8/android-api36-smoke/`.
+- Published assets must be checked against `outputs/v1.0.8/SHA256SUMS` after upload.
+
+## Not verified / required before production use
+
+- Physical Android and iPhone recording/playback, interruption and screen-lock behavior, recovery after process death, battery, heat, notifications, and accessibility services. Current iOS delivery is simulator-only.
+- Representative, consented institute recordings in English, Hindi, and Hinglish against agreed transcription and speaker-attribution acceptance limits. Synthetic English accuracy must not be generalized to institute meetings.
+- Institute sign-off on participant notice and consent, data retention/deletion, backup, sharing, account/device access, and signing-key custody.
+- Hosted CI/release. GitHub Actions run [47085201723](https://github.com/dgexplores/afterword-meeting-recorder/actions/runs/47085201723) for the previous source commit failed before runner startup; no workflow steps ran. The local candidate is not hosted-CI verified.
+- Institute identity, shared workspace, cross-device sync, centralized deletion, and account recovery. App data remains local to the device; uninstall removes local data.
+
+Treat v1.0.8 as a private engineering pilot for synthetic demos and controlled evaluation. Do not use it to record real institute meetings until the institute approves the process and the device and accuracy checks above pass.

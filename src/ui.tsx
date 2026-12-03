@@ -13,7 +13,8 @@ export const color = {
 
 export type Glyph = ComponentProps<typeof Ionicons>['name'];
 export function Icon({ name, size = 20, tint = color.ink }: { name: Glyph; size?: number; tint?: string }) {
-  return <Ionicons name={name} size={size} color={tint} />;
+  return <Ionicons name={name} size={size} color={tint} accessible={false}
+    accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />;
 }
 
 export function Button({ label, icon, action, variant = 'primary', disabled }: {

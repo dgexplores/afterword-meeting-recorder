@@ -10,7 +10,9 @@
 
 The device, institute approval, representative accuracy, and hosted CI gates below remain open. These local checks do not make this a production release.
 
-**Date:** 3 December 2026. **Current candidate:** Afterword 1.2.1 (Android versionCode 14; iOS build 14), published as a private prerelease. It is not an approved production release. It has not passed hosted CI, representative real-meeting accuracy review, physical-device validation, or institute approval.
+**Date:** 3 December 2026. **Current candidate:** Afterword 1.2.2 (Android versionCode 15; iOS build 15), published as a private prerelease. It is not an approved production release. It has not passed hosted CI, representative real-meeting accuracy review, physical-device validation, or institute approval.
+
+The [v1.2.2 private release](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.2) contains the APK, Simulator archive, matching source snapshot, checksum manifest, smoke evidence, screenshot, and release notes. Artifact SHA-256 values match the local build. See [candidate notes](CANDIDATE_1.2.2.md) for the scope and limitations.
 
 ## 1.2.1 candidate evidence
 
@@ -55,4 +57,4 @@ The device, institute approval, representative accuracy, and hosted CI gates bel
 - Signed iOS SQLCipher/SecureStore and audio-key migration, update, reopen, and recovery behavior on a physical iPhone.
 - Institute identity, shared workspace, cross-device sync, centralized deletion, and account recovery. App data remains local to the device; uninstall removes local data.
 
-Treat v1.2.1 as a private engineering candidate for synthetic demos and controlled evaluation. Do not use it to record real institute meetings until the institute approves the process and the device and accuracy checks above pass.
+Treat v1.2.2 as a private engineering candidate for synthetic demos and controlled evaluation. Do not use it to record real institute meetings until the institute approves the process and the device and accuracy checks above pass.

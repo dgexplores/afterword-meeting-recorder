@@ -1,29 +1,23 @@
 # Current verification
 
-**Date:** 3 December 2026. **Source:** pushed `main` commit `703fdae`. The update requires participants to confirm they were informed before each recording, and uses the native recorder duration limit to stop capture at 60 minutes. Earlier privacy work removed cross-meeting voice-profile enrollment and removes the legacy `voice_profiles` table on upgrade.
+**Date:** 3 December 2026. **Local source:** version 1.0.6 (Android versionCode 8; iOS build 8), not yet committed. The build adds a synchronous active-recording guard so biometric auto-lock does not race the native recorder start. It also includes the participant consent acknowledgement and native 60-minute duration cap.
 
 ## Checks passed
 
-- `npm run typecheck`, `npm test` (4/4 existing tests), `npx expo-doctor` (20/20 checks), and `npm audit --omit=dev` (0 vulnerabilities) passed with the consent UI and native duration option in source.
-- Clean Android CNG and Release APK build succeeded. Package `com.afterword.meetings`, versionName 1.0.3/versionCode 5, min API 24, target API 36. APK v2 signature verification passed. Signing certificate SHA-256: `abd1d014fcaa16027475109368b15e4821deb93ad8b67eac9bea7be563e6d411`. It installed over the prior same-key build on an ARM64 Android 9/API 28 emulator. Both bundled synthetic offline speech cases passed: short clip 0% WER, 1 speaker, 11 timed words; two-speaker clip 24% WER, 2 speakers, 131 timed words. I also confirmed the consent prompt disables recording until acknowledged, then captured and saved a 54-second emulator recording. This did not use a real meeting.
-- Clean iOS CNG, CocoaPods install, and Xcode Release Simulator build succeeded with code signing disabled. Version 1.0.3/build 5 installed and launched on the iPhone 18 Pro Simulator (iOS 27.2). Offline smoke passed: short English clip 0% WER, 1 speaker, 11 timed words; two-speaker English clip 15% WER, 2 speakers, 128 timed words.
-- Local build artifacts and evidence are in the sibling workspace `outputs/`: `Afterword-Android-pilot-v1.0.3.apk` plus checksum, screenshots (including the consent gate and saved recording), logcat and smoke result; `Afterword-iOS-v1.0.3-Simulator.zip` plus checksum, screenshot and smoke result. These binaries are not committed or published.
+- `npm run typecheck`, `npm test` (4/4), `npx expo-doctor` (20/20), and `npm audit --omit=dev` (0 vulnerabilities).
+- Clean Android CNG and Release build. Package `com.afterword.meetings`, v1.0.6/versionCode 8, minimum API 24 and target API 36. APK v2 signature verification should be rechecked for this artifact before institutional distribution; it uses the pilot signing key. Installed on an Android 9/API 28 emulator and both bundled synthetic clips passed offline ASR, speaker separation and timed-word checks: short clip 0% WER, 1 speaker, 11 timed words; two-speaker clip 24% WER, 2 speakers, 131 timed words. This is synthetic accuracy only.
+- Clean iOS CNG, CocoaPods install and Xcode Release Simulator build succeeded with signing disabled. Version 1.0.6/build 8 installed on iPhone 18 Pro Simulator (iOS 27.2). Offline smoke passed: short clip 0% WER, 1 speaker, 11 timed words; two-speaker clip 15% WER, 2 speakers, 128 timed words.
+- Local deliverables are in the sibling workspace `outputs/v1.0.6/`: Android APK, iOS Simulator zip, Android smoke logs/window hierarchy, simulator screenshot and manual test screenshots. SHA-256: Android `a9b4fd4a873892e03e0a39246ad2ed6b2d57af6b9052f1bfe5b0d6ce5d3d83ea`; iOS Simulator zip `4378fdb31070175c9496c7d9bc2f4b57cd59ec398e6d9c8e3cb8578d8c4dc95e`.
 
-## Accuracy and scope
+## Not verified / still required
 
-Speech checks use bundled synthetic English clips. Errors are plainly present in the two-speaker transcript; results establish that local inference, diarization and word timing execute, not acceptable real-meeting accuracy. No consented natural English, Hindi or Hinglish meeting set was evaluated against an agreed accuracy threshold. Shared notes require human review.
+- Physical Android record/pause/resume/stop, recording across background, biometric lock while recording, save/recovery, notifications, playback, heat and battery. A biometric emulator experiment got into a stale authentication state after repeated UI automation, so it did not produce a valid capture result. Do not represent background capture or the new lock behavior as verified.
+- Physical iPhone recording/playback, because no physical iPhone or Apple signing identity is available. The simulator archive is not installable on physical iPhone.
+- Representative, consented institute recordings in English, Hindi and Hinglish against agreed transcript and speaker-attribution acceptance limits. Synthetic English results do not establish production accuracy.
+- Institute approval for consent notice, recording permission, retention, deletion, backups, sharing and signing-key custody.
+- Hosted CI/release. GitHub Actions run [47066839414](https://github.com/dgexplores/afterword-meeting-recorder/actions/runs/47066839414) was rejected before runner startup due to account payment/spending-limit restrictions. No hosted build or test ran. The local repository changes and artifacts are not yet pushed/published.
+- A signed iOS device install and Android key custody/recovery plan.
 
-Cross-meeting voice-profile enrollment was removed. A previous iOS Simulator migration test seeded one legacy profile row, launched Afterword, terminated it to flush SQLite WAL, and verified the table was absent; the Simulator database was restored after the test. Per-meeting diarization uses embeddings transiently to label turns. The Android signing key still needs institute-approved custody/escrow.
+## Product boundary
 
-## Still required before an institute production release
-
-- Run hosted CI from the new source. The latest attempt, [47066839414](https://github.com/dgexplores/afterword-meeting-recorder/actions/runs/47066839414), failed before any step ran. GitHub reported failed account payments or a spending limit that needs to be increased; no build, smoke, or release job executed.
-- Validate physical Android recording, permissions, background/lock-screen behavior, notifications, pause/resume/stop, interruptions, save/recovery, playback, sharing, heat, battery, and Reduce Motion on representative phones.
-- Validate physical iPhone recording and playback. The current iOS package is Simulator-only; no physical iPhone or Apple signing identity is available.
-- Evaluate consented English, Hindi, and Hinglish meetings against an agreed transcript and speaker-attribution acceptance bar.
-- Obtain institute approval for recording notice/consent, retention, deletion, backup, sharing, device access, and Android signing-key custody.
-- Decide whether the device-only library is sufficient. There is no authenticated institute account, cross-device sync, shared access control, or recovery after uninstall.
-
-## GitHub status
-
-The 1.0.3 update is pushed to private `main` at `703fdae`; no release tag or binary release was created. The current binaries are for local engineering evaluation and must not be represented as an institute-approved production release.
+This is a local-only institute evaluation build, not an institute-approved production release. It has no institute sign-in, shared workspace, cross-device sync, centralized deletion enforcement or recovery after uninstall. Recordings and transcripts remain on one device unless the user explicitly shares selected text. Human review is required before acting on or sharing generated transcript and brief content.

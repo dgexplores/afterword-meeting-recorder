@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  AccessibilityInfo, Alert, Animated, BackHandler, Linking, Platform, Pressable, ScrollView, StatusBar, StyleSheet, Text, TextInput, View,
+  AccessibilityInfo, Alert, Animated, AppState, BackHandler, Linking, Platform, Pressable, ScrollView, StatusBar, StyleSheet, Text, TextInput, View,
 } from 'react-native';
 import type { ScrollViewInstance } from 'react-native';
 import * as LocalAuthentication from 'expo-local-authentication';
@@ -153,6 +153,20 @@ function Workspace() {
     };
     AccessibilityInfo.announceForAccessibility(announcements[recording.phase]);
   }, [recording.phase]);
+
+  useEffect(() => {
+    if (!deviceLock) return;
+    const lockWhenBackgrounded = (state: string | null | undefined) => {
+      if (state === 'active' || recordingActions.current.isSessionActive()) return;
+      setUnlocked(false);
+      setRoute(undefined);
+      setTrail([]);
+      setDialog(undefined);
+    };
+    lockWhenBackgrounded(AppState.currentState);
+    const subscription = AppState.addEventListener('change', lockWhenBackgrounded);
+    return () => subscription.remove();
+  }, [deviceLock]);
 
   function mutate(update: (meetings: Meeting[]) => void) {
     try {

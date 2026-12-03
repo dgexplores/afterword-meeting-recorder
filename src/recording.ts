@@ -29,6 +29,7 @@ export function useRecording(onSaved: (meeting: Meeting) => void, onError: (mess
   const [elapsed, setElapsed] = useState(0);
   const [levels, setLevels] = useState<number[]>([]);
   const locked = useRef(false);
+  const recordingSessionActive = useRef(false);
   const started = useRef(0);
   const activeMeetingId = useRef<string | null>(null);
   const activeParticipants = useRef<string[]>([]);
@@ -145,8 +146,12 @@ export function useRecording(onSaved: (meeting: Meeting) => void, onError: (mess
           await recorder.prepareToRecordAsync({ ...options, fileName: `meeting-${meetingId}` });
           background = false;
         }
+        // Set synchronously before starting native capture so AppState callbacks
+        // cannot observe a stale React render and lock the UI mid-recording.
+        recordingSessionActive.current = true;
         recorder.record({ forDuration: maximumRecordingMillis / 1000 });
       } catch {
+        recordingSessionActive.current = false;
         if (recorder.getStatus().canRecord) await recorder.stop().catch(() => {});
         await setAudioModeAsync({ allowsRecording: false, allowsBackgroundRecording: false }).catch(() => {});
         activeMeetingId.current = null;
@@ -190,6 +195,7 @@ export function useRecording(onSaved: (meeting: Meeting) => void, onError: (mess
           if (phase !== 'interrupted' || recorder.getStatus().canRecord) await recorder.stop();
         } catch {
           if (!recorder.uri) {
+            recordingSessionActive.current = false;
             setPhase('idle');
             activeMeetingId.current = null;
             activeParticipants.current = [];
@@ -200,6 +206,7 @@ export function useRecording(onSaved: (meeting: Meeting) => void, onError: (mess
         }
         const uri = recorder.uri;
         if (!uri || !new File(uri).size) {
+          recordingSessionActive.current = false;
           setPhase('idle');
           activeMeetingId.current = null;
           activeParticipants.current = [];
@@ -225,6 +232,7 @@ export function useRecording(onSaved: (meeting: Meeting) => void, onError: (mess
         throw new Error('The recording could not be saved. Free some storage and tap Retry save.');
       }
       pending.current = null;
+      recordingSessionActive.current = false;
       if (Platform.OS === 'ios') await Notifications.cancelScheduledNotificationAsync('afterword-recording-controls').catch(() => {});
       activeMeetingId.current = null;
       activeParticipants.current = [];
@@ -237,6 +245,7 @@ export function useRecording(onSaved: (meeting: Meeting) => void, onError: (mess
 
   return {
     phase, busy: saving, start, togglePause, finish, levels,
+    isSessionActive: () => recordingSessionActive.current,
     seconds: (phase === 'recording' ? Math.max(state.durationMillis, elapsed) : elapsed) / 1000,
   };
 }

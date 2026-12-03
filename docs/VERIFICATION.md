@@ -27,9 +27,14 @@ These results are local emulator and Simulator evidence. Physical-device, instit
 
 The device, institute approval, representative accuracy, and hosted CI gates below remain open. These local checks do not make this a production release.
 
-**Date:** 4 December 2026. **Current candidate:** Afterword 1.2.4 (Android versionCode 17; iOS build 17), published as a private prerelease. It is not an approved production release. It has not passed hosted CI, representative real-meeting accuracy review, physical-device validation, or institute approval.
+**Date:** 4 December 2026. **Current candidate:** Afterword 1.2.5 (Android versionCode 18; iOS build 18), published as a private prerelease. It is not an approved production release. It has not passed hosted CI, representative real-meeting accuracy review, physical-device validation, or institute approval.
 
-The [v1.2.4 private release](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.4) contains the APK, Simulator archive, matching source snapshot, checksum manifest, smoke evidence, and release notes. Artifact SHA-256 values match the local build. See [candidate notes](CANDIDATE_1.2.4.md) for the scope and limitations.
+The [v1.2.5 private release](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.5) contains the APK, Simulator archive, matching source snapshot, checksum manifest, smoke evidence, and release notes. See [candidate notes](CANDIDATE_1.2.5.md) for the scope and limitations.
+
+- Offline model installation validates the complete staged model set before changing the installed copy. A failed replacement restores the previous directory; startup repair also restores a prior model set left in the rollback location if the app process was stopped during replacement.
+- The Android smoke helper now recognizes the app's completion marker. The app emits this marker only after speech, encrypted-audio integrity, interrupted-partial recovery, and meeting-deletion cache assertions complete. The helper's revised wait path was syntax-checked but not rerun against this exact candidate.
+- On iPhone 18 Pro Simulator, deleting a required installed model file and relaunching restored the complete eight-file model pack to persistent Documents storage, removed temporary extraction cache, and completed the bundled speech smoke.
+- Fresh clean-install checks on the published Android 16/API 36 and iPhone 18 Pro Simulator/iOS 27.2 builds passed synthetic English speech, two-speaker separation, word timing, encrypted-audio, interrupted-save recovery, and meeting-deletion cache checks.
 
 ## 1.2.1 candidate evidence
 

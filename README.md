@@ -4,9 +4,9 @@
 ![Android](https://img.shields.io/badge/Android-APK%20pilot-3DDC84?logo=android&logoColor=white)
 ![iOS](https://img.shields.io/badge/iOS-Simulator%20verified-626262?logo=apple&logoColor=white)
 
-> **Engineering preview · 4 December 2026.** Afterword turns a meeting recording into a source-linked brief, a full speaker-labelled chat, and trackable follow-ups. Start with synthetic sample meetings. Each recording requires an on-device consent acknowledgement; real meetings still need participant consent and institute recording/retention approval. Transcription runs locally and needs no institute server. The latest private pilot prerelease is [v1.2.4](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.4); it is an engineering candidate, not an approved institute production release.
+> **Engineering preview · 4 December 2026.** Afterword turns a meeting recording into a source-linked brief, a full speaker-labelled chat, and trackable follow-ups. Start with synthetic sample meetings. Each recording requires an on-device consent acknowledgement; real meetings still need participant consent and institute recording/retention approval. Transcription runs locally and needs no institute server. The latest private pilot prerelease is [v1.2.5](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.5); it is an engineering candidate, not an approved institute production release.
 
-> **1.2.4 recovery clarity:** the privacy screen now explains device-only storage and the lack of full-library backup or restore. The app also rebuilds its pinned Whisper Hinglish model from the verified source checkpoint. Synthetic clean-install checks pass on Android and iOS simulators. Physical-device checks, representative meeting accuracy, hosted CI, and institute approval remain open. See [candidate notes](docs/CANDIDATE_1.2.4.md) and [verification evidence](docs/VERIFICATION.md).
+> **1.2.5 recovery hardening:** model-pack replacement is staged and verified before it replaces an installed copy; failed swaps roll back to the prior model set. The Android smoke helper now matches the app's completion marker. Synthetic clean-install checks pass on Android and iOS simulators. Physical-device checks, representative meeting accuracy, hosted CI, and institute approval remain open. See [candidate notes](docs/CANDIDATE_1.2.5.md) and [verification evidence](docs/VERIFICATION.md).
 
 > **Previous candidate:** [v1.2.1](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.1) remains available for comparison. The earlier [v1.2.0 release](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.0) is also retained.
 
@@ -20,8 +20,8 @@ Follow one meeting from local recording through speaker-labelled transcript, sou
 
 | Download | What it is |
 | --- | --- |
-| Android APK | Private GitHub prerelease: [Afterword 1.2.4](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.4). Pilot-key signed; versionCode 17. Android 16/API 36 clean-install offline smoke, encrypted-audio recovery, and meeting-deletion cache checks passed. Physical-device checks and institute approval remain outstanding. |
-| iOS | Included in the private [Afterword 1.2.4 prerelease](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.4). Version 1.2.4/build 17 passed bundled offline smoke on iPhone 18 Pro Simulator, iOS 27.2. Simulator-only; not installable on a physical iPhone. |
+| Android APK | Private GitHub prerelease: [Afterword 1.2.5](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.5). Pilot-key signed; versionCode 18. Android 16/API 36 clean-install offline smoke, encrypted-audio recovery, and meeting-deletion cache checks passed. Physical-device checks and institute approval remain outstanding. |
+| iOS | Included in the private [Afterword 1.2.5 prerelease](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.5). Version 1.2.5/build 18 passed bundled offline smoke on iPhone 18 Pro Simulator, iOS 27.2. Simulator-only; not installable on a physical iPhone. |
 | [Silent screen preview](docs/media/Afterword-current-preview.mp4) | Seven app scenes using synthetic sample content. |
 | Source | Current source and binaries are in this private repository. The GitHub prerelease is available only to repository collaborators. No app-store listing exists. |
 
@@ -131,7 +131,7 @@ For a physical iPhone, connect it, enable Developer Mode when prompted, then ope
 
 #### Current build verification
 
-The current v1.2.4 Android Release APK (versionCode 17) and iOS Release Simulator app (build 17) were built from clean CNG generation with the same pinned offline model pack. Android 16/API 36 and the ARM64 iPhone 18 Pro Simulator (iOS 27.2) both passed the offline smoke from clean installs. The iOS Simulator app uses ad hoc signing so its SecureStore-backed keys work in Simulator; this is not physical-device or App Store signing. See [candidate notes](docs/CANDIDATE_1.2.4.md) for exact evidence and limits.
+The current v1.2.5 Android Release APK (versionCode 18) and iOS Release Simulator app (build 18) were built from clean CNG generation with the same pinned offline model pack. Android 16/API 36 and the ARM64 iPhone 18 Pro Simulator (iOS 27.2) both passed the offline smoke from clean installs. The iOS Simulator app uses ad hoc signing so its SecureStore-backed keys work in Simulator; this is not physical-device or App Store signing. See [candidate notes](docs/CANDIDATE_1.2.5.md) for exact evidence and limits.
 
 Chat is the complete timestamped turn-by-turn transcript; audio is opt-in, and individual clip playback ends at the selected turn. Brief is a shorter source-linked view: it keeps recognizable decision, follow-up, question, risk, and disagreement cues plus selected key points, rather than repeating every spoken turn. It preserves the full source turn when labeling an action or decision so a stated owner, deadline, or qualification is not cut off. Cue detection can miss or misclassify meaning; use the timestamp links and Chat as the record, and review the brief before sharing. No owner or deadline is invented.
 

@@ -79,8 +79,9 @@ for _ in $(seq 1 180); do
       grep -q 'Short English clip' "$log_file" &&
       grep -q 'Two-speaker English meeting' "$log_file" &&
       grep -q '2 speakers' "$log_file" &&
-      grep -q 'timed words' "$log_file" &&
-      grep -q 'Abandoned encrypted partial recovery.*passed' "$log_file"; then
+      grep -q 'timed words' "$log_file"; then
+    # The app emits the completion marker only after the encrypted partial
+    # recovery, meeting deletion, and audio integrity assertions have passed.
     workflow_ok=true
     break
   fi

@@ -22,15 +22,22 @@ export function isOfflineSmokeRequested() {
   return Converter.isOfflineSmokeRequested();
 }
 
+function modelFilesReadyAt(root: Directory) {
+  const whisper = new Directory(root, 'afterword-whisper-base-attention');
+  const hinglish = new Directory(root, 'afterword-whisper-base-hinglish-attention');
+  const segmentation = new Directory(root, 'afterword-speaker-segmentation');
+  return new File(whisper, 'base-encoder.int8.onnx').exists &&
+    new File(whisper, 'base-decoder.int8.onnx').exists &&
+    new File(whisper, 'base-tokens.txt').exists &&
+    new File(hinglish, 'base-hinglish-encoder.int8.onnx').exists &&
+    new File(hinglish, 'base-hinglish-decoder.int8.onnx').exists &&
+    new File(hinglish, 'base-hinglish-tokens.txt').exists &&
+    new File(segmentation, 'model.int8.onnx').exists &&
+    new File(root, 'afterword-speaker-embedding/3dspeaker_speech_eres2net_base_sv_zh-cn_3dspeaker_16k.onnx').exists;
+}
+
 function modelFilesReady() {
-  return new File(whisperRoot, 'base-encoder.int8.onnx').exists &&
-    new File(whisperRoot, 'base-decoder.int8.onnx').exists &&
-    new File(whisperRoot, 'base-tokens.txt').exists &&
-    new File(hinglishRoot, 'base-hinglish-encoder.int8.onnx').exists &&
-    new File(hinglishRoot, 'base-hinglish-decoder.int8.onnx').exists &&
-    new File(hinglishRoot, 'base-hinglish-tokens.txt').exists &&
-    new File(segmentationRoot, 'model.int8.onnx').exists &&
-    new File(modelRoot, 'afterword-speaker-embedding/3dspeaker_speech_eres2net_base_sv_zh-cn_3dspeaker_16k.onnx').exists;
+  return modelFilesReadyAt(modelRoot);
 }
 
 function setModelState(state: ModelState) {
@@ -67,6 +74,15 @@ export async function downloadOfflineModels() {
 async function installBundledModels() {
   setModelState({ status: 'DOWNLOADING', progress: null, error: null, localPath: null, version: null });
   try {
+    const previousModelRoot = new Directory(Paths.document, 'AfterwordOfflineModels.previous');
+    if (previousModelRoot.exists) {
+      if (modelFilesReady()) {
+        previousModelRoot.delete();
+      } else {
+        if (modelRoot.exists) modelRoot.delete();
+        await previousModelRoot.move(modelRoot);
+      }
+    }
     const asset = await Asset.fromModule(modelPackAsset).downloadAsync();
     if (!asset.localUri) throw new Error('The bundled offline speech pack is missing from this installation. Reinstall Afterword.');
     setModelState({ status: 'EXTRACTING', progress: null, error: null, localPath: null, version: null });
@@ -75,15 +91,28 @@ async function installBundledModels() {
     // and recordings. Unpack into an isolated cache child, then move only the
     // model folder into the persistent Documents model location.
     const unpackDirectory = new Directory(Paths.cache, `AfterwordOfflineModelInstall-${Date.now()}`);
-    if (unpackDirectory.exists) unpackDirectory.delete();
-    if (modelRoot.exists) modelRoot.delete();
+    for (const entry of Paths.cache.list()) {
+      if (entry instanceof Directory && /^AfterwordOfflineModelInstall-\d+$/.test(entry.name)) entry.delete();
+    }
     try {
       const result = await SherpaOnnx.extractTarBz2(pathForNative(asset.localUri), pathForNative(unpackDirectory.uri));
       if (!result.success) throw new Error(result.reason ?? 'The bundled offline model pack could not be installed. Reinstall Afterword.');
       const extractedModelRoot = new Directory(unpackDirectory, 'AfterwordOfflineModels');
-      if (!extractedModelRoot.exists) throw new Error('The offline speech pack did not contain its model folder. Reinstall Afterword.');
-      await extractedModelRoot.move(modelRoot);
-      if (!modelFilesReady()) throw new Error('The bundled offline speech models are incomplete. Reinstall Afterword.');
+      if (!modelFilesReadyAt(extractedModelRoot)) throw new Error('The bundled offline speech models are incomplete. Reinstall Afterword.');
+      let movedPreviousModels = false;
+      try {
+        if (modelRoot.exists) {
+          await modelRoot.move(previousModelRoot);
+          movedPreviousModels = true;
+        }
+        await extractedModelRoot.move(modelRoot);
+        if (!modelFilesReady()) throw new Error('The bundled offline speech models are incomplete. Reinstall Afterword.');
+      } catch (error) {
+        if (modelRoot.exists && movedPreviousModels) modelRoot.delete();
+        if (movedPreviousModels && previousModelRoot.exists) await previousModelRoot.move(modelRoot);
+        throw error;
+      }
+      if (movedPreviousModels && previousModelRoot.exists) previousModelRoot.delete();
     } finally {
       if (unpackDirectory.exists) unpackDirectory.delete();
     }

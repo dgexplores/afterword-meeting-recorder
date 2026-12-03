@@ -2,9 +2,9 @@
 
 ![CI](https://github.com/dgexplores/afterword-meeting-recorder/actions/workflows/ci.yml/badge.svg?branch=main)
 ![Android](https://img.shields.io/badge/Android-APK%20pilot-3DDC84?logo=android&logoColor=white)
-![iOS](https://img.shields.io/badge/iOS-deferred-777777?logo=apple&logoColor=white)
+![iOS](https://img.shields.io/badge/iOS-Simulator%20verified-626262?logo=apple&logoColor=white)
 
-> **Private pilot preview · 2 December 2026 · Android focus.** Afterword turns a meeting recording into a source-linked brief, a full speaker-labelled chat, and trackable follow-ups. Start with the synthetic sample meetings. Real meetings need participant consent and the institute's recording/retention approval; transcription runs locally and needs no institute server. iOS work is deferred for this checkpoint.
+> **Engineering preview · 3 December 2026.** Afterword turns a meeting recording into a source-linked brief, a full speaker-labelled chat, and trackable follow-ups. Start with synthetic sample meetings. Real meetings need participant consent and the institute's recording/retention approval; transcription runs locally and needs no institute server. Current local Android and iOS Simulator builds (1.0.1) pass synthetic offline speech checks. These are engineering pilot artifacts, not an approved institute production release.
 
 ## See the workflow
 
@@ -16,12 +16,12 @@ Follow one meeting from local recording through speaker-labelled transcript, sou
 
 | Download | What it is |
 | --- | --- |
-| Android APK | The latest clean-CNG SDK 58 Release build is packaged separately as `Afterword-Android-current-source-test.apk`. It passed the bundled English ASR, speaker and timing smoke on Android 9/API 28 and Android 16/API 36 emulators. It is locally signed; it cannot update an install signed with the older pilot key. |
-| iOS | Deferred for this checkpoint. The earlier simulator archive is historical and is not an iPhone-installable app. |
+| Android APK | Current local artifact: `outputs/Afterword-Android-pilot-v1.0.1.apk` in the workspace (382 MB), SHA-256 `fe4feed3f0b54fe4d2fad527de8b453b092775431d2c694ffab26c636511dcc1`. Signed with the pilot upload key; versionCode 2. Installed over the prior pilot-key build and passed bundled offline speech smoke on Android 9/API 28 emulator. Physical-device capture and institute approval remain outstanding; this binary is not published in GitHub. |
+| iOS | Current local artifact: `outputs/Afterword-iOS-current-source-Simulator-2026-12-03.zip` in the workspace (278 MB), version 1.0.1/build 2. Clean Release build installed and passed bundled offline smoke on iPhone 18 Pro Simulator, iOS 27.2. Simulator-only; not installable on a physical iPhone. |
 | [Silent screen preview](docs/media/Afterword-current-preview.mp4) | Seven app scenes using synthetic sample content. |
-| Source | Current source is in this private repository. The APK is a separate local handoff artifact; no app-store or GitHub binary release has been published. |
+| Source | Current source is in this private repository. Both current binaries are local handoff artifacts; no app-store or GitHub binary release has been published. |
 
-[Android install and update instructions](docs/ANDROID_DISTRIBUTION.md) · [Detailed Android verification](docs/VERIFICATION.md)
+[Android distribution limits](docs/ANDROID_DISTRIBUTION.md) · [Current platform verification](docs/VERIFICATION.md)
 
 <p>
   <img src="docs/screenshots/android-chat.png" alt="Android meeting chat, words-only mode" height="520" />
@@ -39,7 +39,7 @@ Follow one meeting from local recording through speaker-labelled transcript, sou
 | `.github/workflows/` | CI checks, native build verification and private pilot release automation. |
 | `tools/build-workflow-pitch.py` | Rebuild the narrated pitch from the synthetic screen preview on macOS. |
 
-**Current boundary:** the profile and meeting library are local to one device, not an online account. Meetings do not sync, and the app has no institute login or shared access controls. Speaker labels can be corrected for a session; persistent voice identity across meetings is not implemented. Do not use real institute meetings until the consent and retention requirements below are in place.
+**Current boundary:** profiles and the meeting library are local to one device, not an online account. Meetings do not sync, and the app has no institute login or shared access controls. Android includes optional voice-profile matching across meetings when a participant explicitly consents; it is an unvalidated suggestion, not identity verification. Profiles are stored in the app database and can be deleted from Profile & privacy. Do not use real institute meetings until the institute approves consent, biometric handling, retention, deletion and sharing requirements.
 
 Afterword is a mobile meeting notebook designed to record, save, replay, transcribe and summarize on the phone without a computer or connected server. The speech and speaker models are bundled in the install package and run locally without an initial model download. **Adaptive** mode uses a revision-pinned Oriserve Whisper Hindi2Hinglish Swift model for English, Hindi and mixed Hindi-English speech; Hindi is rendered in Roman letters alongside English. The Hindi preference selects this same code-switching recognizer; **English only** uses multilingual Whisper Base. Both recognizers process diarized speaker turns and provide attention-based word timestamps; tapping an aligned word seeks to that moment when playback is enabled. Adaptive and Hindi modes retry once with an English prompt only when the Hindi prompt returns no words; this can recover some code-switch clips but is not a confidence check. Synthetic clips still show word, name, and language errors, so this is a functional check, not an accuracy benchmark. Accuracy has not yet been independently validated on representative institute meetings or intended phones. Review names and important wording before sharing. The app highlights literal inaudible/unclear markers, and reviewers can select any word or phrase to mark and correct. It does not have calibrated confidence, so plausible-sounding mistakes may not be flagged automatically. This repository uses Expo Continuous Native Generation (CNG): `app.json` and its config plugins define the native projects, while generated `ios/` and `android/` folders stay out of version control. Builds generate the offline model pack from revision-pinned assets and bundle it in the app.
 

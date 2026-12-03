@@ -5,8 +5,8 @@ The repository is private. Source changes go to `main`; downloadable pilot build
 ## Publish a pilot update
 
 1. Update the app and README. For every update, increase `expo.android.versionCode` in `app.json`; also increase `expo.ios.buildNumber` when making an iPhone release. Keep `expo.version` as the user-visible version. Android refuses an APK update whose version code is not greater than the installed build.
-2. Run `npm ci`, `npx expo-doctor`, `npm run typecheck`, and `npm test`.
-3. Push the reviewed commit to `main` and wait for clean Android and iOS Release builds and their available smoke checks. If GitHub reports its billing/spending-limit block, the Android emulator job did not run; record that before distributing the APK. The private-release job depends on that emulator gate, so resolve the GitHub billing/spending limit before tagging a downloadable private release.
+2. Run `npm ci`, `npx expo-doctor`, `npm run typecheck`, `npm test`, and `npm audit --omit=dev`.
+3. Push the reviewed commit to `main` and wait for clean Android and iOS Release builds and their available smoke checks. If GitHub reports a billing/spending-limit block, builds and emulator jobs did not run; resolve it before tagging a downloadable private release. Never substitute a locally built APK for the tag-verified release artifacts; the current local Android artifact is pilot-key signed but has not passed hosted CI or institute release gates.
 4. Create and push a date-stamped prerelease tag on that commit:
 
    ```sh
@@ -20,7 +20,7 @@ The repository is private. Source changes go to `main`; downloadable pilot build
 ## Installation and updates
 
 - Android users download and install the APK. A later APK from the tagged workflow can install over it while the package ID and pilot signing key remain unchanged and its `versionCode` is higher. Never rotate or delete the signing key casually. The release Mac backup is outside the repository at `~/Library/Application Support/Afterword/Signing/afterword-pilot-upload.p12`; the password is in macOS Keychain under account `afterword-pilot` and service `com.afterword.android.keystore-password`. Keep a second copy in institute-approved encrypted key escrow before wider distribution.
-- The iOS zip is a Mac Simulator build only. Physical iPhone delivery requires an Apple Developer team, signing, and an approved route such as TestFlight or institute device distribution.
+- The iOS zip is a Mac Simulator build only. Physical iPhone delivery requires an Apple Developer team, signing, and an approved route such as TestFlight or institute device distribution. The current local iOS smoke does not run in hosted CI until that workflow completes successfully.
 - Meeting data and device-local profile stay on each phone during app updates; uninstalling the app removes its private local data. There is no cross-device sync or account recovery.
 
 The Android pilot signing key is not a Play Store upload key unless the institute explicitly adopts it through its signing policy. No App Store or Play Store upload is performed by this workflow.

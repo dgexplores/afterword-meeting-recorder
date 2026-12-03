@@ -4,6 +4,7 @@
 
 - A local profile, contacts entered in the app, meetings, speaker names, transcript, brief, and follow-up state are stored in the app's SQLite database under its private Documents directory.
 - Meeting audio is stored in the app's private Documents directory. During offline transcription a temporary WAV is written to the OS cache and deleted in the normal completion and error paths.
+- At startup, Afterword removes abandoned temporary transcription WAVs and selected-text export files that match its owned cache filename patterns. This covers process termination before normal cleanup; it does not remove persisted meeting audio or notes.
 - Offline transcription and summarization run on the device. The app does not upload recordings to an Afterword server. Sharing is explicit: the user chooses a text export and a destination in the operating system share sheet; audio is not included.
 - The optional Python processor in `server/` is a legacy, separately operated service and is not part of the current in-app processing flow. If an institute later reintroduces remote processing, it must receive explicit user consent, use institute-managed HTTPS/authentication, and follow approved retention and deletion rules.
 

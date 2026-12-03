@@ -4,7 +4,7 @@
 ![Android](https://img.shields.io/badge/Android-APK%20pilot-3DDC84?logo=android&logoColor=white)
 ![iOS](https://img.shields.io/badge/iOS-Simulator%20verified-626262?logo=apple&logoColor=white)
 
-> **Engineering preview · 3 December 2026.** Afterword turns a meeting recording into a source-linked brief, a full speaker-labelled chat, and trackable follow-ups. Start with synthetic sample meetings. Each recording requires an on-device consent acknowledgement; real meetings still need participant consent and institute recording/retention approval. Transcription runs locally and needs no institute server. Android and iOS Simulator v1.0.9 are private engineering pilot artifacts, not an approved institute production release.
+> **Engineering preview · 3 December 2026.** Afterword turns a meeting recording into a source-linked brief, a full speaker-labelled chat, and trackable follow-ups. Start with synthetic sample meetings. Each recording requires an on-device consent acknowledgement; real meetings still need participant consent and institute recording/retention approval. Transcription runs locally and needs no institute server. Android and iOS Simulator v1.1.0 are private engineering pilot artifacts, not an approved institute production release.
 
 ## See the workflow
 
@@ -16,8 +16,8 @@ Follow one meeting from local recording through speaker-labelled transcript, sou
 
 | Download | What it is |
 | --- | --- |
-| Android APK | Private GitHub prerelease: [Afterword 1.0.9](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.0.9). Pilot-key signed; versionCode 11. Android 16/API 36 offline smoke passed. Physical-device checks and institute approval remain outstanding. |
-| iOS | Included in the private [Afterword 1.0.9 prerelease](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.0.9). Version 1.0.9/build 11 passed bundled offline smoke on iPhone 18 Pro Simulator, iOS 27.2. Simulator-only; not installable on a physical iPhone. |
+| Android APK | Private GitHub prerelease: [Afterword 1.1.0](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.1.0). Pilot-key signed; versionCode 12. Android 16/API 36 offline smoke passed. Physical-device checks and institute approval remain outstanding. |
+| iOS | Included in the private [Afterword 1.1.0 prerelease](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.1.0). Version 1.1.0/build 12 passed bundled offline smoke on iPhone 18 Pro Simulator, iOS 27.2. Simulator-only; not installable on a physical iPhone. |
 | [Silent screen preview](docs/media/Afterword-current-preview.mp4) | Seven app scenes using synthetic sample content. |
 | Source | Current source and binaries are in this private repository. The GitHub prerelease is available only to repository collaborators. No app-store listing exists. |
 

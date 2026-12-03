@@ -2,7 +2,7 @@
 
 ## Current private pilot APK
 
-The signed v1.0.9 APK is available in the private [GitHub prerelease](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.0.9) and in the local handoff at `outputs/v1.0.9/Afterword-Android-v1.0.9.apk`. It uses package `com.afterword.meetings`, versionCode 11, and the established pilot signing key. See `outputs/v1.0.9/SHA256SUMS` for its checksum.
+The signed v1.1.0 APK is available in the private [GitHub prerelease](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.1.0) and in the local handoff at `outputs/v1.1.0/Afterword-Android-v1.1.0.apk`. It uses package `com.afterword.meetings`, versionCode 12, and the established pilot signing key. See `outputs/v1.1.0/SHA256SUMS` for its checksum.
 
 This is a local engineering evaluation build. Use synthetic samples until the institute approves real-meeting recording and physical-device checks are complete. There is no Play Store listing, automatic updater, or public download page.
 
@@ -19,6 +19,6 @@ The signing key is backed up outside the repository at `~/Library/Application Su
 
 ## Hosted release workflow
 
-GitHub Actions builds and tests release assets before publishing `pilot-*` tags. Runs currently fail before the jobs start because of the account billing/spending-limit restriction. The v1.0.9 release is the no-cost local-build fallback: clean Android/iOS Release builds, matching signing identity, bundled model smoke checks, privacy configuration checks, checksums, and a source snapshot are verified locally before uploading the private prerelease. Hosted CI must be restored before future automated releases.
+GitHub Actions builds and tests release assets before publishing `pilot-*` tags. Runs currently fail before the jobs start because of the account billing/spending-limit restriction. The v1.1.0 release is the no-cost local-build fallback: clean Android/iOS Release builds, matching signing identity, bundled model smoke checks, privacy configuration checks, checksums, and a source snapshot are verified locally before uploading the private prerelease. Hosted CI must be restored before future automated releases.
 
 The iOS asset in the release is a Simulator build, not installable on a physical iPhone. iPhone distribution requires Apple device signing and an approved route such as TestFlight or institute device distribution. Physical-device recording, playback, battery, and thermal checks remain outstanding.

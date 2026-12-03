@@ -14,7 +14,7 @@ The repository is private. Source changes go to `main`; downloadable pilot build
    git push origin pilot-preview-YYYY-MM-DD
    ```
 
-5. GitHub Actions rebuilds both native apps from the tag when hosted billing is available. The Android job requires the four `ANDROID_KEYSTORE_*` / `ANDROID_KEY_*` Actions Secrets, signs with the stable pilot key, and uploads the APK. The iOS job packages an unsigned Simulator app. The publish job creates a private GitHub prerelease with the APK, Simulator app, source snapshot, narrated workflow pitch and poster, silent screen preview, pitch brief, README, and SHA-256 manifest. If hosted CI is blocked, follow the explicit local fallback in step 3 and preserve its evidence.
+5. GitHub Actions rebuilds both native apps from the tag when hosted billing is available. The workflow defaults to read-only repository permissions; the publish job alone receives `contents: write`. The Android job requires the four `ANDROID_KEYSTORE_*` / `ANDROID_KEY_*` Actions Secrets, signs with the stable pilot key, and uploads the APK. The iOS job packages an unsigned Simulator app. The publish job creates a private GitHub prerelease with the APK, Simulator app, source snapshot, narrated workflow pitch and poster, silent screen preview, pitch brief, README, release notes, verification and privacy/accessibility reviews, and SHA-256 manifest. If hosted CI is blocked, follow the explicit local fallback in step 3 and preserve its evidence.
 6. Open **Releases** in the private repository and download the assets. Give download access by granting repository collaborator access under **Settings → Collaborators**; do not make this repository public to distribute a pilot build.
 
 ## Installation and updates

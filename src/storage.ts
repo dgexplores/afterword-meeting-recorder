@@ -46,7 +46,27 @@ export function saveMeeting(meeting: Meeting) {
     meeting.id, JSON.stringify(meeting));
 }
 
+function purgeAbandonedTemporaryArtifacts() {
+  try {
+    const entries = Paths.cache.list();
+    for (const entry of entries) {
+      // Transcription audio and selected-text exports are intentionally temporary.
+      // A prior process can be killed before its finally block deletes them.
+      const name = entry.name;
+      if (/^afterword-[a-z0-9-]+-16k\.wav$/i.test(name) ||
+          /^Afterword-[a-z0-9_-]+-(?:brief|actions|transcript)\.txt$/i.test(name) ||
+          /^afterword-offline-smoke-result\.txt$/i.test(name)) {
+        try {
+          const file = new File(Paths.cache, name);
+          if (file.exists) file.delete();
+        } catch { /* Cache cleanup must not prevent opening the library. */ }
+      }
+    }
+  } catch { /* Cache cleanup is best effort and must not block opening the library. */ }
+}
+
 export function recoverRecordings() {
+  purgeAbandonedTemporaryArtifacts();
   const referenced = new Set(listMeetings().map(meeting => meeting.filename));
   const locations = [
     Paths.document,

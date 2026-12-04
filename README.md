@@ -133,7 +133,7 @@ xcrun simctl launch booted com.afterword.meetings
 
 For a physical iPhone, connect it, enable Developer Mode when prompted, then open `ios/Afterword.xcworkspace`. In Xcode, select the device and a team under **Signing & Capabilities**. Adjust the bundle identifier if your team cannot use the example identifier. A free Personal Team can install on test devices with short-lived provisioning, currently seven days. Institute-wide device distribution typically needs the institute’s Apple Developer team and its chosen private distribution method. Accredited institutes may qualify for a fee waiver. An iOS Simulator `.app` runs on compatible Mac simulators. Unzip it, boot an ARM64 iPhone simulator, then run `xcrun simctl install booted Afterword.app` and `xcrun simctl launch booted com.afterword.meetings`. [Apple Personal Team limits](https://developer.apple.com/help/account/basics/about-your-developer-account) · [Institute enrollment](https://developer.apple.com/help/account/membership/program-enrollment/)
 
-#### Current build verification
+#### Latest GitHub release verification · v1.2.9
 
 The current v1.2.9 Android Release APK (versionCode 22) and iOS Release Simulator app (build 22) were built from clean Expo prebuilds. Android 16/API 36 and the ARM64 iPhone 18 Pro Simulator (iOS 27.2) passed the bundled Adaptive transcription smoke, including an English language-identification result. The iOS Simulator app uses ad hoc signing so its SecureStore-backed keys work in Simulator; it is not a physical-device or App Store build. See [candidate notes](docs/CANDIDATE_1.2.9.md) for exact evidence and limits.
 

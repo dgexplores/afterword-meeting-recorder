@@ -4,7 +4,7 @@
 
 - Source app version 1.2.10 / Android versionCode 23 / iOS build 23 includes an explicit in-app warning that the bundled Hinglish fine-tune is not cleared for public, commercial, institute-wide, or app-store distribution. The generated model pack carries the same notice. See [candidate notes](CANDIDATE_1.2.10.md) and the expanded [model governance inventory](MODEL_GOVERNANCE.md).
 - Local checks passed: TypeScript typecheck; 4/4 server tests; Expo Doctor 20/20; production dependency audit 0 vulnerabilities; clean Expo prebuild; Android and iOS Simulator Release builds; clean Android API 36 and clean iOS Simulator synthetic offline smoke checks. See [candidate notes](CANDIDATE_1.2.10.md) for complete results.
-- Android APK is 399 MiB and pilot-signed with the established certificate. The iOS artifact is Simulator-only. The latest downloadable prerelease remains v1.2.9; no v1.2.10 tag or GitHub release has been created. GitHub Actions main runs continue to fail before job steps start because the account billing/spending-limit block persists.
+- Android APK is 399 MiB and pilot-signed with the established certificate. The iOS artifact is Simulator-only. The latest downloadable prerelease remains v1.2.9; no v1.2.10 tag or GitHub release has been created. The v1.2.10 Actions main run [47368288615](https://github.com/dgexplores/afterword-meeting-recorder/actions/runs/47368288615) failed before job steps started and skipped both native build jobs; the account billing/spending-limit block persists.
 
 ## v1.2.9 candidate and local release evidence
 
@@ -124,8 +124,8 @@ The [v1.2.5 private release](https://github.com/dgexplores/afterword-meeting-rec
 - Representative, consented institute recordings in English, Hindi, and Hinglish against agreed transcription and speaker-attribution acceptance limits.
 - Complete review of the Hinglish model training corpora and exact redistribution terms before public, commercial or app-store distribution; see [model governance](MODEL_GOVERNANCE.md).
 - Institute sign-off on participant notice and consent, data retention/deletion, backup, sharing, account/device access, and signing-key custody.
-- Hosted CI/release. The current v1.2.9 main run [47362561957](https://github.com/dgexplores/afterword-meeting-recorder/actions/runs/47362561957) and tag run [47362574966](https://github.com/dgexplores/afterword-meeting-recorder/actions/runs/47362574966) failed before runner startup: initial jobs have no steps and downstream builds were skipped. No hosted checks executed; local builds and smoke checks were used for the private prerelease.
+- Hosted CI/release was unavailable for v1.2.9: its main run [47362561957](https://github.com/dgexplores/afterword-meeting-recorder/actions/runs/47362561957) and tag run [47362574966](https://github.com/dgexplores/afterword-meeting-recorder/actions/runs/47362574966) failed before runner startup. The v1.2.10 failure is recorded above. No hosted checks executed; local builds and smoke checks were used for the private v1.2.9 prerelease.
 - Signed iOS SQLCipher/SecureStore and audio-key migration, update, reopen, and recovery behavior on a physical iPhone.
 - Institute identity, shared workspace, cross-device sync, centralized deletion, and account recovery. App data remains local to the device; uninstall removes local data.
 
-Treat v1.2.9 as a private engineering candidate for synthetic demos and controlled evaluation. Do not use it to record real institute meetings until institute approval and the physical-device and representative-accuracy checks above pass.
+Treat v1.2.10 as a private engineering candidate for synthetic demos and controlled evaluation. Do not use it to record real institute meetings until institute approval, model rights review, and the physical-device and representative-accuracy checks above pass.

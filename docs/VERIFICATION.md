@@ -8,7 +8,7 @@
 - The local Android Release APK matches the established pilot signing certificate and the actual published v1.2.5 APK. On Android API 36, the published v1.2.5 APK accepted an in-place update to v1.2.6; the data directory, local profile and two sample meetings remained available afterward.
 - TypeScript typecheck, all 4 server tests, Expo Doctor (20/20), dependency audit (0 vulnerabilities), Android Release build, iOS Simulator Release build, signature validation, and `git diff --check` passed. The iOS app is Simulator-only.
 - The current GitHub Actions push run fails before hosted jobs start due to the repository owner's account billing/spending-limit restriction. Physical-device checks, representative accuracy validation and institute approval remain open. This candidate is not ready for production or real-meeting use.
-- See [v1.2.6 candidate notes](CANDIDATE_1.2.6.md) for complete evidence and gates. The latest downloadable release remains v1.2.5 until the local fallback bundle is published.
+- See [v1.2.6 candidate notes](CANDIDATE_1.2.6.md) for complete evidence and gates. The private prerelease is available at [pilot-v1.2.6](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.6).
 
 ## Main branch build-integrity hardening
 

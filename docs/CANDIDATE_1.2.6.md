@@ -1,6 +1,6 @@
 # Afterword 1.2.6 engineering candidate
 
-Version 1.2.6 is a candidate for synthetic-data evaluation. It is not an institute-approved production release. The latest published release is [v1.2.5](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.5) until the verified local fallback bundle is published.
+Version 1.2.6 is a private prerelease for synthetic-data evaluation. It is not an institute-approved production release. The prerelease assets are available at [pilot-v1.2.6](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.6).
 
 ## Changes
 
@@ -11,7 +11,7 @@ Version 1.2.6 is a candidate for synthetic-data evaluation. It is not an institu
 
 - iPhone 18 Pro Simulator / iOS 27.2: Release build, ad hoc signature check, clean installation and bundled offline smoke passed. The short English sample measured 0% WER; the synthetic two-speaker English sample measured 15% WER with 128 timed words. Encrypted-audio integrity, interrupted encrypted-partial recovery, and meeting-deletion cache checks passed.
 - iPhone 18 Pro Simulator / iOS 27.2: a required encoder file was truncated to zero bytes. Relaunch restored the model pack and the full two-speaker offline smoke passed.
-- Android API 36 emulator: Release APK built with the local debug signing key, installed cleanly, and passed the full Android smoke workflow. It measured 0% WER on the short English sample and 24% WER on the synthetic two-speaker English sample with 130 timed words. Encrypted-audio integrity, interrupted encrypted-partial recovery, and meeting-deletion cache checks passed.
+- Android API 36 emulator: pilot-key-signed Release APK installed cleanly and passed the full Android smoke workflow. It measured 0% WER on the short English sample and 24% WER on the synthetic two-speaker English sample with 130 timed words. Encrypted-audio integrity, interrupted encrypted-partial recovery, and meeting-deletion cache checks passed.
 - Android API 36 emulator: a required encoder file was truncated to zero bytes. The app restored the model pack, completed the full offline smoke, and left no rollback directory.
 - Android API 36 emulator: installed the published v1.2.5 APK, created a device-local profile, and updated in place to v1.2.6. Android accepted the update with the same pilot signing certificate; the app data directory and both sample meetings were retained.
 - The candidate APK's signing certificate matches the actual published v1.2.5 APK (SHA-256 `abd1d014fcaa16027475109368b15e4821deb93ad8b67eac9bea7be563e6d411`).

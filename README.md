@@ -6,7 +6,7 @@
 
 > **Engineering preview · 4 December 2026.** Afterword turns a meeting recording into a source-linked brief, a speaker-labelled transcript, and trackable follow-ups. It runs speech processing on the device and stores meeting data locally. Use the bundled synthetic samples for demos. Real meetings require participant consent and institute approval for recording, retention, deletion, and device access.
 >
-> **Current source: v1.2.11 engineering candidate, build 24.** The private candidate branch has a pilot-key-signed Android APK and a successful iOS Simulator Release build. Android API 36 first-run model setup and offline smoke passed after installing over the existing pilot-signed app. Synthetic results: short English 9% WER; 86-second English meeting 24% WER on Android and 15% on iOS Simulator. These checks do not establish accuracy on real meetings. No v1.2.11 GitHub release has been published; the latest downloadable prerelease remains [v1.2.9](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.9). See [candidate notes](docs/CANDIDATE_1.2.11.md) and [verification evidence](docs/VERIFICATION.md).
+> **Current source: v1.2.11 engineering candidate, build 24.** The private candidate branch has a pilot-key-signed Android APK and a successful iOS Simulator Release build. Android API 36 first-run model setup and offline smoke passed after installing over the existing pilot-signed app. Synthetic results: short English 9% WER; 86-second English meeting 24% WER on Android and 15% on iOS Simulator. These checks do not establish accuracy on real meetings. The private [v1.2.11 engineering prerelease](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.11) contains locally verified builds and checksums; its GitHub Actions build jobs failed before starting, so it is not hosted-CI verified. See [candidate notes](docs/CANDIDATE_1.2.11.md) and [verification evidence](docs/VERIFICATION.md).
 >
 > Adaptive mode samples up to 20 seconds near the start and selects Shruti for Hindi/Hinglish or Whisper Base for English. Short English clips use Whisper Base.en. Fast language changes later can be missed. The bundled Shruti publisher declares Apache-2.0, but the exact training-source terms still require institute review. Physical-device validation, representative language evaluation, institute approval, and hosted CI remain open. Do not use this candidate for real institute meetings.
 
@@ -21,8 +21,8 @@ Follow one meeting from local recording through speaker-labelled transcript, sou
 
 | Download | What it is |
 | --- | --- |
-| Android APK | Current v1.2.11/build 24 APK is available locally at `android/app/build/outputs/apk/release/app-release.apk` (376 MiB, pilot-key signed). It is not yet attached to a GitHub release. The latest downloadable prerelease remains [v1.2.9](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.9). |
-| iOS | v1.2.11/build 24 Release build passes for iOS Simulator. Physical iPhone signing and runtime checks are outstanding; the current build is not an installable phone package. |
+| Android APK | Private [v1.2.11 engineering prerelease](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.11). VersionCode 24, pilot-key signed, SHA-256 checked. Physical-device testing and institute approval remain outstanding. |
+| iOS | The private [v1.2.11 prerelease](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.11) includes a Simulator-only Release app zip. It cannot be installed on a physical iPhone. |
 | [Silent screen preview](docs/media/Afterword-current-preview.mp4) | Seven app scenes using synthetic sample content. |
 | Source | Current source and binaries are in this private repository. The GitHub prerelease is available only to repository collaborators. No app-store listing exists. |
 

@@ -1,10 +1,13 @@
 # Current verification
 
-## Current source candidate: v1.2.10
+## Current source candidate: v1.2.11
 
-- Source app version 1.2.10 / Android versionCode 23 / iOS build 23 includes an explicit in-app warning that the bundled Hinglish fine-tune is not cleared for public, commercial, institute-wide, or app-store distribution. The generated model pack carries the same notice. See [candidate notes](CANDIDATE_1.2.10.md) and the expanded [model governance inventory](MODEL_GOVERNANCE.md).
-- Local checks passed: TypeScript typecheck; 4/4 server tests; Expo Doctor 20/20; production dependency audit 0 vulnerabilities; clean Expo prebuild; Android and iOS Simulator Release builds; clean Android API 36 and clean iOS Simulator synthetic offline smoke checks. See [candidate notes](CANDIDATE_1.2.10.md) for complete results.
-- Android APK is 399 MiB and pilot-signed with the established certificate. The iOS artifact is Simulator-only. The latest downloadable prerelease remains v1.2.9; no v1.2.10 tag or GitHub release has been created. The v1.2.10 Actions main run [47368288615](https://github.com/dgexplores/afterword-meeting-recorder/actions/runs/47368288615) failed before job steps started and skipped both native build jobs; the account billing/spending-limit block persists.
+- Source app version 1.2.11 / Android versionCode 24 / iOS build 24. The former Whisper Base Hinglish fine-tune is removed; current Hindi/Hinglish processing uses Shruti/Cactus, with Whisper Base for English and Whisper Base.en for short English clips. See [candidate notes](CANDIDATE_1.2.11.md) and [model governance](MODEL_GOVERNANCE.md).
+- Local checks passed: TypeScript typecheck; 4/4 server tests; Expo Doctor 20/20; production dependency audit 0 vulnerabilities; Android and iOS Simulator Release builds; `git diff --check`; signed Android emulator install/update and first-run model setup.
+- Android API 36 synthetic offline smoke passed on the pilot-signed APK: short English 9% WER, 1 speaker, 11 timed words; 86-second English meeting 24% WER, 2 speakers, 130 timed words; language identification `en`; encrypted audio integrity, interrupted partial recovery, deletion and decrypted-cache cleanup passed. APK SHA-256 `e3d6c70250550419393fcc007613bfe34e3ae091960af85ccb509e84f18f79a8`; signer SHA-256 `abd1d014fcaa16027475109368b15e4821deb93ad8b67eac9bea7be563e6d411` matches the established pilot key.
+- iPhone 18 Pro Simulator / iOS 27.2 smoke passed for the previous source build with the same model pack: short English 9% WER; 86-second English meeting 15% WER, 2 speakers, 128 timed words; language identification `en`; encrypted integrity, recovery and deletion checks passed. The v1.2.11 current-source iOS Simulator Release rebuild also succeeded. No physical iPhone runtime was tested.
+- The APK is a local ignored build artifact; no v1.2.11 GitHub release is published. The latest downloadable prerelease remains v1.2.9. `gh run list` shows no Actions run for the candidate branch.
+- Still outstanding: physical Android/iPhone checks; representative consented institute speech accuracy; institute approval of consent, retention, deletion, sharing and device access; Shruti/MUCS/Vaani provenance review; hosted CI and iOS phone signing. Do not use this candidate for real institute meetings until those gates pass.
 
 ## v1.2.9 candidate and local release evidence
 
@@ -122,10 +125,10 @@ The [v1.2.5 private release](https://github.com/dgexplores/afterword-meeting-rec
 
 - Physical Android and iPhone recording/playback, interruption and screen-lock behavior, backup/restore, recovery after process death, battery, heat, notifications, and accessibility services. Current iOS delivery is simulator-only.
 - Representative, consented institute recordings in English, Hindi, and Hinglish against agreed transcription and speaker-attribution acceptance limits.
-- Complete review of the Hinglish model training corpora and exact redistribution terms before public, commercial or app-store distribution; see [model governance](MODEL_GOVERNANCE.md).
+- Institute review of Shruti/MUCS/Vaani model provenance and applicable distribution terms; see [model governance](MODEL_GOVERNANCE.md).
 - Institute sign-off on participant notice and consent, data retention/deletion, backup, sharing, account/device access, and signing-key custody.
-- Hosted CI/release was unavailable for v1.2.9: its main run [47362561957](https://github.com/dgexplores/afterword-meeting-recorder/actions/runs/47362561957) and tag run [47362574966](https://github.com/dgexplores/afterword-meeting-recorder/actions/runs/47362574966) failed before runner startup. The v1.2.10 failure is recorded above. No hosted checks executed; local builds and smoke checks were used for the private v1.2.9 prerelease.
+- Hosted CI/release was unavailable for v1.2.9: its main run [47362561957](https://github.com/dgexplores/afterword-meeting-recorder/actions/runs/47362561957) and tag run [47362574966](https://github.com/dgexplores/afterword-meeting-recorder/actions/runs/47362574966) failed before runner startup. The current v1.2.11 branch has no hosted Actions run. No hosted checks executed; the candidate was verified with local builds and smoke checks.
 - Signed iOS SQLCipher/SecureStore and audio-key migration, update, reopen, and recovery behavior on a physical iPhone.
 - Institute identity, shared workspace, cross-device sync, centralized deletion, and account recovery. App data remains local to the device; uninstall removes local data.
 
-Treat v1.2.10 as a private engineering candidate for synthetic demos and controlled evaluation. Do not use it to record real institute meetings until institute approval, model rights review, and the physical-device and representative-accuracy checks above pass.
+Treat v1.2.11 as a private engineering candidate for synthetic demos and controlled evaluation. Do not use it to record real institute meetings until institute approval, model rights review, and the physical-device and representative-accuracy checks above pass.

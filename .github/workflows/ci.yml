@@ -239,6 +239,35 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+  iphone-runtime-compatibility:
+    needs: [checks, offline-model-pack]
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - name: Select Xcode 27.2
+        run: sudo xcode-select --switch /Applications/Xcode_27.2.app
+      - name: Verify iPhoneOS Cactus runtime deployment target
+        run: |
+          archive=modules/afterword-audio/ios/vendor/cactus/CactusRuntime.xcframework/ios-arm64/libcactus.a
+          test -s "$archive"
+          object_dir=$(mktemp -d)
+          trap 'rm -rf "$object_dir"' EXIT
+          (cd "$object_dir" && ar -x "$GITHUB_WORKSPACE/$archive" cactus.cpp.o)
+          object_minimum=$(xcrun vtool -show-build "$object_dir/cactus.cpp.o" | awk '$1 == "minos" { print $2; exit }')
+          app_minimum=$(awk '/IPHONEOS_DEPLOYMENT_TARGET = / { gsub(";", "", $3); print $3; exit }' ios/Afterword.xcodeproj/project.pbxproj)
+          if [ -z "$object_minimum" ] || [ -z "$app_minimum" ]; then
+            echo "Could not determine iOS deployment versions for the bundled Cactus runtime." >&2
+            exit 1
+          fi
+          compatible_minimum=$(printf '%s\n%s\n' "$object_minimum" "$app_minimum" | sort -V | tail -1)
+          if [ "$compatible_minimum" != "$app_minimum" ]; then
+            echo "Bundled Cactus object requires iOS $object_minimum; app minimum is iOS $app_minimum." >&2
+            echo "Do not distribute an iPhone app until the runtime is rebuilt for the supported iOS range." >&2
+            exit 1
+          fi
+          echo "Cactus object iOS minimum $object_minimum is compatible with app minimum $app_minimum."
+
   android-emulator-smoke:
     needs: [android-release]
     runs-on: ubuntu-24.04
@@ -290,7 +319,7 @@ jobs:
 
   publish-pilot-release:
     if: startsWith(github.ref, 'refs/tags/pilot-')
-    needs: [checks, android-release, ios-release, android-emulator-smoke]
+    needs: [checks, android-release, ios-release, android-emulator-smoke, iphone-runtime-compatibility]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -327,13 +356,15 @@ jobs:
           checksum_asset="SHA256SUMS-v$release_version.txt"
           android_symbols_asset="Afterword-Android-R8-Mapping-$release_version.zip"
           ios_symbols_asset="Afterword-iOS-Simulator-dSYM-$release_version.zip"
-          echo "RELEASE_NOTES_PATH=$release_notes" >> "$GITHUB_ENV"
-          echo "ANDROID_ASSET=$android_asset" >> "$GITHUB_ENV"
-          echo "IOS_ASSET=$ios_asset" >> "$GITHUB_ENV"
-          echo "SOURCE_ASSET=$source_asset" >> "$GITHUB_ENV"
-          echo "CHECKSUM_ASSET=$checksum_asset" >> "$GITHUB_ENV"
-          echo "ANDROID_SYMBOLS_ASSET=$android_symbols_asset" >> "$GITHUB_ENV"
-          echo "IOS_SYMBOLS_ASSET=$ios_symbols_asset" >> "$GITHUB_ENV"
+          {
+            echo "RELEASE_NOTES_PATH=$release_notes"
+            echo "ANDROID_ASSET=$android_asset"
+            echo "IOS_ASSET=$ios_asset"
+            echo "SOURCE_ASSET=$source_asset"
+            echo "CHECKSUM_ASSET=$checksum_asset"
+            echo "ANDROID_SYMBOLS_ASSET=$android_symbols_asset"
+            echo "IOS_SYMBOLS_ASSET=$ios_symbols_asset"
+          } >> "$GITHUB_ENV"
           git archive --format=zip --prefix="afterword-meeting-recorder-$release_version/" --output="release/$source_asset" "$GITHUB_SHA"
           cp docs/media/Afterword-current-preview.mp4 release/Afterword-current-preview.mp4
           cp docs/media/Afterword-Workflow-Pitch.mp4 release/Afterword-Workflow-Pitch.mp4

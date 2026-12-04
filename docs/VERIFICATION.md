@@ -1,5 +1,14 @@
 # Current verification
 
+## Active unpublished candidate: v1.2.6
+
+- Version 1.2.6 / Android versionCode 19 / iOS build 19 is an unpublished engineering candidate. The latest downloadable private release remains [v1.2.5](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.5).
+- Model-pack recovery now rejects empty required files and uses fresh filesystem directory handles for each move. iOS Simulator and Android API 36 zero-byte model corruption tests both restored the model pack and passed the bundled offline smoke.
+- iPhone 18 Pro Simulator / iOS 27.2 Release build and smoke passed (0% short-clip WER; 15% two-speaker WER, 128 timed words). Android API 36 Release APK build and full smoke passed (0% short-clip WER; 24% two-speaker WER, 130 timed words). Audio integrity, interrupted encrypted-partial recovery, and meeting-deletion cache assertions passed on both.
+- TypeScript typecheck, all 4 server tests, Expo Doctor (20/20), and dependency audit (0 vulnerabilities) passed. The local Android build is debug-key signed; the iOS app is Simulator-only.
+- The current GitHub Actions push run fails before hosted jobs start due to the repository owner's account billing/spending-limit restriction. Physical-device checks, representative accuracy validation and institute approval remain open. This candidate is not ready for production or real-meeting use.
+- See [v1.2.6 candidate notes](CANDIDATE_1.2.6.md) for complete evidence and gates.
+
 ## Main branch build-integrity hardening
 
 - `tools/prepare_offline_models.py` verifies the Whisper Base checkpoint (`ed3a0b6b1c0edf879ad9b11b1af5a0e6ab5db9205f891f668f8b0e6c6326e34e`), the Whisper Base Hinglish safetensors checkpoint (`9a8ebe03ab89ffc610ca0d724fcaa68ef229b32f1cfa2e766f58eac45019741c`), the upstream speaker-segmentation archive (`24615ee884c897d9d2ba09bb4d30da6bb1b15e685065962db5b02e76e4996488`), and the 3D-Speaker embedding (`f1ee61be04000b50392a63442e5dd9feaea7e81dddd494d3647cf1c3d88a1498`) before packaging. The generated model-pack SHA-256 is `177018d353d0424b61d5838dc7acb23226b846a3fcfc8eb972ad49431041a819`.

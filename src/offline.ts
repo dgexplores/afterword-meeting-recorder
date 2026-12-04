@@ -23,17 +23,30 @@ export function isOfflineSmokeRequested() {
 }
 
 function modelFilesReadyAt(root: Directory) {
-  const whisper = new Directory(root, 'afterword-whisper-base-attention');
-  const hinglish = new Directory(root, 'afterword-whisper-base-hinglish-attention');
-  const segmentation = new Directory(root, 'afterword-speaker-segmentation');
-  return new File(whisper, 'base-encoder.int8.onnx').exists &&
-    new File(whisper, 'base-decoder.int8.onnx').exists &&
-    new File(whisper, 'base-tokens.txt').exists &&
-    new File(hinglish, 'base-hinglish-encoder.int8.onnx').exists &&
-    new File(hinglish, 'base-hinglish-decoder.int8.onnx').exists &&
-    new File(hinglish, 'base-hinglish-tokens.txt').exists &&
-    new File(segmentation, 'model.int8.onnx').exists &&
-    new File(root, 'afterword-speaker-embedding/3dspeaker_speech_eres2net_base_sv_zh-cn_3dspeaker_16k.onnx').exists;
+  const requiredFiles = [
+    new File(root, 'afterword-whisper-base-attention/base-encoder.int8.onnx'),
+    new File(root, 'afterword-whisper-base-attention/base-decoder.int8.onnx'),
+    new File(root, 'afterword-whisper-base-attention/base-tokens.txt'),
+    new File(root, 'afterword-whisper-base-hinglish-attention/base-hinglish-encoder.int8.onnx'),
+    new File(root, 'afterword-whisper-base-hinglish-attention/base-hinglish-decoder.int8.onnx'),
+    new File(root, 'afterword-whisper-base-hinglish-attention/base-hinglish-tokens.txt'),
+    new File(root, 'afterword-speaker-segmentation/model.int8.onnx'),
+    new File(root, 'afterword-speaker-embedding/3dspeaker_speech_eres2net_base_sv_zh-cn_3dspeaker_16k.onnx'),
+  ];
+  const incompleteFiles = requiredFiles.filter(file => !file.exists || (file.size ?? 0) <= 0);
+  if (incompleteFiles.length) {
+    console.error(`[AFTERWORD_MODEL_PACK_INVALID] ${incompleteFiles.map(file => `${file.name}:${file.exists ? file.size ?? 'unknown' : 'missing'}`).join(', ')}`);
+  }
+  return incompleteFiles.length === 0;
+}
+
+function cleanPreviousModelPack() {
+  const previousModelRoot = new Directory(Paths.document, 'AfterwordOfflineModels.previous');
+  try { if (previousModelRoot.exists) previousModelRoot.delete(); } catch { /* Current valid models remain usable if cleanup fails. */ }
+}
+
+function modelDirectory(name: 'AfterwordOfflineModels' | 'AfterwordOfflineModels.previous') {
+  return new Directory(Paths.document, name);
 }
 
 function modelFilesReady() {
@@ -59,6 +72,7 @@ export function watchOfflineModels(listener: ModelStateListener) {
 
 export async function downloadOfflineModels() {
   if (modelFilesReady()) {
+    cleanPreviousModelPack();
     setModelState({ status: 'READY', progress: null, error: null, localPath: modelRoot.uri, version: 'attention-base-2026-11' });
     return;
   }
@@ -74,13 +88,14 @@ export async function downloadOfflineModels() {
 async function installBundledModels() {
   setModelState({ status: 'DOWNLOADING', progress: null, error: null, localPath: null, version: null });
   try {
-    const previousModelRoot = new Directory(Paths.document, 'AfterwordOfflineModels.previous');
+    const previousModelRoot = modelDirectory('AfterwordOfflineModels.previous');
     if (previousModelRoot.exists) {
       if (modelFilesReady()) {
         previousModelRoot.delete();
       } else {
-        if (modelRoot.exists) modelRoot.delete();
-        await previousModelRoot.move(modelRoot);
+        const damagedModelRoot = modelDirectory('AfterwordOfflineModels');
+        if (damagedModelRoot.exists) damagedModelRoot.delete();
+        await modelDirectory('AfterwordOfflineModels.previous').move(modelDirectory('AfterwordOfflineModels'));
       }
     }
     const asset = await Asset.fromModule(modelPackAsset).downloadAsync();
@@ -101,18 +116,26 @@ async function installBundledModels() {
       if (!modelFilesReadyAt(extractedModelRoot)) throw new Error('The bundled offline speech models are incomplete. Reinstall Afterword.');
       let movedPreviousModels = false;
       try {
-        if (modelRoot.exists) {
-          await modelRoot.move(previousModelRoot);
+        const currentModelRoot = modelDirectory('AfterwordOfflineModels');
+        if (currentModelRoot.exists) {
+          await currentModelRoot.move(modelDirectory('AfterwordOfflineModels.previous'));
           movedPreviousModels = true;
         }
-        await extractedModelRoot.move(modelRoot);
+        await extractedModelRoot.move(modelDirectory('AfterwordOfflineModels'));
         if (!modelFilesReady()) throw new Error('The bundled offline speech models are incomplete. Reinstall Afterword.');
       } catch (error) {
-        if (modelRoot.exists && movedPreviousModels) modelRoot.delete();
-        if (movedPreviousModels && previousModelRoot.exists) await previousModelRoot.move(modelRoot);
+        const failedModelRoot = modelDirectory('AfterwordOfflineModels');
+        if (failedModelRoot.exists && movedPreviousModels) failedModelRoot.delete();
+        const backupModelRoot = modelDirectory('AfterwordOfflineModels.previous');
+        if (movedPreviousModels && backupModelRoot.exists) {
+          await backupModelRoot.move(modelDirectory('AfterwordOfflineModels'));
+        }
         throw error;
       }
-      if (movedPreviousModels && previousModelRoot.exists) previousModelRoot.delete();
+      if (movedPreviousModels) {
+        const previousModelRootAfterMove = modelDirectory('AfterwordOfflineModels.previous');
+        if (previousModelRootAfterMove.exists) previousModelRootAfterMove.delete();
+      }
     } finally {
       if (unpackDirectory.exists) unpackDirectory.delete();
     }

@@ -23,7 +23,13 @@ The initial integrated Android release candidate used multilingual Whisper Base 
 
 ## Hindi fallback check: bundled multilingual Whisper Base
 
-On 5 December 2026, the bundled multilingual Whisper Base int8 ONNX files were evaluated offline with Sherpa ONNX 1.13.8 on the first 20 rows of Google FLEURS `hi_in` validation. The public dataset card declares CC BY 4.0 ([dataset card](https://huggingface.co/datasets/google/fleurs)); the sample audio and reference text were retrieved through the Hugging Face datasets server. With language fixed to Hindi (`hi`), the 20 read-speech clips (504 normalized reference words) scored 100.6% micro-WER using NFKC, lowercase, punctuation-to-space, and whitespace tokenization. Outputs included Romanized Hindi, Urdu-script fragments, translations into English, and unrelated text. This is a small read-speech set, not conversational Hinglish, but it is strong evidence that simply routing iOS Hindi speech to the bundled Whisper Base model is not an acceptable production fallback. Benchmark output was kept outside the app repository at `/tmp/afterword-whisper-fleurs-hi/results.jsonl`.
+On 5 December 2026, the bundled multilingual Whisper Base int8 ONNX files were evaluated offline with Sherpa ONNX 1.13.8 on the first 20 rows of Google FLEURS `hi_in` validation. The public dataset card declares CC BY 4.0 ([dataset card](https://huggingface.co/datasets/google/fleurs)); audio and reference text were retrieved through the Hugging Face datasets server and pinned to dataset revision `70bb2e84b976b7e960aa89f1c648e09c59f894dd`. With language fixed to Hindi (`hi`), the 20 read-speech clips (504 normalized reference words) scored 100.6% micro-WER using NFKC, lowercase, punctuation-to-space, and whitespace tokenization. Outputs included Romanized Hindi, Urdu-script fragments, translations into English, and unrelated text. Because the reference is Devanagari, Romanized Hindi counts as an exact-script word error even when the spoken words are similar. This is a small read-speech set, not conversational Hinglish, but it is strong evidence that simply routing iOS Hindi speech to the bundled Whisper Base model is not an acceptable production fallback. The result rows are checked in at [whisper-base-fleurs-hi-first20.jsonl](evidence/whisper-base-fleurs-hi-first20.jsonl); `tools/evaluate_hindi_fallback.py` and `tools/whisper-evaluation-requirements.txt` reproduce the evaluation. Run with Python 3.12 after the normal model pack is available:
+
+```sh
+python3.12 -m venv /tmp/afterword-whisper-eval
+/tmp/afterword-whisper-eval/bin/pip install -r tools/whisper-evaluation-requirements.txt
+/tmp/afterword-whisper-eval/bin/python tools/evaluate_hindi_fallback.py --count 20
+```
 
 ## Decision
 

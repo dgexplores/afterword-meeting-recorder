@@ -17,7 +17,7 @@ trap cleanup EXIT
 adb install -r "$apk_path"
 api_level=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
 adb shell am start -W -n com.afterword.meetings/.MainActivity \
-  -a android.intent.action.MAIN -c android.intent.category.LAUNCHER
+  -a android.intent.action.MAIN -c android.intent.category.LAUNCHER --ez afterword.offlineSmoke true
 
 window_xml="$evidence_dir/window.xml"
 screen="$evidence_dir/Afterword-Android-API${api_level}.png"
@@ -63,10 +63,7 @@ if [[ "$ready" != true ]]; then
   exit 1
 fi
 
-echo "Running two bundled synthetic clips through on-device ASR, speaker separation, and word timing..."
-adb shell am force-stop com.afterword.meetings
-adb shell am start -W -n com.afterword.meetings/.MainActivity \
-  -a android.intent.action.VIEW -d 'afterword://offline-smoke'
+echo "Waiting for first-run model setup and on-device speech smoke..."
 
 workflow_ok=false
 for _ in $(seq 1 180); do

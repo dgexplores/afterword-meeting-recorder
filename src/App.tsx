@@ -141,10 +141,15 @@ function Workspace() {
   }, []);
   useEffect(() => {
     if (!ready || !runOfflineSampleWhenReady) return;
+    if (!profile || offlineStates.some(item => item.state.status !== 'READY')) return;
     setRunOfflineSampleWhenReady(false);
     setDialog({ type: 'settings' });
     void runOfflineSampleCheck();
-  }, [ready, runOfflineSampleWhenReady]);
+  }, [ready, runOfflineSampleWhenReady, profile, offlineStates]);
+  useEffect(() => {
+    if (!ready || !profile || !runOfflineSampleWhenReady || offlineStates.some(item => item.state.status === 'READY' || item.state.status === 'DOWNLOADING' || item.state.status === 'EXTRACTING')) return;
+    void installOfflineModels();
+  }, [ready, profile, runOfflineSampleWhenReady, offlineStates]);
   useEffect(() => {
     const unsubscribe = watchOfflineModels(() => setOfflineStates(offlineModelStates()));
     return unsubscribe;

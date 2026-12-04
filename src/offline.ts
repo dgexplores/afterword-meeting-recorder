@@ -12,11 +12,13 @@ import { decryptAudioToCache } from './secureAudio';
 const modelId = 'afterword_offline_model_pack';
 const modelRoot = new Directory(Paths.document, 'AfterwordOfflineModels');
 const whisperRoot = new Directory(modelRoot, 'afterword-whisper-base-attention');
-const hinglishRoot = new Directory(modelRoot, 'afterword-whisper-base-hinglish-attention');
+const whisperEnglishRoot = new Directory(modelRoot, 'afterword-whisper-base-en-attention');
 const segmentationRoot = new Directory(modelRoot, 'afterword-speaker-segmentation');
+const shrutiFile = new File(modelRoot, 'shruti.cact');
 const modelPackAsset = require('../assets/generated/AfterwordOfflineModelPack.tar.bz2') as number;
 const listeners = new Set<ModelStateListener>();
-let modelState: ModelState = { status: 'MISSING', progress: null, error: null, localPath: null, version: 'attention-base-2026-11' };
+const modelVersion = 'whisper-base-base-en-shruti-cactus-4.1.0-2026-12';
+let modelState: ModelState = { status: 'MISSING', progress: null, error: null, localPath: null, version: modelVersion };
 let modelInstallPromise: Promise<void> | undefined;
 
 export function isOfflineSmokeRequested() {
@@ -28,9 +30,10 @@ function modelFilesReadyAt(root: Directory) {
     new File(root, 'afterword-whisper-base-attention/base-encoder.int8.onnx'),
     new File(root, 'afterword-whisper-base-attention/base-decoder.int8.onnx'),
     new File(root, 'afterword-whisper-base-attention/base-tokens.txt'),
-    new File(root, 'afterword-whisper-base-hinglish-attention/base-hinglish-encoder.int8.onnx'),
-    new File(root, 'afterword-whisper-base-hinglish-attention/base-hinglish-decoder.int8.onnx'),
-    new File(root, 'afterword-whisper-base-hinglish-attention/base-hinglish-tokens.txt'),
+    new File(root, 'afterword-whisper-base-en-attention/base.en-encoder.int8.onnx'),
+    new File(root, 'afterword-whisper-base-en-attention/base.en-decoder.int8.onnx'),
+    new File(root, 'afterword-whisper-base-en-attention/base.en-tokens.txt'),
+    new File(root, 'shruti.cact'),
     new File(root, 'afterword-speaker-segmentation/model.int8.onnx'),
     new File(root, 'afterword-speaker-embedding/3dspeaker_speech_eres2net_base_sv_zh-cn_3dspeaker_16k.onnx'),
   ];
@@ -61,7 +64,7 @@ function setModelState(state: ModelState) {
 
 export function offlineModelStates() {
   if (modelFilesReady() && modelState.status !== 'READY') {
-    modelState = { status: 'READY', progress: null, error: null, localPath: modelRoot.uri, version: 'attention-base-2026-11' };
+    modelState = { status: 'READY', progress: null, error: null, localPath: modelRoot.uri, version: modelVersion };
   }
   return [{ id: modelId, state: modelState }];
 }
@@ -74,7 +77,7 @@ export function watchOfflineModels(listener: ModelStateListener) {
 export async function downloadOfflineModels() {
   if (modelFilesReady()) {
     cleanPreviousModelPack();
-    setModelState({ status: 'READY', progress: null, error: null, localPath: modelRoot.uri, version: 'attention-base-2026-11' });
+    setModelState({ status: 'READY', progress: null, error: null, localPath: modelRoot.uri, version: modelVersion });
     return;
   }
   if (modelInstallPromise) return modelInstallPromise;
@@ -140,7 +143,7 @@ async function installBundledModels() {
     } finally {
       if (unpackDirectory.exists) unpackDirectory.delete();
     }
-    setModelState({ status: 'READY', progress: null, error: null, localPath: modelRoot.uri, version: 'attention-base-2026-11' });
+    setModelState({ status: 'READY', progress: null, error: null, localPath: modelRoot.uri, version: modelVersion });
   } catch (issue) {
     const message = issue instanceof Error ? issue.message : 'The bundled offline model pack could not be installed.';
     setModelState({ status: 'ERROR', progress: null, error: message, localPath: null, version: null });
@@ -215,7 +218,9 @@ function timedWords(tokens: string[], timestamps: number[], offset: number, turn
   return words.length ? words : undefined;
 }
 
-type SpokenWord = { text: string; start: number; speaker: string; needsReview: boolean };
+type SpokenWord = { text: string; start: number; speaker: string; needsReview: boolean; reviewReason?: 'decoder-limit' };
+type ShrutiWord = { word: string; start: number; end: number; probability?: number };
+type ShrutiWindow = { start: number; result: { text: string; words?: ShrutiWord[] } };
 
 function speakerAt(time: number, segments: DiarizationSegment[], participantCount: number) {
   if (participantCount === 1) return 'speaker-0';
@@ -265,6 +270,14 @@ function turnsFromWords(words: SpokenWord[], meetingId: string, segments: Diariz
     const last = group.words[group.words.length - 1];
     const words = group.words.map(({ text, start }) => ({ text, start }));
     const text = words.map(word => word.text).join(' ').replace(/\s+([,.;!?।])/gu, '$1').trim();
+    const unclearWords = [...(flagUnclear(text) ?? [])];
+    let cursor = 0;
+    for (const word of group.words) {
+      const from = cursor;
+      const to = from + word.text.length;
+      if (word.needsReview && to > from) unclearWords.push({ from, to });
+      cursor = to + 1;
+    }
     const segmentEnd = Math.max(...group.words.map(word => {
       const segment = segments.find(item => `speaker-${item.speaker}` === group.speaker && item.start <= word.start && item.end > word.start);
       return segment?.end ?? word.start + 0.35;
@@ -276,8 +289,8 @@ function turnsFromWords(words: SpokenWord[], meetingId: string, segments: Diariz
       speaker: group.speaker,
       text,
       words,
-      unclearWords: flagUnclear(text),
-      reviewReason: group.words.some(word => word.needsReview) ? 'decoder-limit' as const : undefined,
+      unclearWords: unclearWords.length ? unclearWords : undefined,
+      reviewReason: group.words.some(word => word.reviewReason === 'decoder-limit') ? 'decoder-limit' as const : undefined,
     };
   }).filter(turn => turn.text.length > 0);
 }
@@ -309,9 +322,9 @@ export async function processMeetingOffline(meeting: Meeting, language: Transcri
   try {
     readableRecording = await decryptAudioToCache(recording, `afterword-decrypted-process-${meeting.id}-${Date.now()}.m4a`);
     let detectedLanguage: string | undefined;
-    // A short sample is enough for language routing and bounds its temporary
-    // memory and disk use independently of meeting length.
-    if (language === 'auto' && meeting.duration >= 20) {
+    // A bounded sample supports short and long clips without decoding the full
+    // recording before the recognizer is selected.
+    if (language === 'auto' && meeting.duration > 10) {
       await Converter.convertToMonoWav(readableRecording.file.uri, languageSampleWav.uri, 16000, 20);
       try {
         detectedLanguage = Platform.OS === 'android'
@@ -335,32 +348,37 @@ export async function processMeetingOffline(meeting: Meeting, language: Transcri
       throw issue;
     }
     const wavPath = pathForNative(wav.uri);
-    // Short clips do not provide reliable language evidence. Longer Adaptive
-    // recordings use the bounded sample above to select the recognizer.
-    const useHinglish = language === 'hi' || (language === 'auto' && meeting.duration < 20) ||
-      (language === 'auto' && detectedLanguage !== 'en');
-    const modelPrefix = useHinglish ? 'base-hinglish' : 'base';
-    const asrRoot = useHinglish ? hinglishRoot : whisperRoot;
-    const encoderFile = new File(asrRoot, `${modelPrefix}-encoder.int8.onnx`);
-    const decoderFile = new File(asrRoot, `${modelPrefix}-decoder.int8.onnx`);
-    const tokensFile = new File(asrRoot, `${modelPrefix}-tokens.txt`);
-    const selectedModel = await detectSttModel(pathForNative(asrRoot.uri));
-    if (selectedModel.type !== 'whisper' || !encoderFile.exists || !decoderFile.exists || !tokensFile.exists) throw new Error('The selected offline speech model is incomplete. Reinstall Afterword or rebuild the offline model pack.');
-    const promptLanguage = useHinglish ? '' : 'en';
-    const languageCandidates = language === 'hi' ? 'hi,en' : language === 'auto' && useHinglish ? 'en,hi' : undefined;
-    const maxTokensPerSecond = useHinglish ? 10 : 6;
-    asr = await createSTT({
-      featConfig: { sampleRate: 16000, featureDim: 80 },
-      decodingMethod: 'greedy_search',
-      modelConfig: {
-        whisper: {
-          encoder: pathForNative(encoderFile.uri), decoder: pathForNative(decoderFile.uri),
-          language: promptLanguage, task: 'transcribe',
-          enableSegmentTimestamps: true, enableTokenTimestamps: true,
-        },
-        tokens: pathForNative(tokensFile.uri), numThreads: 2, provider: 'cpu', modelType: 'whisper',
-      } as any,
-    });
+    // Language ID is unreliable on very short utterances. Keep Adaptive English
+    // as the predictable default for clips under ten seconds; Hindi callers can
+    // select the explicit Hindi hint on the recording/review flow.
+    if (language === 'auto' && meeting.duration <= 10) detectedLanguage = 'en';
+    const useHindiModel = language === 'hi' || (language === 'auto' && detectedLanguage === 'hi');
+    const useShortEnglishModel = !useHindiModel && meeting.duration <= 10 &&
+      (language === 'en' || (language === 'auto' && detectedLanguage === 'en'));
+    const selectedEncoderFile = useShortEnglishModel
+      ? new File(whisperEnglishRoot, 'base.en-encoder.int8.onnx') : baseEncoderFile;
+    const selectedDecoderFile = useShortEnglishModel
+      ? new File(whisperEnglishRoot, 'base.en-decoder.int8.onnx') : baseDecoderFile;
+    const selectedTokensFile = useShortEnglishModel
+      ? new File(whisperEnglishRoot, 'base.en-tokens.txt') : baseTokensFile;
+    const useShruti = useHindiModel && await Converter.isShrutiSupported();
+    const maxTokensPerSecond = useHindiModel ? 10 : 6;
+    if (!useShruti) {
+      const selectedModel = await detectSttModel(pathForNative(whisperRoot.uri));
+      if (selectedModel.type !== 'whisper' || !selectedEncoderFile.exists || !selectedDecoderFile.exists || !selectedTokensFile.exists) throw new Error(`The bundled ${useShortEnglishModel ? 'short English' : 'multilingual'} speech model is incomplete. Reinstall Afterword or rebuild the offline model pack.`);
+      asr = await createSTT({
+        featConfig: { sampleRate: 16000, featureDim: 80 },
+        decodingMethod: 'greedy_search',
+        modelConfig: {
+          whisper: {
+            encoder: pathForNative(selectedEncoderFile.uri), decoder: pathForNative(selectedDecoderFile.uri),
+            language: language === 'en' || (language === 'auto' && detectedLanguage === 'en') ? 'en' : useHindiModel ? 'hi' : '', task: 'transcribe',
+            enableSegmentTimestamps: true, enableTokenTimestamps: true,
+          },
+          tokens: pathForNative(selectedTokensFile.uri), numThreads: 2, provider: 'cpu', modelType: 'whisper',
+        } as any,
+      });
+    }
     const segmentationFile = new File(segmentationRoot, 'model.int8.onnx');
     const embeddingFile = new File(modelRoot, 'afterword-speaker-embedding/3dspeaker_speech_eres2net_base_sv_zh-cn_3dspeaker_16k.onnx');
     if (!segmentationFile.exists || !embeddingFile.exists) throw new Error('Speaker model files are missing. Reinstall Afterword or rebuild the offline model pack.');
@@ -377,13 +395,28 @@ export async function processMeetingOffline(meeting: Meeting, language: Transcri
     // words to the diarizer. Very long windows can let one speaker's voice and
     // vocabulary contaminate the next turn; very short fragments lose context.
     const overlapSeconds = 2;
-    const chunks = await asr.transcribeFileInChunks(wavPath, {
+    const chunks = useShruti ? [] : await asr!.transcribeFileInChunks(wavPath, {
       windowSeconds: 14,
       overlapSeconds,
-      languageCandidates,
+      languageCandidates: useHindiModel ? 'hi,en' : detectedLanguage === 'en' || language === 'en' ? 'en' : undefined,
       maxTokensPerSecond,
     });
-    const spokenWords = wordsFromChunks(chunks, overlapSeconds, maxTokensPerSecond).map(word => ({
+    let shrutiWindows: ShrutiWindow[] = [];
+    const recognizedWords = useShruti
+      ? (shrutiWindows = JSON.parse(await Converter.transcribeShruti(pathForNative(shrutiFile.uri), wavPath, 'hi')) as ShrutiWindow[])
+        .flatMap((window, index, windows) => window.result.words?.map(word => ({
+          text: word.word,
+          start: window.start + word.start,
+          needsReview: (word.probability ?? 1) < 0.5,
+          lower: index === 0 ? 0 : window.start + 1,
+          upper: index + 1 < windows.length ? windows[index + 1].start + 1 : meeting.duration + 0.01,
+        })).filter(word => word.start >= word.lower && word.start < word.upper).map(({ lower: _lower, upper: _upper, ...word }) => word) ?? [])
+        .sort((a, b) => a.start - b.start)
+      : wordsFromChunks(chunks, overlapSeconds, maxTokensPerSecond).map(word => ({
+        ...word,
+        reviewReason: word.needsReview ? 'decoder-limit' as const : undefined,
+      }));
+    const spokenWords = recognizedWords.map(word => ({
       ...word,
       speaker: speakerAt(word.start, diarization, meeting.participants?.length ?? 0),
     }));
@@ -391,7 +424,10 @@ export async function processMeetingOffline(meeting: Meeting, language: Transcri
     // If the model didn't return token alignment, retain its decoded text as an
     // untimed review turn instead of discarding recognized speech.
     if (!turns.length) {
-      const fallback = chunks.filter(chunk => chunk.text.trim()).map((chunk, index) => {
+      const fallbackRows = useShruti
+        ? shrutiWindows.map(window => ({ start: window.start, end: Math.min(meeting.duration, window.start + 30), text: window.result.text }))
+        : chunks.map(chunk => ({ start: chunk.start, end: chunk.end, text: chunk.text }));
+      const fallback = fallbackRows.filter(chunk => chunk.text.trim()).map((chunk, index) => {
         const text = chunk.text.trim();
         const segment = diarization.find(item => item.start < chunk.end && item.end > chunk.start);
         return {

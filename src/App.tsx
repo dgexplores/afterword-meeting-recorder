@@ -385,8 +385,8 @@ function Workspace() {
     const smokeResult = new File(Paths.cache, 'afterword-offline-smoke-result.txt');
     if (smokeResult.exists) smokeResult.delete();
     const checks = [
-      { title: 'Short English clip', asset: sampleAudio['test-short-english'], duration: 8, participants: ['Maya'], language: 'auto' as const, reference: 'we need to set the meeting date and send the report' },
       { title: 'Two-speaker English meeting · Adaptive', asset: sampleAudio['sample-pilot'], duration: 86, participants: ['Maya', 'Jordan'], language: 'auto' as const, reference: sample.turns?.map(turn => turn.text).join(' ') ?? '' },
+      { title: 'Short English clip', asset: sampleAudio['test-short-english'], duration: 8, participants: ['Maya'], language: 'auto' as const, reference: 'we need to set the meeting date and send the report' },
     ];
     try {
       for (const [index, check] of checks.entries()) {
@@ -663,9 +663,9 @@ function Workspace() {
         {dialog.type === 'settings' && <>
           <View style={s.card}>
             <Text style={s.fieldLabel}>Transcript language</Text>
-            <Text style={s.muted}>Adaptive mode checks up to 20 seconds at the start of longer recordings to choose a likely language. One recognizer then handles the full meeting. Hindi and Hinglish can appear in Roman letters alongside English, so fast language changes later may be missed. The decoder marks some cut-off sections for review. Choose English only for English-dominant meetings. This setting is saved on this phone.</Text>
+            <Text style={s.muted}>Adaptive mode checks up to 20 seconds near the start of each recording, then chooses a recognizer for the full meeting. Hindi appears in Devanagari and English words in Latin script. Fast language changes later may be missed. Choose English only for English-dominant meetings. This setting is saved on this phone.</Text>
             {([
-              ['auto', 'Adaptive · Hindi + English'], ['en', 'English only'], ['hi', 'हिन्दी + English · Roman'],
+              ['auto', 'Adaptive · Hindi + English'], ['en', 'English only'], ['hi', 'हिन्दी + English · देवनागरी'],
             ] as const).map(([value, label]) => <Button key={value}
               label={(transcriptionLanguage === value ? '✓ ' : '') + label} variant={transcriptionLanguage === value ? 'primary' : 'outline'}
               action={() => { setTranscriptionLanguage(value); saveTranscriptionLanguage(value); }} />)}
@@ -679,30 +679,33 @@ function Workspace() {
             <Button label={downloadingModels ? 'Installing offline speech pack…' : offlineStates.every(item => item.state.status === 'READY') ? 'Offline speech pack ready' : 'Install offline speech pack · included'}
               icon={downloadingModels ? 'sync-outline' : 'download-outline'} variant={offlineStates.every(item => item.state.status === 'READY') ? 'outline' : 'primary'}
               action={() => void installOfflineModels()} />
-            <Text style={s.muted}>Adaptive mode samples up to 20 seconds at the start of longer recordings to choose the likely language and recognizer. Hindi and Hinglish use a model tuned for mixed speech and may write Hindi in Roman letters (for example, “kal milte hain”) alongside English. One recognizer handles the full recording, so fast language changes later may be missed. Sections that hit the decoder limit are marked for review, but other plausible-sounding errors may not be flagged. Listen, correct what you can confirm, and check names before sharing.</Text>
+            <Text style={s.muted}>Adaptive mode samples up to 20 seconds near the start, then uses one recognizer for the full meeting. Hindi appears in Devanagari and English words in Latin script. Fast language changes later may be missed. Some low-probability words and decoder cut-offs are marked for review, but other plausible-sounding errors may not be flagged. Listen, correct what you can confirm, and check names before sharing.</Text>
             <Text style={s.muted}>Try the bundled synthetic short English clip and two-speaker English meeting in Adaptive mode. They check transcription against known scripts, language identification, speaker separation, and word timing on this phone. These checks do not create a meeting or upload audio.</Text>
             <Button label={offlineSampleRunning ? 'Checking offline speech…' : 'Test offline speech with synthetic clips'} variant="outline" disabled={offlineSampleRunning} action={() => void runOfflineSampleCheck()} />
             {!!offlineCheck && <Text selectable style={s.small}>{offlineCheck}</Text>}
           </View>
           <View style={s.card}>
             <Text style={s.fieldLabel}>Model sources & licences</Text>
-            <Text style={s.muted}>The bundled Hinglish model includes training data whose terms are not cleared for wider distribution. Keep this build to an institute-approved evaluation until rights are confirmed or the model is replaced.</Text>
+            <Text style={s.muted}>The bundled Shruti and Cactus models declare Apache-2.0. Their publisher reports commercially usable training sources, but the MUCS rehost card and original corpus list different licences, and Vaani access has specific terms. Institute review is required before wider distribution or real-meeting use.</Text>
             <Button label={modelLicensesOpen ? 'Hide model sources' : 'View model sources'} variant="outline"
               action={() => setModelLicensesOpen(value => !value)} />
             {modelLicensesOpen && <>
               <Text style={s.small}>Whisper Base · MIT · OpenAI</Text>
               <Button label="Open Whisper licence" icon="open-outline" variant="outline"
                 action={() => void Linking.openURL('https://github.com/openai/whisper/blob/main/LICENSE').catch(() => setError('Could not open the Whisper licence link.'))} />
-              <Text style={s.small}>Whisper Base Hinglish fine-tune · MIT declared by its publisher</Text>
-              <Button label="Open Hinglish model card" icon="open-outline" variant="outline"
-                action={() => void Linking.openURL('https://huggingface.co/abhishekgautamm/whisper-base-hinglish').catch(() => setError('Could not open the Hinglish model card.'))} />
+              <Text style={s.small}>Shruti Hindi · Apache 2.0 · Udgam Labs</Text>
+              <Button label="Open Shruti model card" icon="open-outline" variant="outline"
+                action={() => void Linking.openURL('https://huggingface.co/udgamlabs/Shruti').catch(() => setError('Could not open the Shruti model card.'))} />
+              <Text style={s.small}>Cactus native speech runtime · Apache 2.0 · Cactus Compute</Text>
+              <Button label="Open Cactus runtime source" icon="open-outline" variant="outline"
+                action={() => void Linking.openURL('https://huggingface.co/Cactus-Compute/cactus').catch(() => setError('Could not open the Cactus runtime source.'))} />
               <Text style={s.small}>Pyannote segmentation 3.0 · MIT</Text>
               <Button label="Open segmentation model card" icon="open-outline" variant="outline"
                 action={() => void Linking.openURL('https://huggingface.co/pyannote/segmentation-3.0').catch(() => setError('Could not open the segmentation model card.'))} />
               <Text style={s.small}>3D-Speaker ERes2Net · Apache 2.0</Text>
               <Button label="Open 3D-Speaker licence" icon="open-outline" variant="outline"
                 action={() => void Linking.openURL('https://github.com/modelscope/3D-Speaker/blob/main/LICENSE').catch(() => setError('Could not open the 3D-Speaker licence.'))} />
-              <Text style={s.small}>Some reported sources have research-only or noncommercial terms; others remain unclear. MIT on the model listing does not clear the training data. This bundled model is not cleared for public, commercial, institute-wide, or app-store distribution. See the governance record before sharing this build.</Text>
+              <Text style={s.small}>The publisher's Shruti notice identifies MUCS 2021 with CC-BY-4.0 on a rehosted card but CC-BY-SA-4.0 for the original corpus. Vaani was accessed under a commercial-use option. Review the exact terms and required attribution with the institute before distributing this build.</Text>
             </>}
           </View>
         </>}

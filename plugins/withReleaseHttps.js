@@ -19,6 +19,12 @@ def afterwordSigningConfigured = afterwordSigningValues.every { it != null && !i
 if (afterwordSigningValues.any { it != null && !it.isEmpty() } && !afterwordSigningConfigured) {
     throw new GradleException("Set all four AFTERWORD signing environment variables to sign a Release APK.")
 }
+gradle.taskGraph.whenReady { taskGraph ->
+    def appReleaseTasks = taskGraph.allTasks.any { it.project == project && it.name.toLowerCase().contains("release") }
+    if (appReleaseTasks && !afterwordSigningConfigured) {
+        throw new GradleException("Release builds require the established Afterword signing keystore; a debug-signed APK cannot update existing pilot installs.")
+    }
+}
 
 `;
     const androidMarker = 'android {\n';

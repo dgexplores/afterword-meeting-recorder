@@ -117,6 +117,15 @@ jobs:
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30
+      - name: Package Android R8 mapping
+        run: zip -9 android/app/build/outputs/mapping/release/Afterword-Android-R8-Mapping.zip android/app/build/outputs/mapping/release/mapping.txt
+      - name: Upload Android R8 mapping
+        uses: actions/upload-artifact@v6
+        with:
+          name: afterword-android-r8-mapping
+          path: android/app/build/outputs/mapping/release/Afterword-Android-R8-Mapping.zip
+          if-no-files-found: error
+          retention-days: 90
 
   ios-release:
     needs: [checks, offline-model-pack]
@@ -202,6 +211,7 @@ jobs:
         run: |
           cd /tmp/afterword-ios/Build/Products/Release-iphonesimulator
           ditto -c -k --sequesterRsrc --keepParent Afterword.app /tmp/Afterword-iOS-Simulator.zip
+          ditto -c -k --sequesterRsrc --keepParent Afterword.app.dSYM /tmp/Afterword-iOS-Simulator-dSYM.zip
       - name: Upload iOS Simulator release app
         uses: actions/upload-artifact@v6
         with:
@@ -209,6 +219,13 @@ jobs:
           path: /tmp/Afterword-iOS-Simulator.zip
           if-no-files-found: error
           retention-days: 30
+      - name: Upload iOS Simulator dSYM
+        uses: actions/upload-artifact@v6
+        with:
+          name: afterword-ios-simulator-dsym
+          path: /tmp/Afterword-iOS-Simulator-dSYM.zip
+          if-no-files-found: error
+          retention-days: 90
       - name: Upload iOS Simulator smoke evidence
         if: always()
         uses: actions/upload-artifact@v6
@@ -284,10 +301,20 @@ jobs:
         with:
           name: afterword-android-release-apk
           path: release
+      - name: Download Android R8 mapping
+        uses: actions/download-artifact@v6
+        with:
+          name: afterword-android-r8-mapping
+          path: release
       - name: Download iOS Simulator app
         uses: actions/download-artifact@v6
         with:
           name: afterword-ios-simulator-release
+          path: release
+      - name: Download iOS Simulator dSYM
+        uses: actions/download-artifact@v6
+        with:
+          name: afterword-ios-simulator-dsym
           path: release
       - name: Assemble release bundle
         run: |
@@ -298,11 +325,15 @@ jobs:
           ios_asset="Afterword-iOS-Simulator-$release_version.zip"
           source_asset="Afterword-Source-$release_version.zip"
           checksum_asset="SHA256SUMS-v$release_version.txt"
+          android_symbols_asset="Afterword-Android-R8-Mapping-$release_version.zip"
+          ios_symbols_asset="Afterword-iOS-Simulator-dSYM-$release_version.zip"
           echo "RELEASE_NOTES_PATH=$release_notes" >> "$GITHUB_ENV"
           echo "ANDROID_ASSET=$android_asset" >> "$GITHUB_ENV"
           echo "IOS_ASSET=$ios_asset" >> "$GITHUB_ENV"
           echo "SOURCE_ASSET=$source_asset" >> "$GITHUB_ENV"
           echo "CHECKSUM_ASSET=$checksum_asset" >> "$GITHUB_ENV"
+          echo "ANDROID_SYMBOLS_ASSET=$android_symbols_asset" >> "$GITHUB_ENV"
+          echo "IOS_SYMBOLS_ASSET=$ios_symbols_asset" >> "$GITHUB_ENV"
           git archive --format=zip --prefix="afterword-meeting-recorder-$release_version/" --output="release/$source_asset" "$GITHUB_SHA"
           cp docs/media/Afterword-current-preview.mp4 release/Afterword-current-preview.mp4
           cp docs/media/Afterword-Workflow-Pitch.mp4 release/Afterword-Workflow-Pitch.mp4
@@ -316,7 +347,9 @@ jobs:
           cd release
           mv app-release.apk "$android_asset"
           mv Afterword-iOS-Simulator.zip "$ios_asset"
-          sha256sum "$android_asset" "$ios_asset" "$source_asset" Afterword-current-preview.mp4 Afterword-Workflow-Pitch.mp4 Afterword-workflow-map.png Afterword-README.md Afterword-Pitch-Brief.md "PILOT_RELEASE_NOTES_$release_version.md" Afterword-Verification.md Afterword-Accessibility-Review.md Afterword-Privacy-and-Security.md > "$checksum_asset"
+          mv Afterword-Android-R8-Mapping.zip "$ANDROID_SYMBOLS_ASSET"
+          mv Afterword-iOS-Simulator-dSYM.zip "$IOS_SYMBOLS_ASSET"
+          sha256sum "$android_asset" "$ios_asset" "$source_asset" "$ANDROID_SYMBOLS_ASSET" "$IOS_SYMBOLS_ASSET" Afterword-current-preview.mp4 Afterword-Workflow-Pitch.mp4 Afterword-workflow-map.png Afterword-README.md Afterword-Pitch-Brief.md "PILOT_RELEASE_NOTES_$release_version.md" Afterword-Verification.md Afterword-Accessibility-Review.md Afterword-Privacy-and-Security.md > "$checksum_asset"
       - name: Publish private pilot prerelease
         env:
           GH_TOKEN: ${{ github.token }}
@@ -324,6 +357,8 @@ jobs:
           release_args=(
             "release/$ANDROID_ASSET"
             "release/$IOS_ASSET"
+            "release/$ANDROID_SYMBOLS_ASSET"
+            "release/$IOS_SYMBOLS_ASSET"
             "release/$SOURCE_ASSET"
             release/Afterword-current-preview.mp4
             release/Afterword-Workflow-Pitch.mp4

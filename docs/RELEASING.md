@@ -7,14 +7,14 @@ The repository is private. Source changes go to `main`; downloadable pilot build
 1. Update the app and README. For every update, increase `expo.android.versionCode` and `expo.ios.buildNumber` in `app.json`. Keep `expo.version` as the user-visible version. Android refuses an APK update whose version code is not greater than the installed build.
 2. Run `npm ci`, `npx expo-doctor`, `npm run typecheck`, `npm test`, and `npm audit --omit=dev`.
 3. Push the reviewed commit to `main` and wait for clean Android and iOS Release builds and their available smoke checks. The publisher updates an existing prerelease's generated assets, which supports the local-build fallback followed by a hosted rebuild. If GitHub reports a billing/spending-limit block, hosted jobs did not run. For a time-limited no-cost pilot, a local fallback may be released only after the full local release gates in `VERIFICATION.md` pass, the Android APK is confirmed signed with the established key, all assets are checksummed, and the release is clearly marked prerelease with institute/device limits. Never describe that fallback as hosted-CI verified or institute-approved. Restore hosted CI before the next release.
-4. Create and push a date-stamped prerelease tag on that commit:
+4. Create and push the matching semantic version prerelease tag on that commit (for example, app version `1.2.8` uses `pilot-v1.2.8`):
 
    ```sh
-   git tag pilot-preview-YYYY-MM-DD
-   git push origin pilot-preview-YYYY-MM-DD
+   git tag -a pilot-vX.Y.Z -m "Afterword X.Y.Z private pilot preview"
+   git push origin pilot-vX.Y.Z
    ```
 
-5. GitHub Actions rebuilds both native apps from the tag when hosted billing is available. The workflow defaults to read-only repository permissions; the publish job alone receives `contents: write`. The Android job requires the four `ANDROID_KEYSTORE_*` / `ANDROID_KEY_*` Actions Secrets, signs with the stable pilot key, and uploads the APK. The iOS job builds and packages an ad hoc signed Simulator app and runs its local speech smoke check. The publish job creates a private GitHub prerelease with the APK, Simulator app, source snapshot, narrated workflow pitch and poster, silent screen preview, pitch brief, README, release notes, verification and privacy/accessibility reviews, and SHA-256 manifest. If hosted CI is blocked, follow the explicit local fallback in step 3 and preserve its evidence.
+5. GitHub Actions rebuilds both native apps from the tag when hosted billing is available. The workflow defaults to read-only repository permissions; the publish job alone receives `contents: write`. The Android job requires the four `ANDROID_KEYSTORE_*` / `ANDROID_KEY_*` Actions Secrets, signs with the stable pilot key, and packages the APK together with its R8 mapping file. The iOS job builds and packages an ad hoc signed Simulator app and its dSYM, then runs the local speech smoke check. The publish job creates a private GitHub prerelease with both apps, both symbol archives, the source snapshot, narrated workflow pitch and poster, silent screen preview, pitch brief, README, release notes, verification and privacy/accessibility reviews, and a SHA-256 manifest. Keep symbol archives private with the binaries. If hosted CI is blocked, follow the explicit local fallback in step 3 and preserve its evidence.
 6. Open **Releases** in the private repository and download the assets. Give download access by granting repository collaborator access under **Settings → Collaborators**; do not make this repository public to distribute a pilot build.
 
 ## Installation and updates

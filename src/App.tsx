@@ -420,10 +420,6 @@ function Workspace() {
           outputs.push(`Adaptive language identification · ${result.detectedLanguage}`);
         }
         outputs.push(`${check.title} · WER ${Math.round(errorRate * 100)}% · ${speakers.size} ${speakers.size === 1 ? 'speaker' : 'speakers'} · ${timedWords} timed ${timedWords === 1 ? 'word' : 'words'}`);
-        outputs.push(...result.turns.map(turn => {
-          const wordCount = turn.words?.length ?? 0;
-          return `${turn.start.toFixed(1)}–${turn.end.toFixed(1)}s · Speaker ${turn.speaker} · ${wordCount} timed ${wordCount === 1 ? 'word' : 'words'}: ${turn.text}`;
-        }));
       }
       const abandonedPartial = new File(Paths.document, `meeting-${randomUUID()}.m4a.enc.partial`);
       targets.push(abandonedPartial);
@@ -682,8 +678,8 @@ function Workspace() {
             <Button label={downloadingModels ? 'Installing offline speech pack…' : offlineStates.every(item => item.state.status === 'READY') ? 'Offline speech pack ready' : 'Install offline speech pack · included'}
               icon={downloadingModels ? 'sync-outline' : 'download-outline'} variant={offlineStates.every(item => item.state.status === 'READY') ? 'outline' : 'primary'}
               action={() => void installOfflineModels()} />
-            <Text style={s.muted}>Adaptive and Hindi/Hinglish modes use a model tuned for mixed speech, detect the likely language per section, and write Hindi in Roman letters (for example, “kal milte hain”) while keeping English in Latin letters. A section that hits the decoder limit is marked for review, but other plausible-sounding errors may not be flagged. Listen, correct what you can confirm, and check names and fast language switches before sharing.</Text>
-            <Text style={s.muted}>Try the bundled synthetic short English clip in adaptive mode and two-speaker English meeting in English mode. They check transcription against their known scripts, speaker separation, and word timing on this phone. These checks do not create a meeting or upload audio.</Text>
+            <Text style={s.muted}>Adaptive mode samples up to 20 seconds at the start of longer recordings to choose the likely language and recognizer. Hindi and Hinglish use a model tuned for mixed speech and may write Hindi in Roman letters (for example, “kal milte hain”) alongside English. One recognizer handles the full recording, so fast language changes later may be missed. Sections that hit the decoder limit are marked for review, but other plausible-sounding errors may not be flagged. Listen, correct what you can confirm, and check names before sharing.</Text>
+            <Text style={s.muted}>Try the bundled synthetic short English clip and two-speaker English meeting in Adaptive mode. They check transcription against known scripts, language identification, speaker separation, and word timing on this phone. These checks do not create a meeting or upload audio.</Text>
             <Button label={offlineSampleRunning ? 'Checking offline speech…' : 'Test offline speech with synthetic clips'} variant="outline" disabled={offlineSampleRunning} action={() => void runOfflineSampleCheck()} />
             {!!offlineCheck && <Text selectable style={s.small}>{offlineCheck}</Text>}
           </View>

@@ -1,6 +1,16 @@
 # Current verification
 
-## v1.2.7 candidate and local release evidence
+## v1.2.8 candidate and local release evidence
+
+- Version 1.2.8 / Android versionCode 21 / iOS build 21 is a private synthetic-data evaluation candidate, not an institute-approved production release.
+- Adaptive mode uses a bounded first-20-second language-identification sample for longer recordings, then one recognizer for the full meeting; short clips use the Hinglish-tuned recognizer. The settings smoke report is compact and no longer displays sample transcript text.
+- Android API 36 clean emulator/update smoke passed. Adaptive synthetic English: `en`, 24% WER, 2 speakers and 130 timed words; short English: 0% WER, 1 speaker and 11 timed words. Encryption integrity, interrupted encrypted-partial recovery, and deletion-cache checks passed.
+- iPhone 18 Pro Simulator / iOS 27.2 signed Release smoke passed. Adaptive synthetic English: `en`, 15% WER, 2 speakers and 128 timed words; short English: 0% WER, 1 speaker and 11 timed words. Encryption integrity, interrupted encrypted-partial recovery, and deletion-cache checks passed.
+- Android APK is pilot-key signed and retains the established certificate. Android R8 mapping and iOS Simulator dSYM symbols are packaged for crash symbolication. The iOS app remains Simulator-only.
+- Typecheck, 4 server tests, Expo Doctor (20/20), production dependency audit (0 vulnerabilities), clean prebuild, Android/iOS Simulator Release builds, smoke checks, and `git diff --check` passed locally.
+- Physical-device recording/playback, representative institute accuracy, hosted GitHub Actions, and institute approval remain open. See [v1.2.8 candidate notes](CANDIDATE_1.2.8.md). Do not use for real institute meetings until the institute approves and those gates pass.
+
+## Historical v1.2.7 candidate and local release evidence
 
 - Version 1.2.7 / Android versionCode 20 / iOS build 20 is a synthetic-data evaluation candidate, not an institute-approved production release.
 - Adaptive transcription identifies language from a maximum 20-second temporary WAV sample on both platforms. iOS uses the bundled Sherpa Expo language identifier; Android uses a small native bridge to the same Sherpa engine. The temporary sample is removed after processing.
@@ -11,14 +21,12 @@
 
 ## v1.2.6 candidate and local release evidence
 
-## v1.2.6 candidate and local release evidence
-
 - Version 1.2.6 / Android versionCode 19 / iOS build 19 is a synthetic-data evaluation candidate. It is not an institute-approved production release.
 - Model-pack recovery now rejects empty required files and uses fresh filesystem directory handles for each move. iOS Simulator and Android API 36 zero-byte model corruption tests both restored the model pack and passed the bundled offline smoke.
 - iPhone 18 Pro Simulator / iOS 27.2 Release build and smoke passed (0% short-clip WER; 15% two-speaker WER, 128 timed words). Android API 36 Release APK build and full smoke passed (0% short-clip WER; 24% two-speaker WER, 130 timed words). Audio integrity, interrupted encrypted-partial recovery, and meeting-deletion cache assertions passed on both.
 - The local Android Release APK matches the established pilot signing certificate and the actual published v1.2.5 APK. On Android API 36, the published v1.2.5 APK accepted an in-place update to v1.2.6; the data directory, local profile and two sample meetings remained available afterward.
 - TypeScript typecheck, all 4 server tests, Expo Doctor (20/20), dependency audit (0 vulnerabilities), Android Release build, iOS Simulator Release build, signature validation, and `git diff --check` passed. The iOS app is Simulator-only.
-- The current GitHub Actions push run fails before hosted jobs start due to the repository owner's account billing/spending-limit restriction. Physical-device checks, representative accuracy validation and institute approval remain open. This candidate is not ready for production or real-meeting use.
+- At v1.2.6, the GitHub Actions push run failed before hosted jobs start because of the repository owner's account billing/spending-limit restriction. Physical-device checks, representative accuracy validation and institute approval remained open. This candidate was not ready for production or real-meeting use.
 - See [v1.2.6 candidate notes](CANDIDATE_1.2.6.md) for complete evidence and gates. The private prerelease is available at [pilot-v1.2.6](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.6).
 
 ## Main branch build-integrity hardening
@@ -27,7 +35,7 @@
 - GitHub's `checks` job now runs `npm audit --omit=dev` as part of the standard workflow. The same audit passed locally with 0 vulnerabilities; the workflow YAML parsed and the model-pack script compiled.
 - A clean model-pack build completed in isolated Python 3.12.13 with pinned requirements. Re-exported encoder files differ in SHA-256 from the previously installed pack, but their CPU ONNX Runtime KV outputs were exactly equal for the bundled 8-second English clip (maximum absolute difference 0.0). The regenerated base decoder, Hinglish decoder, token, segmentation, and speaker-embedding files match the previously installed pack. This verifies runtime output on the tested sample; it does not claim bit-identical export files or wider accuracy equivalence.
 - Clean Android 16/API 36 and iPhone 18 Pro Simulator/iOS 27.2 installs both passed the bundled offline smoke and per-meeting cache deletion checks. See [v1.2.4 candidate evidence](CANDIDATE_1.2.4.md).
-- The GitHub Actions workflow is configured, but its latest runs fail before runner startup because of an account payment/spending-limit restriction. Local Release builds and checks were used; hosted CI remains outstanding.
+- At the time of the v1.2.4/v1.2.5 commits, GitHub Actions failed before runner startup because of the account payment/spending-limit restriction. Local Release builds and checks were used; hosted CI remained outstanding.
 - After the v1.2.5 tag, static review found and fixed two workflow defects on `main`: the iOS smoke parser expected an obsolete result string, and release publication could not update an existing local fallback prerelease. YAML and embedded shell scripts parse, and the updated iOS match was checked against the simulator's actual smoke result. Hosted execution remains unverified.
 
 ## v1.2.3 meeting deletion cache fix
@@ -49,7 +57,9 @@ These results are local emulator and Simulator evidence. Physical-device, instit
 
 The device, institute approval, representative accuracy, and hosted CI gates below remain open. These local checks do not make this a production release.
 
-**Date:** 4 December 2026. **Current candidate:** Afterword 1.2.5 (Android versionCode 18; iOS build 18), published as a private prerelease. It is not an approved production release. It has not passed hosted CI, representative real-meeting accuracy review, physical-device validation, or institute approval.
+## Historical v1.2.5 candidate evidence
+
+The v1.2.5 candidate was published on 4 December 2026 at Android versionCode 18 / iOS build 18. The newer v1.2.8 candidate and current production gates are documented at the top of this file.
 
 The [v1.2.5 private release](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.5) contains the APK, Simulator archive, matching source snapshot, checksum manifest, smoke evidence, and release notes. See [candidate notes](CANDIDATE_1.2.5.md) for the scope and limitations.
 
@@ -97,8 +107,8 @@ The [v1.2.5 private release](https://github.com/dgexplores/afterword-meeting-rec
 - Physical Android and iPhone recording/playback, interruption and screen-lock behavior, backup/restore, recovery after process death, battery, heat, notifications, and accessibility services. Current iOS delivery is simulator-only.
 - Representative, consented institute recordings in English, Hindi, and Hinglish against agreed transcription and speaker-attribution acceptance limits.
 - Institute sign-off on participant notice and consent, data retention/deletion, backup, sharing, account/device access, and signing-key custody.
-- Hosted CI/release. GitHub Actions run [47156575521](https://github.com/dgexplores/afterword-meeting-recorder/actions/runs/47156575521) for commit `41ab3d8` failed before runner startup. GitHub's check annotation says recent account payments failed or the Actions spending limit must be increased; the two initial jobs have no runner and no steps, and downstream builds were skipped. No hosted checks executed. The iOS Simulator workflow was locally built and smoke-tested on this Mac.
+- Hosted CI/release. The v1.2.7 main push run [47320583858](https://github.com/dgexplores/afterword-meeting-recorder/actions/runs/47320583858) and tag run [47320615581](https://github.com/dgexplores/afterword-meeting-recorder/actions/runs/47320615581) failed before runner startup: the initial jobs have no steps, downstream builds were skipped, and no hosted checks executed. Local builds and smoke checks were used for the private prerelease.
 - Signed iOS SQLCipher/SecureStore and audio-key migration, update, reopen, and recovery behavior on a physical iPhone.
 - Institute identity, shared workspace, cross-device sync, centralized deletion, and account recovery. App data remains local to the device; uninstall removes local data.
 
-Treat v1.2.3 as a private engineering candidate for synthetic demos and controlled evaluation. Do not use it to record real institute meetings until the institute approves the process and the device and accuracy checks above pass.
+Treat v1.2.8 as a private engineering candidate for synthetic demos and controlled evaluation. Do not use it to record real institute meetings until institute approval and the physical-device and representative-accuracy checks above pass.

@@ -1,5 +1,9 @@
 # Current verification
 
+## Current source work: v1.2.12
+
+The source version is 1.2.12 / Android versionCode 25 / iOS build 25. Its updated on-device extractive summary passes `npm run typecheck`, but has not been included in a native build or runtime smoke. The downloadable, built candidate remains v1.2.11/build 24; do not treat those binaries as containing this source change. See [v1.2.12 work notes](CANDIDATE_1.2.12.md). All platform and institute approval blockers below remain open.
+
 ## Current source candidate: v1.2.11
 
 - Source app version 1.2.11 / Android versionCode 24 / iOS build 24. The former Whisper Base Hinglish fine-tune is removed; current Hindi/Hinglish processing uses Shruti/Cactus, with Whisper Base for English and Whisper Base.en for short English clips. See [candidate notes](CANDIDATE_1.2.11.md) and [model governance](MODEL_GOVERNANCE.md).

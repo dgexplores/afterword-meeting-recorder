@@ -6,8 +6,9 @@ import Converter from '../modules/afterword-audio/src/AfterwordAudioConverterMod
 import { Asset } from 'expo-asset';
 import { Directory, File, Paths } from 'expo-file-system';
 import { audioFile } from './storage';
-import { actionId, type Highlight, type Meeting, type Summary, type TranscriptionLanguage, type Turn } from './model';
+import { actionId, type Meeting, type TranscriptionLanguage, type Turn } from './model';
 import { decryptAudioToCache } from './secureAudio';
+import { summarize } from './summarize';
 
 const modelId = 'afterword_offline_model_pack';
 const modelRoot = new Directory(Paths.document, 'AfterwordOfflineModels');
@@ -154,37 +155,6 @@ async function installBundledModels() {
 function pathForNative(uri: string) {
   if (uri.startsWith('file://')) return decodeURIComponent(uri.slice('file://'.length));
   return uri;
-}
-
-function offlineSummary(turns: Turn[]): Summary {
-  const topicStop = new Set('about after again also because before could getting going have here into just like make meeting need only really said should some than that their them then there these they think this those today very want were what when where which will would your'.split(' '));
-  const cues: Array<[Highlight['kind'], RegExp]> = [
-    ['decision', /\b(?:agreed|decided|approved|settled on|decision|finalized|we will proceed)\b|निर्णय|फैसला|तय हुआ/i],
-    ['action', /\b(?:action item|i will|i'll|we will|we'll|please (?:send|share|check|confirm|update|prepare|review)|need to|by (?:monday|tuesday|wednesday|thursday|friday|tomorrow))\b|करूँगा|करूँगी|भेज दूँगा|कल तक/i],
-    ['question', /\?|\b(?:open question|unresolved|still unclear|not sure whether|kya|kaise|kab|kyun)\b|क्या|कैसे|कब|क्यों/i],
-    ['risk', /\b(?:risk|concern|blocker|issue|challenge|uncertain|dependency|at risk)\b|जोखिम|चिंता|समस्या/i],
-    ['disagreement', /\b(?:disagree|different view|push back|not convinced|on the other hand)\b|असहमत|अलग राय/i],
-  ];
-  const highlights: Highlight[] = [];
-  for (const turn of turns) {
-    const text = turn.text.trim();
-    if (text.length < 10) continue;
-    for (const [kind, cue] of cues) if (cue.test(text)) highlights.push({ kind, text, turnIds: [turn.id] });
-  }
-  const slots = new Set<string>();
-  for (const turn of turns) {
-    const key = `${Math.floor(turn.start / 60)}:${turn.speaker}`;
-    if (slots.has(key) || turn.text.trim().length < 16) continue;
-    slots.add(key);
-    if (!highlights.some(item => item.turnIds[0] === turn.id)) highlights.push({ kind: 'point', text: turn.text.trim(), turnIds: [turn.id] });
-  }
-  highlights.sort((a, b) => (turns.find(t => t.id === a.turnIds[0])?.start ?? 0) - (turns.find(t => t.id === b.turnIds[0])?.start ?? 0));
-  const words = turns.flatMap(turn => turn.text.toLowerCase().match(/[a-z]{4,}|[\u0900-\u097f]{3,}/g) ?? [])
-    .filter(word => !topicStop.has(word));
-  const counts = new Map<string, number>();
-  for (const word of words) counts.set(word, (counts.get(word) ?? 0) + 1);
-  const topic = [...counts].filter(([, count]) => count > 1).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([word]) => word).join(' · ');
-  return { topic: topic || turns[0]?.text.slice(0, 120) || 'Meeting notes', highlights };
 }
 
 function flagUnclear(text: string) {
@@ -442,7 +412,7 @@ export async function processMeetingOffline(meeting: Meeting, language: Transcri
       turns.push(...fallback);
     }
     if (!turns.length) throw new Error('No speech was recognized. The audio is still saved; check microphone quality or choose another language hint.');
-    return { turns, summary: offlineSummary(turns), detectedLanguage };
+    return { turns, summary: summarize(turns), detectedLanguage };
   } finally {
     await diarizer?.destroy();
     await languageIdentifier?.destroy();

@@ -147,7 +147,7 @@ def main() -> None:
             "Hinglish Whisper weights: abhishekgautamm/whisper-base-hinglish, MIT declared by the publisher; https://huggingface.co/abhishekgautamm/whisper-base-hinglish\n"
             "Speaker segmentation weights: pyannote/segmentation-3.0, MIT License; https://huggingface.co/pyannote/segmentation-3.0\n"
             "Speaker embedding weights: 3D-Speaker ERes2Net, Apache License 2.0; https://github.com/modelscope/3D-Speaker/blob/main/LICENSE\n"
-            "The Hinglish model card lists third-party training corpora with separate licenses and says to check those terms before commercial use. This project has not completed an independent corpus-license review; wider or commercial distribution requires that review.\n"
+            "The Hinglish fine-tune reports training data with separate terms, including sources described as research-only or noncommercial. Exact source revisions and permissions remain under review. This model is not cleared for public, commercial, institute-wide, or app-store distribution. See docs/MODEL_GOVERNANCE.md.\n"
             "The app generates this pack from the upstream checkpoint and model assets; no meeting recordings are included.\n"
         )
 

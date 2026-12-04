@@ -686,7 +686,7 @@ function Workspace() {
           </View>
           <View style={s.card}>
             <Text style={s.fieldLabel}>Model sources & licences</Text>
-            <Text style={s.muted}>Afterword includes third-party speech and speaker models. Model and training-data terms can differ; review them before wider or commercial distribution.</Text>
+            <Text style={s.muted}>The bundled Hinglish model includes training data whose terms are not cleared for wider distribution. Keep this build to an institute-approved evaluation until rights are confirmed or the model is replaced.</Text>
             <Button label={modelLicensesOpen ? 'Hide model sources' : 'View model sources'} variant="outline"
               action={() => setModelLicensesOpen(value => !value)} />
             {modelLicensesOpen && <>
@@ -702,7 +702,7 @@ function Workspace() {
               <Text style={s.small}>3D-Speaker ERes2Net · Apache 2.0</Text>
               <Button label="Open 3D-Speaker licence" icon="open-outline" variant="outline"
                 action={() => void Linking.openURL('https://github.com/modelscope/3D-Speaker/blob/main/LICENSE').catch(() => setError('Could not open the 3D-Speaker licence.'))} />
-              <Text style={s.small}>The Hinglish model card says its training corpora have separate licences. Those corpus terms still need review before commercial or public distribution.</Text>
+              <Text style={s.small}>Some reported sources have research-only or noncommercial terms; others remain unclear. MIT on the model listing does not clear the training data. This bundled model is not cleared for public, commercial, institute-wide, or app-store distribution. See the governance record before sharing this build.</Text>
             </>}
           </View>
         </>}

@@ -385,7 +385,7 @@ function Workspace() {
     if (smokeResult.exists) smokeResult.delete();
     const checks = [
       { title: 'Short English clip', asset: sampleAudio['test-short-english'], duration: 8, participants: ['Maya'], language: 'auto' as const, reference: 'we need to set the meeting date and send the report' },
-      { title: 'Two-speaker English meeting', asset: sampleAudio['sample-pilot'], duration: 86, participants: ['Maya', 'Jordan'], language: 'en' as const, reference: sample.turns?.map(turn => turn.text).join(' ') ?? '' },
+      { title: 'Two-speaker English meeting · Adaptive', asset: sampleAudio['sample-pilot'], duration: 86, participants: ['Maya', 'Jordan'], language: 'auto' as const, reference: sample.turns?.map(turn => turn.text).join(' ') ?? '' },
     ];
     try {
       for (const [index, check] of checks.entries()) {
@@ -414,7 +414,11 @@ function Workspace() {
         if (timedWords === 0) throw new Error(`${check.title} completed without aligned word timings. Keep the recording and review the transcript manually.`);
         const errorRate = englishWordErrorRate(check.reference, result.turns.map(turn => turn.text).join(' '));
         if (errorRate > 0.25) throw new Error(`${check.title} exceeded the 25% word-error smoke threshold (${Math.round(errorRate * 100)}%). Heard: ${result.turns.map(turn => turn.text).join(' ') || 'no words'}.`);
-        if (check.title === 'Two-speaker English meeting' && speakers.size !== 2) throw new Error(`The two-person roster produced ${speakers.size} known speaker labels (${[...speakers].join(', ') || 'none'}). Heard: ${result.turns.map(turn => `${turn.speaker}: ${turn.text}`).join(' | ')}. Keep the recording and review speaker labels manually.`);
+        if (check.title.startsWith('Two-speaker English meeting') && speakers.size !== 2) throw new Error(`The two-person roster produced ${speakers.size} known speaker labels (${[...speakers].join(', ') || 'none'}). Heard: ${result.turns.map(turn => `${turn.speaker}: ${turn.text}`).join(' | ')}. Keep the recording and review speaker labels manually.`);
+        if (check.language === 'auto' && check.duration >= 20) {
+          if (result.detectedLanguage !== 'en') throw new Error(`${check.title} expected Adaptive language identification to return en, received ${result.detectedLanguage || 'no result'}.`);
+          outputs.push(`Adaptive language identification · ${result.detectedLanguage}`);
+        }
         outputs.push(`${check.title} · WER ${Math.round(errorRate * 100)}% · ${speakers.size} ${speakers.size === 1 ? 'speaker' : 'speakers'} · ${timedWords} timed ${timedWords === 1 ? 'word' : 'words'}`);
         outputs.push(...result.turns.map(turn => {
           const wordCount = turn.words?.length ?? 0;
@@ -450,7 +454,7 @@ function Workspace() {
       }
       outputs.push('Meeting deletion removes playback/transcription/upload cache copies · passed');
       outputs.push('Encrypted audio integrity and decrypt round-trip · passed');
-      const checkSummaries = outputs.filter(line => checks.some(check => line.startsWith(`${check.title} ·`)));
+      const checkSummaries = outputs.filter(line => checks.some(check => line.startsWith(`${check.title} ·`)) || line.startsWith('Adaptive language identification ·'));
       outputs.push(`CHECK COMPLETE · ${checkSummaries.join(' | ')}`);
       await smokeResult.write(`PASS\n${outputs.join('\n')}`);
       setOfflineCheck(outputs.join('\n'));

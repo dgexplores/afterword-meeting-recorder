@@ -189,7 +189,8 @@ jobs:
           PY
           if [ -f "$result_file" ]; then cp "$result_file" /tmp/Afterword-iOS-Offline-Smoke-Result.txt; fi
           if [[ "$smoke_result" != PASS* ]] ||
-              ! grep -Eq '^Two-speaker English meeting · WER [0-9]+% · 2 speakers · [0-9]+ timed words$' "$result_file"; then
+              ! grep -Eq '^Two-speaker English meeting · Adaptive · WER [0-9]+% · 2 speakers · [0-9]+ timed words$' "$result_file" ||
+              ! grep -Fxq 'Adaptive language identification · en' "$result_file"; then
             echo "iOS Simulator did not complete two-speaker offline transcription with word timings." >&2
             if [ -n "$smoke_result" ]; then printf '%s\n' "$smoke_result"; fi
             cat "$log_file"

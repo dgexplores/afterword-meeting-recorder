@@ -5,6 +5,10 @@ import android.media.MediaExtractor
 import android.media.MediaFormat
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import com.k2fsa.sherpa.onnx.OfflineStream
+import com.k2fsa.sherpa.onnx.SpokenLanguageIdentification
+import com.k2fsa.sherpa.onnx.SpokenLanguageIdentificationConfig
+import com.k2fsa.sherpa.onnx.SpokenLanguageIdentificationWhisperConfig
 import java.io.File
 import java.io.RandomAccessFile
 import java.nio.ByteBuffer
@@ -17,13 +21,53 @@ class AfterwordAudioConverterModule : Module() {
     AsyncFunction("isOfflineSmokeRequested") {
       appContext.currentActivity?.intent?.getBooleanExtra("afterword.offlineSmoke", false) == true
     }
-    AsyncFunction("convertToMonoWav") { inputPath: String, outputPath: String, sampleRate: Int ->
+    AsyncFunction("convertToMonoWav") { inputPath: String, outputPath: String, sampleRate: Int, maxDurationSeconds: Double? ->
       require(sampleRate in 8000..48000) { "Unsupported output sample rate." }
-      convert(inputPath, outputPath, sampleRate)
+      require(maxDurationSeconds == null || maxDurationSeconds > 0) { "Duration limit must be positive." }
+      convert(inputPath, outputPath, sampleRate, maxDurationSeconds)
+    }
+    AsyncFunction("identifyLanguageFromMonoWav") { wavPath: String, encoderPath: String, decoderPath: String ->
+      identifyLanguage(wavPath, encoderPath, decoderPath)
     }
   }
 
-  private fun convert(input: String, output: String, targetRate: Int) {
+  private fun identifyLanguage(wavPath: String, encoderPath: String, decoderPath: String): String {
+    val file = File(wavPath.removePrefix("file://"))
+    require(file.isFile && file.length() >= 44) { "Language sample WAV is missing or incomplete." }
+    val samples: FloatArray
+    RandomAccessFile(file, "r").use { input ->
+      val header = ByteArray(44)
+      input.readFully(header)
+      val view = ByteBuffer.wrap(header).order(ByteOrder.LITTLE_ENDIAN)
+      require(String(header, 0, 4, Charsets.US_ASCII) == "RIFF" && String(header, 8, 4, Charsets.US_ASCII) == "WAVE") { "Language sample is not a WAV file." }
+      require(view.getShort(22).toInt() == 1 && view.getInt(24) == 16000 && view.getShort(34).toInt() == 16) { "Language sample must be 16 kHz mono PCM." }
+      val dataBytes = view.getInt(40).toLong() and 0xffffffffL
+      val sampleCount = minOf(dataBytes / 2, (input.length() - 44) / 2, 20L * 16000).toInt()
+      require(sampleCount > 0) { "Language sample contains no audio." }
+      val pcm = ByteArray(sampleCount * 2)
+      input.seek(44)
+      input.readFully(pcm)
+      val pcmView = ByteBuffer.wrap(pcm).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer()
+      val floats = FloatArray(sampleCount)
+      for (index in floats.indices) floats[index] = pcmView.get(index) / 32768.0f
+      samples = floats
+    }
+    val recognizer = SpokenLanguageIdentification(config = SpokenLanguageIdentificationConfig(
+      whisper = SpokenLanguageIdentificationWhisperConfig(encoder = encoderPath, decoder = decoderPath),
+      numThreads = 2, provider = "cpu",
+    ))
+    var stream: OfflineStream? = null
+    try {
+      stream = recognizer.createStream()
+      stream.acceptWaveform(samples, 16000)
+      return recognizer.compute(stream).trim()
+    } finally {
+      stream?.release()
+      recognizer.release()
+    }
+  }
+
+  private fun convert(input: String, output: String, targetRate: Int, maxDurationSeconds: Double?) {
     val inputFile = File(input.removePrefix("file://"))
     val outputFile = File(output.removePrefix("file://"))
     require(inputFile.isFile && inputFile.length() > 0) { "Recording file is missing or empty." }
@@ -58,6 +102,7 @@ class AfterwordAudioConverterModule : Module() {
       var previous = 0
       var hasPrevious = false
       var dataBytes = 0L
+      val maximumOutputSamples = maxDurationSeconds?.let { (it * targetRate).toLong() }
       val frame = ByteArray(2)
       while (!outputEnded) {
         if (!inputEnded) {
@@ -90,16 +135,19 @@ class AfterwordAudioConverterModule : Module() {
               val current = mono[n].toInt()
               if (!hasPrevious) { previous = current; hasPrevious = true; resamplePosition = 0.0 }
               while (resamplePosition < 1.0) {
+                if (maximumOutputSamples != null && dataBytes / 2 >= maximumOutputSamples) break
                 val value = (previous + (current - previous) * resamplePosition).roundToInt().coerceIn(-32768, 32767)
                 frame[0] = value.toByte(); frame[1] = (value shr 8).toByte()
                 outputStream.write(frame); dataBytes += 2
                 resamplePosition += sourceRate.toDouble() / targetRate
               }
+              if (maximumOutputSamples != null && dataBytes / 2 >= maximumOutputSamples) break
               resamplePosition -= 1.0
               previous = current
             }
           }
-          outputEnded = info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
+          outputEnded = (maximumOutputSamples != null && dataBytes / 2 >= maximumOutputSamples) ||
+            info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
           decoder.releaseOutputBuffer(outIndex, false)
         }
       }

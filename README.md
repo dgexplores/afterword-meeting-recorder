@@ -4,11 +4,11 @@
 ![Android](https://img.shields.io/badge/Android-APK%20pilot-3DDC84?logo=android&logoColor=white)
 ![iOS](https://img.shields.io/badge/iOS-Simulator%20verified-626262?logo=apple&logoColor=white)
 
-> **Engineering preview · 4 December 2026.** Afterword turns a meeting recording into a source-linked brief, a full speaker-labelled chat, and trackable follow-ups. Start with synthetic sample meetings. Each recording requires an on-device consent acknowledgement; real meetings still need participant consent and institute recording/retention approval. Transcription runs locally and needs no institute server. The latest private pilot prerelease is [v1.2.6](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.6); it is an engineering candidate, not an approved institute production release.
+> **Engineering preview · 4 December 2026.** Afterword turns a meeting recording into a source-linked brief, a full speaker-labelled chat, and trackable follow-ups. Start with synthetic sample meetings. Each recording requires an on-device consent acknowledgement; real meetings still need participant consent and institute recording/retention approval. Transcription runs locally and needs no institute server. The latest private pilot prerelease is [v1.2.7](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.7); it is an engineering candidate, not an approved institute production release.
 
-> **1.2.6 recovery hardening:** missing or empty speech-model files are detected and restored. Android and iOS simulator recovery checks pass. Physical-device checks, representative meeting accuracy, hosted CI, and institute approval remain open. See [candidate notes](docs/CANDIDATE_1.2.6.md) and [verification evidence](docs/VERIFICATION.md).
+> **1.2.7 Adaptive transcription:** longer Adaptive recordings use Whisper language identification on both platforms; Android uses the Sherpa native bridge, with only a bounded 20-second temporary sample. The synthetic English checks measured 24% WER on Android and 15% on iOS. Those are pipeline checks, not real-meeting accuracy. See [candidate notes](docs/CANDIDATE_1.2.7.md) and [verification evidence](docs/VERIFICATION.md).
 
-> **v1.2.6 evaluation limits:** synthetic two-speaker word error rates were 24% on Android and 15% on iOS; these results do not establish real-meeting accuracy. The Android APK is signed with the pilot key and passed an in-place update from v1.2.5 while retaining local app data. iOS remains Simulator-only; hosted CI, physical-device, representative-accuracy and institute-approval gates remain. See [v1.2.6 candidate evidence](docs/CANDIDATE_1.2.6.md).
+> **v1.2.7 evaluation limits:** the Android APK is signed with the pilot key and passed an in-place update from v1.2.6 while retaining local app data. iOS remains Simulator-only. Hosted CI, physical-device, representative-accuracy and institute-approval gates remain; do not use for real institute meetings until they pass. See [v1.2.7 candidate evidence](docs/CANDIDATE_1.2.7.md).
 
 > **Previous candidate:** [v1.2.1](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.1) remains available for comparison. The earlier [v1.2.0 release](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.0) is also retained.
 
@@ -22,8 +22,8 @@ Follow one meeting from local recording through speaker-labelled transcript, sou
 
 | Download | What it is |
 | --- | --- |
-| Android APK | Private GitHub prerelease: [Afterword 1.2.6](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.6). Pilot-key signed; versionCode 19. Android 16/API 36 offline smoke, model recovery, and v1.2.5 in-place update checks passed. Physical-device checks and institute approval remain outstanding. |
-| iOS | Included in the private [Afterword 1.2.6 prerelease](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.6). Version 1.2.6/build 19 passed bundled offline smoke on iPhone 18 Pro Simulator, iOS 27.2. Simulator-only; not installable on a physical iPhone. |
+| Android APK | Private GitHub prerelease: [Afterword 1.2.7](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.7). Pilot-key signed; versionCode 20. Android 16/API 36 offline smoke, language identification, recovery, and v1.2.6 in-place update checks passed. Physical-device checks and institute approval remain outstanding. |
+| iOS | Included in the private [Afterword 1.2.7 prerelease](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.7). Version 1.2.7/build 20 passed bundled offline smoke on iPhone 18 Pro Simulator, iOS 27.2. Simulator-only; not installable on a physical iPhone. |
 | [Silent screen preview](docs/media/Afterword-current-preview.mp4) | Seven app scenes using synthetic sample content. |
 | Source | Current source and binaries are in this private repository. The GitHub prerelease is available only to repository collaborators. No app-store listing exists. |
 

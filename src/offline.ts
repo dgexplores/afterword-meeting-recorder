@@ -1,6 +1,7 @@
-import SherpaOnnx, { createSTT, createOfflineSpeakerDiarization, detectSttModel } from 'expo-sherpa-onnx';
+import SherpaOnnx, { createSTT, createOfflineSpeakerDiarization, createSpokenLanguageIdentification, detectSttModel } from 'expo-sherpa-onnx';
 import type { DiarizationSegment, OfflineRecognizerChunk } from 'expo-sherpa-onnx';
 import type { ModelState, ModelStateListener } from 'expo-sherpa-onnx';
+import { Platform } from 'react-native';
 import Converter from '../modules/afterword-audio/src/AfterwordAudioConverterModule';
 import { Asset } from 'expo-asset';
 import { Directory, File, Paths } from 'expo-file-system';
@@ -288,45 +289,42 @@ export async function processMeetingOffline(meeting: Meeting, language: Transcri
   await downloadOfflineModels();
   if (!recording.exists || !recording.size) throw new Error('The saved recording is missing after installing speech models. Your other meetings are unchanged; try restoring the audio file or contact support.');
   if (!modelFilesReady()) throw new Error('Offline speech pack is not installed. Open Speech & processing and install the included pack.');
-  // Use the code-switch-tuned Whisper model for adaptive and Hindi modes. Detect
-  // English/Hindi per context window: forcing Hindi on short speech produced
-  // repeated words in synthetic checks. Candidate detection keeps Roman Hindi.
-  const useHinglish = language !== 'en';
-  const promptLanguage = language === 'en' ? 'en' : '';
-  const languageCandidates = language === 'hi' ? 'hi,en' : language === 'auto' ? 'en,hi' : undefined;
-  const maxTokensPerSecond = language === 'en' ? 6 : 10;
-  const asrRoot = useHinglish ? hinglishRoot : whisperRoot;
-  const modelPrefix = useHinglish ? 'base-hinglish' : 'base';
-  const found = await detectSttModel(pathForNative(asrRoot.uri));
-  const encoderFile = new File(asrRoot, `${modelPrefix}-encoder.int8.onnx`);
-  const decoderFile = new File(asrRoot, `${modelPrefix}-decoder.int8.onnx`);
-  const tokensFile = new File(asrRoot, `${modelPrefix}-tokens.txt`);
-  if (found.type !== 'whisper' || !encoderFile.exists || !decoderFile.exists || !tokensFile.exists) throw new Error('The bundled multilingual speech model is incomplete. Reinstall Afterword or rebuild the offline model pack.');
+  const baseEncoderFile = new File(whisperRoot, 'base-encoder.int8.onnx');
+  const baseDecoderFile = new File(whisperRoot, 'base-decoder.int8.onnx');
+  const baseTokensFile = new File(whisperRoot, 'base-tokens.txt');
+  const found = await detectSttModel(pathForNative(whisperRoot.uri));
+  if (found.type !== 'whisper' || !baseEncoderFile.exists || !baseDecoderFile.exists || !baseTokensFile.exists) throw new Error('The bundled multilingual speech model is incomplete. Reinstall Afterword or rebuild the offline model pack.');
   // expo-sherpa-onnx returns relative model paths from its iOS directory walk.
   // Resolve known pack filenames through expo-file-system so native Sherpa always
   // receives absolute paths on both platforms.
-  const encoder = pathForNative(encoderFile.uri);
-  const decoder = pathForNative(decoderFile.uri);
-  const tokensPath = pathForNative(tokensFile.uri);
+  const baseEncoder = pathForNative(baseEncoderFile.uri);
+  const baseDecoder = pathForNative(baseDecoderFile.uri);
 
   const wav = new File(Paths.cache, `afterword-${meeting.id}-16k.wav`);
-  const recognizerConfig = (prompt: string) => ({
-    featConfig: { sampleRate: 16000, featureDim: 80 },
-    decodingMethod: 'greedy_search',
-    modelConfig: {
-      whisper: {
-        encoder, decoder,
-        language: prompt, task: 'transcribe',
-        enableSegmentTimestamps: true, enableTokenTimestamps: true,
-      },
-      tokens: tokensPath, numThreads: 2, provider: 'cpu', modelType: 'whisper',
-    } as any,
-  });
-  let asr = await createSTT(recognizerConfig(promptLanguage));
+  const languageSampleWav = new File(Paths.cache, `afterword-${meeting.id}-language-sample.wav`);
+  let asr: Awaited<ReturnType<typeof createSTT>> | undefined;
   let diarizer: Awaited<ReturnType<typeof createOfflineSpeakerDiarization>> | undefined;
+  let languageIdentifier: Awaited<ReturnType<typeof createSpokenLanguageIdentification>> | undefined;
   let readableRecording: Awaited<ReturnType<typeof decryptAudioToCache>> | undefined;
   try {
     readableRecording = await decryptAudioToCache(recording, `afterword-decrypted-process-${meeting.id}-${Date.now()}.m4a`);
+    let detectedLanguage: string | undefined;
+    // A short sample is enough for language routing and bounds its temporary
+    // memory and disk use independently of meeting length.
+    if (language === 'auto' && meeting.duration >= 20) {
+      await Converter.convertToMonoWav(readableRecording.file.uri, languageSampleWav.uri, 16000, 20);
+      try {
+        detectedLanguage = Platform.OS === 'android'
+          ? await Converter.identifyLanguageFromMonoWav(pathForNative(languageSampleWav.uri), baseEncoder, baseDecoder)
+          : await (languageIdentifier = await createSpokenLanguageIdentification({
+              whisper: { encoder: baseEncoder, decoder: baseDecoder }, numThreads: 2, provider: 'cpu',
+            })).computeFromFile(pathForNative(languageSampleWav.uri));
+      } finally {
+        await languageIdentifier?.destroy();
+        languageIdentifier = undefined;
+        if (languageSampleWav.exists) languageSampleWav.delete();
+      }
+    }
     try {
       await Converter.convertToMonoWav(readableRecording.file.uri, wav.uri, 16000);
     } catch (issue) {
@@ -336,6 +334,33 @@ export async function processMeetingOffline(meeting: Meeting, language: Transcri
       }
       throw issue;
     }
+    const wavPath = pathForNative(wav.uri);
+    // Short clips do not provide reliable language evidence. Longer Adaptive
+    // recordings use the bounded sample above to select the recognizer.
+    const useHinglish = language === 'hi' || (language === 'auto' && meeting.duration < 20) ||
+      (language === 'auto' && detectedLanguage !== 'en');
+    const modelPrefix = useHinglish ? 'base-hinglish' : 'base';
+    const asrRoot = useHinglish ? hinglishRoot : whisperRoot;
+    const encoderFile = new File(asrRoot, `${modelPrefix}-encoder.int8.onnx`);
+    const decoderFile = new File(asrRoot, `${modelPrefix}-decoder.int8.onnx`);
+    const tokensFile = new File(asrRoot, `${modelPrefix}-tokens.txt`);
+    const selectedModel = await detectSttModel(pathForNative(asrRoot.uri));
+    if (selectedModel.type !== 'whisper' || !encoderFile.exists || !decoderFile.exists || !tokensFile.exists) throw new Error('The selected offline speech model is incomplete. Reinstall Afterword or rebuild the offline model pack.');
+    const promptLanguage = useHinglish ? '' : 'en';
+    const languageCandidates = language === 'hi' ? 'hi,en' : language === 'auto' && useHinglish ? 'en,hi' : undefined;
+    const maxTokensPerSecond = useHinglish ? 10 : 6;
+    asr = await createSTT({
+      featConfig: { sampleRate: 16000, featureDim: 80 },
+      decodingMethod: 'greedy_search',
+      modelConfig: {
+        whisper: {
+          encoder: pathForNative(encoderFile.uri), decoder: pathForNative(decoderFile.uri),
+          language: promptLanguage, task: 'transcribe',
+          enableSegmentTimestamps: true, enableTokenTimestamps: true,
+        },
+        tokens: pathForNative(tokensFile.uri), numThreads: 2, provider: 'cpu', modelType: 'whisper',
+      } as any,
+    });
     const segmentationFile = new File(segmentationRoot, 'model.int8.onnx');
     const embeddingFile = new File(modelRoot, 'afterword-speaker-embedding/3dspeaker_speech_eres2net_base_sv_zh-cn_3dspeaker_16k.onnx');
     if (!segmentationFile.exists || !embeddingFile.exists) throw new Error('Speaker model files are missing. Reinstall Afterword or rebuild the offline model pack.');
@@ -347,7 +372,6 @@ export async function processMeetingOffline(meeting: Meeting, language: Transcri
       clustering: { numClusters: meeting.participants?.length ? meeting.participants.length : -1, threshold: 0.5 },
       minDurationOn: 0.2, minDurationOff: 0.5,
     });
-    const wavPath = pathForNative(wav.uri);
     const diarization = await diarizer.processFile(wavPath);
     // Decode in overlapping sentence-sized windows, then attribute aligned
     // words to the diarizer. Very long windows can let one speaker's voice and
@@ -382,11 +406,13 @@ export async function processMeetingOffline(meeting: Meeting, language: Transcri
       turns.push(...fallback);
     }
     if (!turns.length) throw new Error('No speech was recognized. The audio is still saved; check microphone quality or choose another language hint.');
-    return { turns, summary: offlineSummary(turns) };
+    return { turns, summary: offlineSummary(turns), detectedLanguage };
   } finally {
     await diarizer?.destroy();
-    await asr.destroy();
+    await languageIdentifier?.destroy();
+    await asr?.destroy();
     readableRecording?.release();
     if (wav.exists) wav.delete();
+    if (languageSampleWav.exists) languageSampleWav.delete();
   }
 }

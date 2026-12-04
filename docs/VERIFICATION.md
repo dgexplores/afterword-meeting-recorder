@@ -1,5 +1,16 @@
 # Current verification
 
+## v1.2.7 candidate and local release evidence
+
+- Version 1.2.7 / Android versionCode 20 / iOS build 20 is a synthetic-data evaluation candidate, not an institute-approved production release.
+- Adaptive transcription identifies language from a maximum 20-second temporary WAV sample on both platforms. iOS uses the bundled Sherpa Expo language identifier; Android uses a small native bridge to the same Sherpa engine. The temporary sample is removed after processing.
+- iPhone 18 Pro Simulator / iOS 27.2: ad hoc signed Release build, launch, and full smoke passed. Adaptive language identification returned `en`; short English WER was 0%; the two-speaker synthetic English meeting measured 15% WER with 128 timed words. Encrypted audio integrity, interrupted encrypted-partial recovery, and deletion-cache checks passed.
+- Android API 36 emulator: pilot-key-signed Release APK installed in place over the prior v1.2.6 app. Adaptive language identification returned `en`; short English WER was 0%; the two-speaker synthetic English meeting measured 24% WER with 130 timed words. Encrypted audio integrity, interrupted encrypted-partial recovery, and deletion-cache checks passed.
+- TypeScript typecheck, all 4 server tests, Expo Doctor (20/20), dependency audit (0 vulnerabilities), clean Expo prebuild for both platforms, Android Release build, iOS Simulator Release build, and `git diff --check` passed.
+- Physical Android and iPhone validation, representative real-meeting accuracy, hosted CI, and institute policy approval remain open. This candidate is not cleared for real institute meeting use. See [v1.2.7 candidate notes](CANDIDATE_1.2.7.md).
+
+## v1.2.6 candidate and local release evidence
+
 ## v1.2.6 candidate and local release evidence
 
 - Version 1.2.6 / Android versionCode 19 / iOS build 19 is a synthetic-data evaluation candidate. It is not an institute-approved production release.

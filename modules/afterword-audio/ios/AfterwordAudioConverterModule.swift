@@ -7,7 +7,7 @@ public class AfterwordAudioConverterModule: Module {
     AsyncFunction("isOfflineSmokeRequested") { () -> Bool in
       ProcessInfo.processInfo.arguments.contains("--afterword-offline-smoke")
     }
-    AsyncFunction("convertToMonoWav") { (inputPath: String, outputPath: String, sampleRate: Int) throws in
+    AsyncFunction("convertToMonoWav") { (inputPath: String, outputPath: String, sampleRate: Int, maxDurationSeconds: Double?) throws in
       let requestedInputUrl = Self.fileUrl(inputPath)
       let inputUrl = Self.resolveInputUrl(requestedInputUrl)
       let requestedOutputUrl = Self.fileUrl(outputPath)
@@ -32,8 +32,10 @@ public class AfterwordAudioConverterModule: Module {
         throw NSError(domain: "AfterwordAudioConverter", code: 11, userInfo: [NSLocalizedDescriptionKey: "Could not create mono WAV output: \(error.localizedDescription)"])
       }
       let inputCapacity: AVAudioFrameCount = 16_384
-      while input.framePosition < input.length {
-        let remainingFrames = input.length - input.framePosition
+      let durationFrames = maxDurationSeconds.map { Int64(Double($0) * input.processingFormat.sampleRate) } ?? input.length
+      let frameLimit = min(input.length, max(0, durationFrames))
+      while input.framePosition < frameLimit {
+        let remainingFrames = frameLimit - input.framePosition
         let frameCount = AVAudioFrameCount(min(Int64(inputCapacity), remainingFrames))
         if frameCount == 0 { break }
         guard let inputBuffer = AVAudioPCMBuffer(pcmFormat: input.processingFormat, frameCapacity: inputCapacity) else { break }

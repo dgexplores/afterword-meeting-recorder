@@ -6,6 +6,9 @@ class AfterwordAudioConverterModule extends NativeModule<{}> {
   async convertToMonoWav(): Promise<void> {
     throw new Error('Offline audio conversion is available on Android and iOS only.');
   }
+  async identifyLanguageFromMonoWav(): Promise<string> {
+    throw new Error('Offline language identification is available on Android and iOS only.');
+  }
 }
 
 export default registerWebModule(AfterwordAudioConverterModule, 'AfterwordAudioConverterModule');

@@ -1,6 +1,15 @@
 # Current verification
 
-## v1.2.8 candidate and local release evidence
+## v1.2.9 candidate and local release evidence
+
+- Version 1.2.9 / Android versionCode 22 / iOS build 22 is a private synthetic-data evaluation candidate, not an institute-approved production release.
+- Adaptive-language guidance now explains language identification near the start of longer recordings followed by one recognizer over the full recording. Speech settings expose third-party model sources and identify the outstanding Hinglish training-corpus licence review.
+- Android API 36 Release APK, signed by the established pilot key, passed install/update and bundled offline smoke: Adaptive English identified as `en`, 24% WER, 2 speakers and 130 timed words; short English 0% WER and 11 timed words. Encrypted audio integrity, interrupted encrypted-partial recovery and meeting-deletion cache checks passed.
+- iPhone 18 Pro Simulator / iOS 27.2 ad hoc signed Release build passed bundled offline smoke: Adaptive English identified as `en`, 15% WER, 2 speakers and 128 timed words; short English 0% WER and 11 timed words. Encryption, recovery and cache-deletion checks passed. iOS remains Simulator-only.
+- TypeScript typecheck, all 4 server tests, Expo Doctor (20/20), dependency audit (0 vulnerabilities), clean Expo prebuild, Android/iOS Release builds and `git diff --check` passed locally.
+- Physical-device recording/playback, representative institute accuracy, institute approval, hosted GitHub Actions, physical iOS signing and the Hinglish training-corpus licensing review remain open. See [v1.2.9 candidate notes](CANDIDATE_1.2.9.md) and [model governance](MODEL_GOVERNANCE.md).
+
+## Historical v1.2.8 candidate and local release evidence
 
 - Version 1.2.8 / Android versionCode 21 / iOS build 21 is a private synthetic-data evaluation candidate, not an institute-approved production release.
 - Adaptive mode uses a bounded first-20-second language-identification sample for longer recordings, then one recognizer for the full meeting; short clips use the Hinglish-tuned recognizer. The settings smoke report is compact and no longer displays sample transcript text.
@@ -59,7 +68,7 @@ The device, institute approval, representative accuracy, and hosted CI gates bel
 
 ## Historical v1.2.5 candidate evidence
 
-The v1.2.5 candidate was published on 4 December 2026 at Android versionCode 18 / iOS build 18. The newer v1.2.8 candidate and current production gates are documented at the top of this file.
+The v1.2.5 candidate was published on 4 December 2026 at Android versionCode 18 / iOS build 18. The newer v1.2.9 candidate and current production gates are documented at the top of this file.
 
 The [v1.2.5 private release](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.5) contains the APK, Simulator archive, matching source snapshot, checksum manifest, smoke evidence, and release notes. See [candidate notes](CANDIDATE_1.2.5.md) for the scope and limitations.
 
@@ -106,9 +115,10 @@ The [v1.2.5 private release](https://github.com/dgexplores/afterword-meeting-rec
 
 - Physical Android and iPhone recording/playback, interruption and screen-lock behavior, backup/restore, recovery after process death, battery, heat, notifications, and accessibility services. Current iOS delivery is simulator-only.
 - Representative, consented institute recordings in English, Hindi, and Hinglish against agreed transcription and speaker-attribution acceptance limits.
+- Complete review of the Hinglish model training corpora and exact redistribution terms before public, commercial or app-store distribution; see [model governance](MODEL_GOVERNANCE.md).
 - Institute sign-off on participant notice and consent, data retention/deletion, backup, sharing, account/device access, and signing-key custody.
 - Hosted CI/release. The current v1.2.8 main run [47324402925](https://github.com/dgexplores/afterword-meeting-recorder/actions/runs/47324402925) and tag run [47324413764](https://github.com/dgexplores/afterword-meeting-recorder/actions/runs/47324413764) failed before runner startup: initial jobs have no steps and downstream builds were skipped. No hosted checks executed; local builds and smoke checks were used for the private prerelease.
 - Signed iOS SQLCipher/SecureStore and audio-key migration, update, reopen, and recovery behavior on a physical iPhone.
 - Institute identity, shared workspace, cross-device sync, centralized deletion, and account recovery. App data remains local to the device; uninstall removes local data.
 
-Treat v1.2.8 as a private engineering candidate for synthetic demos and controlled evaluation. Do not use it to record real institute meetings until institute approval and the physical-device and representative-accuracy checks above pass.
+Treat v1.2.9 as a private engineering candidate for synthetic demos and controlled evaluation. Do not use it to record real institute meetings until institute approval and the physical-device and representative-accuracy checks above pass.

@@ -82,6 +82,7 @@ function Workspace() {
   const [downloadingModels, setDownloadingModels] = useState(false);
   const [offlineCheck, setOfflineCheck] = useState('');
   const [offlineSampleRunning, setOfflineSampleRunning] = useState(false);
+  const [modelLicensesOpen, setModelLicensesOpen] = useState(false);
   const [runOfflineSampleWhenReady, setRunOfflineSampleWhenReady] = useState(false);
   const [error, setError] = useState('');
   const [processing, setProcessing] = useState<string>();
@@ -662,7 +663,7 @@ function Workspace() {
         {dialog.type === 'settings' && <>
           <View style={s.card}>
             <Text style={s.fieldLabel}>Transcript language</Text>
-            <Text style={s.muted}>Adaptive and Hindi/Hinglish modes detect English and Hindi in each short section, then write Hindi in Roman letters and keep English in Latin letters. The decoder checks for cut-off sections; listen to suggested reviews before sharing. Choose English only for English-dominant meetings. This setting is saved on this phone.</Text>
+            <Text style={s.muted}>Adaptive mode checks up to 20 seconds at the start of longer recordings to choose a likely language. One recognizer then handles the full meeting. Hindi and Hinglish can appear in Roman letters alongside English, so fast language changes later may be missed. The decoder marks some cut-off sections for review. Choose English only for English-dominant meetings. This setting is saved on this phone.</Text>
             {([
               ['auto', 'Adaptive · Hindi + English'], ['en', 'English only'], ['hi', 'हिन्दी + English · Roman'],
             ] as const).map(([value, label]) => <Button key={value}
@@ -682,6 +683,27 @@ function Workspace() {
             <Text style={s.muted}>Try the bundled synthetic short English clip and two-speaker English meeting in Adaptive mode. They check transcription against known scripts, language identification, speaker separation, and word timing on this phone. These checks do not create a meeting or upload audio.</Text>
             <Button label={offlineSampleRunning ? 'Checking offline speech…' : 'Test offline speech with synthetic clips'} variant="outline" disabled={offlineSampleRunning} action={() => void runOfflineSampleCheck()} />
             {!!offlineCheck && <Text selectable style={s.small}>{offlineCheck}</Text>}
+          </View>
+          <View style={s.card}>
+            <Text style={s.fieldLabel}>Model sources & licences</Text>
+            <Text style={s.muted}>Afterword includes third-party speech and speaker models. Model and training-data terms can differ; review them before wider or commercial distribution.</Text>
+            <Button label={modelLicensesOpen ? 'Hide model sources' : 'View model sources'} variant="outline"
+              action={() => setModelLicensesOpen(value => !value)} />
+            {modelLicensesOpen && <>
+              <Text style={s.small}>Whisper Base · MIT · OpenAI</Text>
+              <Button label="Open Whisper licence" icon="open-outline" variant="outline"
+                action={() => void Linking.openURL('https://github.com/openai/whisper/blob/main/LICENSE').catch(() => setError('Could not open the Whisper licence link.'))} />
+              <Text style={s.small}>Whisper Base Hinglish fine-tune · MIT declared by its publisher</Text>
+              <Button label="Open Hinglish model card" icon="open-outline" variant="outline"
+                action={() => void Linking.openURL('https://huggingface.co/abhishekgautamm/whisper-base-hinglish').catch(() => setError('Could not open the Hinglish model card.'))} />
+              <Text style={s.small}>Pyannote segmentation 3.0 · MIT</Text>
+              <Button label="Open segmentation model card" icon="open-outline" variant="outline"
+                action={() => void Linking.openURL('https://huggingface.co/pyannote/segmentation-3.0').catch(() => setError('Could not open the segmentation model card.'))} />
+              <Text style={s.small}>3D-Speaker ERes2Net · Apache 2.0</Text>
+              <Button label="Open 3D-Speaker licence" icon="open-outline" variant="outline"
+                action={() => void Linking.openURL('https://github.com/modelscope/3D-Speaker/blob/main/LICENSE').catch(() => setError('Could not open the 3D-Speaker licence.'))} />
+              <Text style={s.small}>The Hinglish model card says its training corpora have separate licences. Those corpus terms still need review before commercial or public distribution.</Text>
+            </>}
           </View>
         </>}
         {dialog.type === 'profile' && <>

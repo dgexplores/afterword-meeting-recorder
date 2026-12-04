@@ -14,7 +14,7 @@
 - iOS startup marks the Documents directory excluded from device backups. File sharing and opening Documents in place are explicitly disabled in the app configuration. Apple describes the exclusion attribute as guidance to the backup system, not a guarantee, and notes that some file operations can reset it. Validate the attribute after recording, database writes, updates, restore, and on a physical iPhone before relying on this control. See [Apple's backup guidance](https://developer.apple.com/documentation/foundation/optimizing-your-app-s-data-for-icloud-backup).
 - The optional app lock uses the device's native biometric/passcode prompt and locks the UI when the app leaves the foreground, except during active recording. It is an access screen, not application-level encryption.
 - Microphone permission is requested only when the user starts recording. The app does not request system contacts, camera, or location access.
-- The repository and GitHub prereleases are private; Android builds use the established pilot signing key. Hosted Actions run 47320583858 and 47320615581 failed before steps start, so release provenance must identify the local-build fallback.
+- The repository and GitHub prereleases are private; Android builds use the established pilot signing key. Hosted Actions runs failed before any steps started, so release provenance must identify the local-build fallback. See current run evidence in [verification](VERIFICATION.md).
 
 ## Risks and release limits
 

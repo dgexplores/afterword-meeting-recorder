@@ -4,11 +4,11 @@
 ![Android](https://img.shields.io/badge/Android-APK%20pilot-3DDC84?logo=android&logoColor=white)
 ![iOS](https://img.shields.io/badge/iOS-Simulator%20verified-626262?logo=apple&logoColor=white)
 
-> **Engineering preview · 4 December 2026.** Afterword turns a meeting recording into a source-linked brief, a full speaker-labelled chat, and trackable follow-ups. Start with synthetic sample meetings. Each recording requires an on-device consent acknowledgement; real meetings still need participant consent and institute recording/retention approval. Transcription runs locally and needs no institute server. The latest private pilot prerelease is [v1.2.8](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.8); it is an engineering candidate, not an approved institute production release.
+> **Engineering preview · 4 December 2026.** Afterword turns a meeting recording into a source-linked brief, a full speaker-labelled chat, and trackable follow-ups. Start with synthetic sample meetings. Each recording requires an on-device consent acknowledgement; real meetings still need participant consent and institute recording/retention approval. Transcription runs locally and needs no institute server. The latest private pilot prerelease is [v1.2.9](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.9); it is an engineering candidate, not an approved institute production release.
 
-> **1.2.8 Adaptive transcription:** longer Adaptive recordings use Whisper language identification on both platforms; Android uses the Sherpa native bridge, with only a bounded 20-second temporary sample. The synthetic English checks measured 24% WER on Android and 15% on iOS. Those are pipeline checks, not real-meeting accuracy. See [candidate notes](docs/CANDIDATE_1.2.8.md) and [verification evidence](docs/VERIFICATION.md).
+> **1.2.9 Adaptive transcription:** longer Adaptive recordings use Whisper language identification on both platforms; Android uses the Sherpa native bridge, with only a bounded 20-second temporary sample. The synthetic English checks measured 24% WER on Android and 15% on iOS. Those are pipeline checks, not real-meeting accuracy. See [candidate notes](docs/CANDIDATE_1.2.9.md) and [verification evidence](docs/VERIFICATION.md).
 
-> **v1.2.8 evaluation limits:** the Android APK is signed with the pilot key and passed an in-place update from v1.2.6 while retaining local app data. iOS remains Simulator-only. Hosted CI, physical-device, representative-accuracy and institute-approval gates remain; do not use for real institute meetings until they pass. See [v1.2.8 candidate evidence](docs/CANDIDATE_1.2.8.md).
+> **v1.2.9 evaluation limits:** the Android APK is signed with the pilot key and passed an in-place update from v1.2.6 while retaining local app data. iOS remains Simulator-only. Hosted CI, physical-device, representative-accuracy and institute-approval gates remain; do not use for real institute meetings until they pass. See [v1.2.9 candidate evidence](docs/CANDIDATE_1.2.9.md).
 
 > **Previous candidate:** [v1.2.7](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.7) · [v1.2.1](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.1) remains available for comparison. The earlier [v1.2.0 release](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.0) is also retained.
 
@@ -22,12 +22,14 @@ Follow one meeting from local recording through speaker-labelled transcript, sou
 
 | Download | What it is |
 | --- | --- |
-| Android APK | Private GitHub prerelease: [Afterword 1.2.8](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.8). Pilot-key signed; versionCode 21. Android 16/API 36 offline smoke, language identification, recovery, and v1.2.6 in-place update checks passed. Physical-device checks and institute approval remain outstanding. |
-| iOS | Included in the private [Afterword 1.2.8 prerelease](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.8). Version 1.2.8/build 21 passed bundled offline smoke on iPhone 18 Pro Simulator, iOS 27.2. Simulator-only; not installable on a physical iPhone. |
+| Android APK | Private GitHub prerelease: [Afterword 1.2.9](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.9). Pilot-key signed; versionCode 22. Android 16/API 36 offline smoke, language identification, recovery, and v1.2.6 in-place update checks passed. Physical-device checks and institute approval remain outstanding. |
+| iOS | Included in the private [Afterword 1.2.9 prerelease](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.9). Version 1.2.9/build 22 passed bundled offline smoke on iPhone 18 Pro Simulator, iOS 27.2. Simulator-only; not installable on a physical iPhone. |
 | [Silent screen preview](docs/media/Afterword-current-preview.mp4) | Seven app scenes using synthetic sample content. |
 | Source | Current source and binaries are in this private repository. The GitHub prerelease is available only to repository collaborators. No app-store listing exists. |
 
-[Android distribution limits](docs/ANDROID_DISTRIBUTION.md) · [Current platform verification](docs/VERIFICATION.md) · [Privacy and security boundary](docs/PRIVACY_AND_SECURITY.md)
+[Android distribution limits](docs/ANDROID_DISTRIBUTION.md) · [Current platform verification](docs/VERIFICATION.md) · [Privacy and security boundary](docs/PRIVACY_AND_SECURITY.md) · [Model sources and licence review](docs/MODEL_GOVERNANCE.md)
+
+Model source, licence, and training-data review: [model governance](docs/MODEL_GOVERNANCE.md). Hinglish training-corpus terms remain to be reviewed before public or commercial distribution.
 
 <p>
   <img src="docs/screenshots/android-chat.png" alt="Android meeting chat, words-only mode" height="520" />
@@ -101,7 +103,7 @@ adb install -r android/app/build/outputs/apk/release/app-release.apk
 
 On Apple Silicon, if the SDK CMake rejects the cross-architecture build, use `(cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a)` for ARM64 phones and emulators.
 
-The tag workflow builds the Android pilot prerelease with a stable pilot upload key stored in repository Actions Secrets. GitHub Actions is currently blocked before jobs start by the account spending limit, so v1.2.8 was built and signed locally as the documented fallback. Android accepts an in-place update only when the application ID and signing key match. The protected backup on the release Mac is at `~/Library/Application Support/Afterword/Signing/afterword-pilot-upload.p12`; its password is stored in the macOS Keychain. Never commit or distribute the keystore. Arrange institute-approved key escrow before broader distribution.
+The tag workflow builds the Android pilot prerelease with a stable pilot upload key stored in repository Actions Secrets. GitHub Actions is currently blocked before jobs start by the account spending limit, so v1.2.9 was built and signed locally as the documented fallback. Android accepts an in-place update only when the application ID and signing key match. The protected backup on the release Mac is at `~/Library/Application Support/Afterword/Signing/afterword-pilot-upload.p12`; its password is stored in the macOS Keychain. Never commit or distribute the keystore. Arrange institute-approved key escrow before broader distribution.
 
 To configure repeatable institute-signed APKs, create a PKCS12 upload key and store it in the private repository’s **Settings → Secrets and variables → Actions**:
 
@@ -133,7 +135,7 @@ For a physical iPhone, connect it, enable Developer Mode when prompted, then ope
 
 #### Current build verification
 
-The current v1.2.8 Android Release APK (versionCode 21) and iOS Release Simulator app (build 21) were built from clean Expo prebuilds. Android 16/API 36 and the ARM64 iPhone 18 Pro Simulator (iOS 27.2) passed the bundled Adaptive transcription smoke, including an English language-identification result. The iOS Simulator app uses ad hoc signing so its SecureStore-backed keys work in Simulator; it is not a physical-device or App Store build. See [candidate notes](docs/CANDIDATE_1.2.8.md) for exact evidence and limits.
+The current v1.2.9 Android Release APK (versionCode 22) and iOS Release Simulator app (build 22) were built from clean Expo prebuilds. Android 16/API 36 and the ARM64 iPhone 18 Pro Simulator (iOS 27.2) passed the bundled Adaptive transcription smoke, including an English language-identification result. The iOS Simulator app uses ad hoc signing so its SecureStore-backed keys work in Simulator; it is not a physical-device or App Store build. See [candidate notes](docs/CANDIDATE_1.2.9.md) for exact evidence and limits.
 
 Chat is the complete timestamped turn-by-turn transcript; audio is opt-in, and individual clip playback ends at the selected turn. Brief is a shorter source-linked view: it keeps recognizable decision, follow-up, question, risk, and disagreement cues plus selected key points, rather than repeating every spoken turn. It preserves the full source turn when labeling an action or decision so a stated owner, deadline, or qualification is not cut off. Cue detection can miss or misclassify meaning; use the timestamp links and Chat as the record, and review the brief before sharing. No owner or deadline is invented.
 

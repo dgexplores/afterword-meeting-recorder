@@ -142,11 +142,12 @@ def main() -> None:
             "exportScriptCommit": "k2-fsa/sherpa-onnx@64754d7a242107e4c570ac7eec4ab866ac52e2e7",
         }, indent=2) + "\n")
         (pack / "MODEL-LICENSES.txt").write_text(
-            "Whisper base weights: OpenAI Whisper, MIT License.\n"
-            "Whisper ONNX exporter: sherpa-onnx, Apache License 2.0.\n"
-            "Hinglish Whisper weights: abhishekgautamm/whisper-base-hinglish, MIT License.\n"
-            "Speaker segmentation weights: pyannote/segmentation-3.0, MIT License.\n"
-            "Speaker embedding weights: 3D-Speaker ERes2Net, Apache License 2.0.\n"
+            "Whisper base weights: OpenAI Whisper, MIT License; https://github.com/openai/whisper/blob/main/LICENSE\n"
+            "Whisper ONNX exporter/runtime: sherpa-onnx, Apache License 2.0; https://github.com/k2-fsa/sherpa-onnx/blob/master/LICENSE\n"
+            "Hinglish Whisper weights: abhishekgautamm/whisper-base-hinglish, MIT declared by the publisher; https://huggingface.co/abhishekgautamm/whisper-base-hinglish\n"
+            "Speaker segmentation weights: pyannote/segmentation-3.0, MIT License; https://huggingface.co/pyannote/segmentation-3.0\n"
+            "Speaker embedding weights: 3D-Speaker ERes2Net, Apache License 2.0; https://github.com/modelscope/3D-Speaker/blob/main/LICENSE\n"
+            "The Hinglish model card lists third-party training corpora with separate licenses and says to check those terms before commercial use. This project has not completed an independent corpus-license review; wider or commercial distribution requires that review.\n"
             "The app generates this pack from the upstream checkpoint and model assets; no meeting recordings are included.\n"
         )
 

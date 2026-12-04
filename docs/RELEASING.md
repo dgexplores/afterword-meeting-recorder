@@ -7,7 +7,7 @@ The repository is private. Source changes go to `main`; downloadable pilot build
 1. Update the app and README. For every update, increase `expo.android.versionCode` and `expo.ios.buildNumber` in `app.json`. Keep `expo.version` as the user-visible version. Android refuses an APK update whose version code is not greater than the installed build.
 2. Run `npm ci`, `npx expo-doctor`, `npm run typecheck`, `npm test`, and `npm audit --omit=dev`.
 3. Push the reviewed commit to `main` and wait for clean Android and iOS Release builds and their available smoke checks. The publisher updates an existing prerelease's generated assets, which supports the local-build fallback followed by a hosted rebuild. If GitHub reports a billing/spending-limit block, hosted jobs did not run. For a time-limited no-cost pilot, a local fallback may be released only after the full local release gates in `VERIFICATION.md` pass, the Android APK is confirmed signed with the established key, all assets are checksummed, and the release is clearly marked prerelease with institute/device limits. Never describe that fallback as hosted-CI verified or institute-approved. Restore hosted CI before the next release.
-4. Create and push the matching semantic version prerelease tag on that commit (for example, app version `1.2.8` uses `pilot-v1.2.8`):
+4. Create and push the matching semantic version prerelease tag on that commit (for example, app version `1.2.9` uses `pilot-v1.2.9`):
 
    ```sh
    git tag -a pilot-vX.Y.Z -m "Afterword X.Y.Z private pilot preview"

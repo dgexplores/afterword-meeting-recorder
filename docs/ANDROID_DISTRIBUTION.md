@@ -2,9 +2,9 @@
 
 ## Current private pilot APK
 
-The signed v1.2.4 APK is available in the private [GitHub prerelease](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.4), with its SHA-256 in the release checksum manifest. It uses package `com.afterword.meetings`, versionCode 17, and the established pilot signing key.
+The signed v1.2.11 engineering candidate is available in the private [GitHub prerelease](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.11), with its SHA-256 in the release checksum manifest. It uses package `com.afterword.meetings`, versionCode 24, and the established pilot signing key. The release is private and marked prerelease; the APK is an evaluation build, not institute-approved production software.
 
-This is a local engineering evaluation build. Use synthetic samples until the institute approves real-meeting recording and physical-device checks are complete. There is no Play Store listing, automatic updater, or public download page.
+The v1.2.11 APK passed local Android API 36 synthetic install/update and offline smoke checks. It has not been validated on a physical Android phone. Use synthetic samples until physical-device checks and institute approval for real-meeting recording are complete. There is no Play Store listing, automatic updater, or public download page. The checksum manifest also covers the tagged source snapshot and verification notes.
 
 1. A repository collaborator downloads the APK from the private GitHub release.
 2. On Android, open the downloaded APK from **Files/Downloads**.
@@ -19,6 +19,6 @@ The signing key is backed up outside the repository at `~/Library/Application Su
 
 ## Hosted release workflow
 
-GitHub Actions builds and tests release assets before publishing `pilot-*` tags. Current runs fail before jobs start; GitHub reports recent account payment failures or an Actions spending-limit restriction. The v1.2.4 release is the no-cost local-build fallback: clean Android/iOS Release builds, signing checks, clean-install bundled model smoke checks, privacy configuration checks, checksums, and a matching source snapshot were verified locally before uploading the private prerelease. Hosted CI must be restored before future automated releases.
+GitHub Actions is the intended check and release path, but run [47394732326](https://github.com/dgexplores/afterword-meeting-recorder/actions/runs/47394732326) for v1.2.11 failed before job steps started, so no hosted checks ran. The v1.2.11 private release is a locally built fallback with signed Android APK, checksums, tagged source snapshot, and synthetic smoke evidence. The current workflow includes an iPhone runtime compatibility gate; hosted execution remains unverified.
 
-The iOS asset in the release is a Simulator build, not installable on a physical iPhone. iPhone distribution requires Apple device signing and an approved route such as TestFlight or institute device distribution. Physical-device recording, playback, battery, and thermal checks remain outstanding.
+The iOS asset in the release is a Simulator build, not installable on a physical iPhone. The bundled Cactus device object currently declares iOS 27.2 while the app targets iOS 16.4, so iPhone distribution is blocked pending a compatible vendor build. After that, iPhone distribution also requires Apple device signing and an approved route such as TestFlight or institute device distribution. Physical-device recording, playback, battery, and thermal checks remain outstanding.

@@ -38,3 +38,5 @@ Before any wider distribution, the institute's responsible reviewer should decid
 The model card also reports weaker results on long-form conversational Hinglish and read Hindi, and romanized Hindi spelling varies. Synthetic smoke clips do not establish real-meeting accuracy. Keep source audio available for review, correct transcript errors, and check names and important wording before sharing.
 
 The build script writes model notices and this unresolved corpus-review boundary into the generated model pack. The app's **Speech & processing → Model sources & licences** section links to model sources and shows a distribution warning.
+
+An alternative Hindi/Hinglish checkpoint, Udgam Labs Shruti, was screened on bundled synthetic English samples. The publisher declares Apache-2.0 and reports commercially usable training sources, but our local English check was poor and mobile integration still needs validation. See the separate [Shruti evaluation](SHRUTI_MODEL_EVALUATION.md); it is not currently bundled or selected.

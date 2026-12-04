@@ -6,6 +6,7 @@ dist/
 /ios/
 modules/**/build/
 modules/**/.gradle/
+modules/**/.cxx/
 ios/Pods/
 ios/build/
 ios/DerivedData/

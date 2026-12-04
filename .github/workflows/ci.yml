@@ -267,6 +267,36 @@ jobs:
             exit 1
           fi
           echo "Cactus object iOS minimum $object_minimum is compatible with app minimum $app_minimum."
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v6
+        with:
+          name: afterword-offline-model-pack
+          path: assets/generated
+      - run: npx expo prebuild --clean --platform ios
+      - run: cd ios && pod install
+      - name: Compile iPhoneOS ARM64 Release app
+        run: >-
+          xcodebuild -workspace ios/Afterword.xcworkspace -scheme Afterword
+          -configuration Release -sdk iphoneos
+          -destination 'generic/platform=iOS'
+          -derivedDataPath /tmp/afterword-ios-device
+          ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build
+      - name: Verify iPhoneOS app architecture and deployment target
+        run: |
+          app_binary=/tmp/afterword-ios-device/Build/Products/Release-iphoneos/Afterword.app/Afterword
+          test -s "$app_binary"
+          xcrun lipo -verify_arch arm64 "$app_binary"
+          binary_minimum=$(xcrun vtool -show-build "$app_binary" | awk '$1 == "minos" { print $2; exit }')
+          app_minimum=$(awk '/IPHONEOS_DEPLOYMENT_TARGET = / { gsub(";", "", $3); print $3; exit }' ios/Afterword.xcodeproj/project.pbxproj)
+          if [ "$binary_minimum" != "$app_minimum" ]; then
+            echo "Built iPhoneOS app minimum $binary_minimum differs from configured $app_minimum." >&2
+            exit 1
+          fi
+          echo "Unsigned iPhoneOS ARM64 Release build targets iOS $binary_minimum."
 
   android-emulator-smoke:
     needs: [android-release]

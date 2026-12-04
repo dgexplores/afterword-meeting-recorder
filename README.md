@@ -8,7 +8,7 @@
 
 > **1.2.9 Adaptive transcription:** longer Adaptive recordings use Whisper language identification on both platforms; Android uses the Sherpa native bridge, with only a bounded 20-second temporary sample. The synthetic English checks measured 24% WER on Android and 15% on iOS. Those are pipeline checks, not real-meeting accuracy. See [candidate notes](docs/CANDIDATE_1.2.9.md) and [verification evidence](docs/VERIFICATION.md).
 
-> **v1.2.9 evaluation limits:** the Android APK is signed with the pilot key and passed an in-place update from v1.2.6 while retaining local app data. iOS remains Simulator-only. Hosted CI, physical-device, representative-accuracy and institute-approval gates remain; do not use for real institute meetings until they pass. See [v1.2.9 candidate evidence](docs/CANDIDATE_1.2.9.md).
+> **v1.2.9 evaluation limits:** the Android APK is signed with the pilot key and passed an in-place update from v1.2.6 while retaining local app data. iOS remains Simulator-only. Hosted CI, physical-device, representative-accuracy, institute approval and model training-data licence-review gates remain; do not use for real institute meetings or wider distribution until the applicable reviews pass. See [v1.2.9 candidate evidence](docs/CANDIDATE_1.2.9.md).
 
 > **Previous candidate:** [v1.2.7](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.7) · [v1.2.1](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.1) remains available for comparison. The earlier [v1.2.0 release](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.0) is also retained.
 

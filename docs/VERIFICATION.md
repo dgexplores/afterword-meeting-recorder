@@ -1,5 +1,11 @@
 # Current verification
 
+## Current source candidate: v1.2.10
+
+- Source app version 1.2.10 / Android versionCode 23 / iOS build 23 includes an explicit in-app warning that the bundled Hinglish fine-tune is not cleared for public, commercial, institute-wide, or app-store distribution. The generated model pack carries the same notice. See [candidate notes](CANDIDATE_1.2.10.md) and the expanded [model governance inventory](MODEL_GOVERNANCE.md).
+- Local checks passed: TypeScript typecheck; 4/4 server tests; Expo Doctor 20/20; production dependency audit 0 vulnerabilities; clean Expo prebuild; Android and iOS Simulator Release builds; clean Android API 36 and clean iOS Simulator synthetic offline smoke checks. See [candidate notes](CANDIDATE_1.2.10.md) for complete results.
+- Android APK is 399 MiB and pilot-signed with the established certificate. The iOS artifact is Simulator-only. The latest downloadable prerelease remains v1.2.9; no v1.2.10 tag or GitHub release has been created. GitHub Actions main runs continue to fail before job steps start because the account billing/spending-limit block persists.
+
 ## v1.2.9 candidate and local release evidence
 
 - Version 1.2.9 / Android versionCode 22 / iOS build 22 is a private synthetic-data evaluation candidate, not an institute-approved production release.

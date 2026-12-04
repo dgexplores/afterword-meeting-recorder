@@ -8,7 +8,7 @@
 
 > **1.2.9 Adaptive transcription:** longer Adaptive recordings use Whisper language identification on both platforms; Android uses the Sherpa native bridge, with only a bounded 20-second temporary sample. The synthetic English checks measured 24% WER on Android and 15% on iOS. Those are pipeline checks, not real-meeting accuracy. See [candidate notes](docs/CANDIDATE_1.2.9.md) and [verification evidence](docs/VERIFICATION.md).
 
-> **v1.2.9 evaluation limits:** the Android APK is signed with the pilot key and passed an in-place update from v1.2.6 while retaining local app data. iOS remains Simulator-only. Hosted CI, physical-device, representative-accuracy, institute approval and model training-data licence-review gates remain; do not use for real institute meetings or wider distribution until the applicable reviews pass. See [v1.2.9 candidate evidence](docs/CANDIDATE_1.2.9.md).
+> **Current source and locally verified candidate: v1.2.10; latest GitHub prerelease: v1.2.9.** v1.2.10 passed local synthetic Android API 36 and iOS Simulator checks, but it has no GitHub release yet. Hosted CI, physical-device, representative-accuracy, institute approval and model rights gates remain; do not use for real institute meetings or wider distribution. See [v1.2.10 candidate evidence](docs/CANDIDATE_1.2.10.md) and the [latest GitHub prerelease](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.9).
 
 > **Previous candidate:** [v1.2.7](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.7) · [v1.2.1](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.1) remains available for comparison. The earlier [v1.2.0 release](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.0) is also retained.
 
@@ -29,7 +29,7 @@ Follow one meeting from local recording through speaker-labelled transcript, sou
 
 [Android distribution limits](docs/ANDROID_DISTRIBUTION.md) · [Current platform verification](docs/VERIFICATION.md) · [Privacy and security boundary](docs/PRIVACY_AND_SECURITY.md) · [Model sources and licence review](docs/MODEL_GOVERNANCE.md)
 
-Model source, licence, and training-data review: [model governance](docs/MODEL_GOVERNANCE.md). Hinglish training-corpus terms remain to be reviewed before public or commercial distribution.
+Model source, licence, and training-data review: [model governance](docs/MODEL_GOVERNANCE.md). The bundled Hinglish model is not cleared for public, commercial, institute-wide, or app-store distribution.
 
 <p>
   <img src="docs/screenshots/android-chat.png" alt="Android meeting chat, words-only mode" height="520" />

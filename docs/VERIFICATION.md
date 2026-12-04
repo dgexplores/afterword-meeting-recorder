@@ -1,13 +1,14 @@
 # Current verification
 
-## Active unpublished candidate: v1.2.6
+## v1.2.6 candidate and local release evidence
 
-- Version 1.2.6 / Android versionCode 19 / iOS build 19 is an unpublished engineering candidate. The latest downloadable private release remains [v1.2.5](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.5).
+- Version 1.2.6 / Android versionCode 19 / iOS build 19 is a synthetic-data evaluation candidate. It is not an institute-approved production release.
 - Model-pack recovery now rejects empty required files and uses fresh filesystem directory handles for each move. iOS Simulator and Android API 36 zero-byte model corruption tests both restored the model pack and passed the bundled offline smoke.
 - iPhone 18 Pro Simulator / iOS 27.2 Release build and smoke passed (0% short-clip WER; 15% two-speaker WER, 128 timed words). Android API 36 Release APK build and full smoke passed (0% short-clip WER; 24% two-speaker WER, 130 timed words). Audio integrity, interrupted encrypted-partial recovery, and meeting-deletion cache assertions passed on both.
-- TypeScript typecheck, all 4 server tests, Expo Doctor (20/20), and dependency audit (0 vulnerabilities) passed. The local Android build is debug-key signed; the iOS app is Simulator-only.
+- The local Android Release APK matches the established pilot signing certificate and the actual published v1.2.5 APK. On Android API 36, the published v1.2.5 APK accepted an in-place update to v1.2.6; the data directory, local profile and two sample meetings remained available afterward.
+- TypeScript typecheck, all 4 server tests, Expo Doctor (20/20), dependency audit (0 vulnerabilities), Android Release build, iOS Simulator Release build, signature validation, and `git diff --check` passed. The iOS app is Simulator-only.
 - The current GitHub Actions push run fails before hosted jobs start due to the repository owner's account billing/spending-limit restriction. Physical-device checks, representative accuracy validation and institute approval remain open. This candidate is not ready for production or real-meeting use.
-- See [v1.2.6 candidate notes](CANDIDATE_1.2.6.md) for complete evidence and gates.
+- See [v1.2.6 candidate notes](CANDIDATE_1.2.6.md) for complete evidence and gates. The latest downloadable release remains v1.2.5 until the local fallback bundle is published.
 
 ## Main branch build-integrity hardening
 

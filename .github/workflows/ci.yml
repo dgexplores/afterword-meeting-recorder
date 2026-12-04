@@ -406,12 +406,13 @@ jobs:
           cp docs/ACCESSIBILITY.md release/Afterword-Accessibility-Review.md
           cp docs/PRIVACY_AND_SECURITY.md release/Afterword-Privacy-and-Security.md
           cp docs/ANDROID_DISTRIBUTION.md release/Afterword-Android-Install-Guide.md
+          cp docs/SHRUTI_MODEL_EVALUATION.md release/Afterword-Speech-Model-Evaluation.md
           cd release
           mv app-release.apk "$android_asset"
           mv Afterword-iOS-Simulator.zip "$ios_asset"
           mv Afterword-Android-R8-Mapping.zip "$ANDROID_SYMBOLS_ASSET"
           mv Afterword-iOS-Simulator-dSYM.zip "$IOS_SYMBOLS_ASSET"
-          sha256sum "$android_asset" "$ios_asset" "$source_asset" "$ANDROID_SYMBOLS_ASSET" "$IOS_SYMBOLS_ASSET" Afterword-current-preview.mp4 Afterword-Workflow-Pitch.mp4 Afterword-workflow-map.png Afterword-README.md Afterword-Pitch-Brief.md "PILOT_RELEASE_NOTES_$release_version.md" Afterword-Verification.md Afterword-Accessibility-Review.md Afterword-Privacy-and-Security.md Afterword-Android-Install-Guide.md > "$checksum_asset"
+          sha256sum "$android_asset" "$ios_asset" "$source_asset" "$ANDROID_SYMBOLS_ASSET" "$IOS_SYMBOLS_ASSET" Afterword-current-preview.mp4 Afterword-Workflow-Pitch.mp4 Afterword-workflow-map.png Afterword-README.md Afterword-Pitch-Brief.md "PILOT_RELEASE_NOTES_$release_version.md" Afterword-Verification.md Afterword-Accessibility-Review.md Afterword-Privacy-and-Security.md Afterword-Android-Install-Guide.md Afterword-Speech-Model-Evaluation.md > "$checksum_asset"
       - name: Publish private pilot prerelease
         env:
           GH_TOKEN: ${{ github.token }}
@@ -432,6 +433,7 @@ jobs:
             release/Afterword-Accessibility-Review.md
             release/Afterword-Privacy-and-Security.md
             release/Afterword-Android-Install-Guide.md
+            release/Afterword-Speech-Model-Evaluation.md
             "release/$CHECKSUM_ASSET"
           )
           release_title="Afterword private pilot preview · $GITHUB_REF_NAME"

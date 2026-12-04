@@ -16,7 +16,7 @@ Version 1.2.8 is a private synthetic-data evaluation candidate. It is not approv
 - The Android release build produced an R8 mapping archive; the iOS simulator release build produced a dSYM archive. Both archives were packaged and included in the private prerelease with checksums.
 - TypeScript typecheck, all 4 server tests, Expo Doctor (20/20), `npm audit --omit=dev` (0 vulnerabilities), clean Expo prebuild, Android Release build, iOS Simulator Release build, and `git diff --check` passed.
 
-The private prerelease contains the Android APK, iOS Simulator app archive, source snapshot, SHA-256 checksums, smoke evidence, Android R8 mapping archive, and iOS Simulator dSYM archive. Hosted GitHub Actions did not execute because the repository owner account spending limit blocks runner startup.
+The [private prerelease](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.8) contains the Android APK, iOS Simulator app archive, source snapshot, SHA-256 checksums, smoke evidence, Android R8 mapping archive, and iOS Simulator dSYM archive; all nine asset digests match the local files. Hosted GitHub Actions main run [47324402925](https://github.com/dgexplores/afterword-meeting-recorder/actions/runs/47324402925) and tag run [47324413764](https://github.com/dgexplores/afterword-meeting-recorder/actions/runs/47324413764) failed before any job steps, and build jobs were skipped. This matches the account spending-limit runner-startup restriction observed on earlier runs.
 
 These checks use synthetic English clips only. They do not establish transcript or speaker accuracy for real institute meetings, Hindi/Hinglish, accents, noisy rooms, names, overlapping speech, or long sessions. Review all notes before sharing.
 

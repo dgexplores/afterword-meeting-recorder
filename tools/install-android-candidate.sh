@@ -6,7 +6,7 @@ candidate_dir="$repo_root/dist/afterword-v1.2.15-engineering-candidate"
 apk="$candidate_dir/Afterword-Android-1.2.15.apk"
 manifest="$candidate_dir/SHA256SUMS.txt"
 expected_version_code='28'
-apk_sha256='b1db35eacf7f0464347b9339a5005ec9e705e4ef40dad1309aa8107f84aa36a4'
+apk_sha256='5426e3bcd92f4680dde3405a280add3f110df02d0c706219f6ab3301db8a8538'
 
 if ! command -v adb >/dev/null 2>&1; then
   echo 'Android Platform Tools (adb) are required. Install Android Studio Platform Tools and retry.' >&2
@@ -21,7 +21,7 @@ if [[ ! -s "$apk" || ! -s "$manifest" ]]; then
   exit 1
 fi
 
-manifest_hash="$(awk '$2 == "Afterword-Android-1.2.15.apk" { print $1 }' "$manifest")"
+manifest_hash="$(awk '{ filename = $2; sub(/^\.\//, "", filename) } filename == "Afterword-Android-1.2.15.apk" { print $1 }' "$manifest")"
 if [[ "$manifest_hash" != "$apk_sha256" ]]; then
   echo 'The checksum manifest does not match the pinned v1.2.15 APK.' >&2
   exit 1

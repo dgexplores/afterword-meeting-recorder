@@ -10,6 +10,7 @@ Version 1.2.12 / Android versionCode 25 / iOS build 25 is an internal engineerin
 ## Verification so far
 
 - `npm run typecheck` passed after the summary change.
+- The current dependency tree is pinned past the minimatch cache-poisoning advisory (GHSA-3924-r96c-gp9w): `npm ci` installed `minimatch` 11.0.10, `npm audit --omit=dev` reported 0 vulnerabilities, the full audit reported 0 vulnerabilities, all 4 server tests passed, `npm run typecheck` passed, and Expo Doctor passed 20/20 checks.
 - A clean Expo prebuild and signed Android Release build passed. APK versionName/versionCode are 1.2.12/25; the pilot signing fingerprint is unchanged at `abd1d014fcaa16027475109368b15e4821deb93ad8b67eac9bea7be563e6d411`. APK SHA-256: `c8e6e842d9f8bbce0cc8da245f004a283835f168e55d4db48c76040428b8e727`.
 - The fresh Android 16/API 36 emulator smoke passed: Adaptive identified `en`; the 86-second synthetic meeting scored 24% WER with 2 speakers and 130 timed words; the short English clip scored 9% WER with 1 speaker and 11 timed words. Encrypted-audio integrity/decrypt round-trip, interrupted encrypted-partial recovery, meeting deletion and decrypted-cache cleanup passed. Synthetic audio only; no physical Android device was tested.
 - A focused summary check passed for topic selection, source-turn links, decision/action/question cues, avoiding an action label on a question, and empty input. It compiled the summary module with the project TypeScript compiler and ran in Node; this is a narrow behavior check, not full UI/runtime validation.

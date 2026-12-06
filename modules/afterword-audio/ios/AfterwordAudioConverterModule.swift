@@ -70,14 +70,7 @@ public class AfterwordAudioConverterModule: Module {
         }
       }
     }
-    AsyncFunction("isShrutiSupported") { () -> Bool in true }
-    AsyncFunction("transcribeShruti") { (modelPath: String, wavPath: String, language: String) throws -> String in
-      var bridgeError: NSError?
-      guard let transcript = afterwordCactusTranscribe(modelPath, wavPath, language, error: &bridgeError) else {
-        throw bridgeError ?? NSError(domain: "AfterwordShruti", code: 1, userInfo: [NSLocalizedDescriptionKey: "Offline Hindi transcription failed."])
-      }
-      return transcript
-    }
+    AsyncFunction("isShrutiSupported") { () -> Bool in false }
   }
 
   private static func fileUrl(_ value: String) -> URL {

@@ -45,7 +45,9 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: afterword-offline-model-pack
-          path: assets/generated/AfterwordOfflineModelPack.tar.bz2
+          path: |
+            assets/generated/AfterwordOfflineModelPack.tar.bz2
+            assets/generated/AfterwordOfflineModelPack.tar.ios.bz2
           if-no-files-found: error
           retention-days: 1
 
@@ -144,6 +146,16 @@ jobs:
         with:
           name: afterword-offline-model-pack
           path: assets/generated
+      - name: Verify iOS uses its compatible offline speech engine
+        run: |
+          test -s assets/generated/AfterwordOfflineModelPack.tar.ios.bz2
+          if rg -n 'CactusRuntime.xcframework|AfterwordCactusBridge|CactusAudioCore' \
+            modules/afterword-audio/ios/AfterwordAudioConverter.podspec \
+            modules/afterword-audio/ios/AfterwordAudioConverterModule.swift; then
+            echo "The iOS target must not link the Cactus archive whose minimum is iOS 27.2." >&2
+            exit 1
+          fi
+          echo "iOS model pack and Sherpa ONNX fallback are selected without linking Cactus."
       - run: npx expo prebuild --clean --platform ios
       - run: cd ios && pod install
       - run: >-
@@ -247,26 +259,6 @@ jobs:
       - uses: actions/checkout@v7
       - name: Select Xcode 27.2
         run: sudo xcode-select --switch /Applications/Xcode_27.2.app
-      - name: Verify iPhoneOS Cactus runtime deployment target
-        run: |
-          archive=modules/afterword-audio/ios/vendor/cactus/CactusRuntime.xcframework/ios-arm64/libcactus.a
-          test -s "$archive"
-          object_dir=$(mktemp -d)
-          trap 'rm -rf "$object_dir"' EXIT
-          (cd "$object_dir" && ar -x "$GITHUB_WORKSPACE/$archive" cactus.cpp.o)
-          object_minimum=$(xcrun vtool -show-build "$object_dir/cactus.cpp.o" | awk '$1 == "minos" { print $2; exit }')
-          app_minimum=$(awk '/IPHONEOS_DEPLOYMENT_TARGET = / { gsub(";", "", $3); print $3; exit }' ios/Afterword.xcodeproj/project.pbxproj)
-          if [ -z "$object_minimum" ] || [ -z "$app_minimum" ]; then
-            echo "Could not determine iOS deployment versions for the bundled Cactus runtime." >&2
-            exit 1
-          fi
-          compatible_minimum=$(printf '%s\n%s\n' "$object_minimum" "$app_minimum" | sort -V | tail -1)
-          if [ "$compatible_minimum" != "$app_minimum" ]; then
-            echo "Bundled Cactus object requires iOS $object_minimum; app minimum is iOS $app_minimum." >&2
-            echo "Do not distribute an iPhone app until the runtime is rebuilt for the supported iOS range." >&2
-            exit 1
-          fi
-          echo "Cactus object iOS minimum $object_minimum is compatible with app minimum $app_minimum."
       - uses: actions/setup-node@v7
         with:
           node-version: 24

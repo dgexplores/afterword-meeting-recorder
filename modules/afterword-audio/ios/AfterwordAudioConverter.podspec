@@ -9,10 +9,9 @@ Pod::Spec.new do |s|
   s.source         = { :path => '.' }
   s.platform       = :ios, '16.4'
   s.static_framework = true
-  s.vendored_frameworks = 'vendor/cactus/CactusRuntime.xcframework'
   s.pod_target_xcconfig = { 'DEFINES_MODULE' => 'YES', 'CLANG_CXX_LANGUAGE_STANDARD' => 'c++17' }
 
   s.dependency 'ExpoModulesCore'
   s.source_files = "**/*.{h,m,mm,swift,hpp,cpp}"
-  s.public_header_files = 'AfterwordCactusBridge.h'
+  s.exclude_files = ['AfterwordCactusBridge.mm', 'common/CactusAudioCore.cpp', 'common/CactusAudioCore.hpp', 'AfterwordCactusBridge.h']
 end

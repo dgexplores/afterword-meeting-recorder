@@ -37,7 +37,19 @@ SHRUTI_NOTICE_URL = f"https://huggingface.co/udgamlabs/Shruti/resolve/{SHRUTI_RE
 SHRUTI_MODEL_SHA256 = "b189e954aaed4a9fd41acbad3ac05e486381e96325b22a4c695b9ea5153d7065"
 SHRUTI_LICENSE_SHA256 = "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
 SHRUTI_NOTICE_SHA256 = "4e2e035dfd9a58c597cb81e5d644635ce8fd2ebbd51e44cc22b8bc5bf4da8110"
+SHRUTI_ONNX_REVISION = "77a3b4cdb7e3c80e7ba4dc814853c8474788df97"
+SHRUTI_ONNX_BASE_URL = (
+    f"https://huggingface.co/udgamlabs/Shruti-ONNX/resolve/{SHRUTI_ONNX_REVISION}/hi/sherpa-onnx"
+)
+SHRUTI_ONNX_FILES = {
+    "preprocess.onnx": "859b1bac985a6c0a9bff5b0ee520779e5ed14adbdcbe9188c664d3e918fb2203",
+    "encode.onnx": "7ea1ff910d43a70463bc1938cc8dc75438df851787de9bd0ada84c9d6e427754",
+    "uncached_decode.onnx": "e28312e760ac79dad7e28046ba4dabfb9b1adb6d8b01bef8059bd9c71b5242be",
+    "cached_decode.onnx": "5bf4a6cd95a15bea7506f1bc6c159a42c4ef9a8ed3fc1239e66ee19de4e1b0b3",
+    "tokens.txt": "7dde32df5c450b1cc7440bd614625d9ba57aaedcb9c6d4dc0e3fedbca2f116c8",
+}
 CACTUS_RUNTIME_LICENSE = ROOT / "modules" / "afterword-audio" / "android" / "src" / "main" / "cpp" / "cactus" / "vendor" / "LICENSE"
+IOS_OUTPUT = OUTPUT.with_name("AfterwordOfflineModelPack.tar.ios.bz2")
 
 
 def pin_whisper_base_checkpoint() -> None:
@@ -117,6 +129,10 @@ def main() -> None:
         fetch_verified(SHRUTI_LICENSE_URL, pack / "SHRUTI-LICENSE.txt", SHRUTI_LICENSE_SHA256)
         fetch_verified(SHRUTI_NOTICE_URL, pack / "SHRUTI-NOTICE.txt", SHRUTI_NOTICE_SHA256)
         shutil.copy2(CACTUS_RUNTIME_LICENSE, pack / "CACTUS-RUNTIME-LICENSE.txt")
+        shruti_onnx_dir = pack / "afterword-shruti-hi-moonshine"
+        shruti_onnx_dir.mkdir()
+        for filename, digest in SHRUTI_ONNX_FILES.items():
+            fetch_verified(f"{SHRUTI_ONNX_BASE_URL}/{filename}", shruti_onnx_dir / filename, digest)
 
         segmentation_archive = temp / "speaker-segmentation.tar.bz2"
         fetch_verified(SEGMENTATION, segmentation_archive, SEGMENTATION_SHA256)
@@ -142,12 +158,16 @@ def main() -> None:
                 "OpenAI Whisper base multilingual, Sherpa ONNX attention export, int8 for multilingual meetings",
                 "OpenAI Whisper base.en, Sherpa ONNX attention export, int8 for short English clips",
                 "Udgam Labs Shruti Hindi, pinned Apache-2.0 Cactus Whistle model for Hindi, English and Hinglish",
+                "Udgam Labs Shruti Hindi Sherpa ONNX Moonshine pack for iOS Hindi and Hinglish",
             ],
             "languages": ["Hindi in Devanagari with English in Latin script", "English-only transcription"],
-            "wordTiming": "Cactus word timestamps for Shruti; cross-attention alignment and DTW token start times for Whisper",
+            "wordTiming": "Cactus word timestamps on Android Shruti; Moonshine window timing on iOS Hindi; cross-attention alignment and DTW token start times for Whisper",
             "shrutiRevision": SHRUTI_REVISION,
             "shrutiModelSha256": SHRUTI_MODEL_SHA256,
             "shrutiEngine": "Cactus 4.1.0 native runtime; Apache-2.0",
+            "shrutiOnnxRevision": SHRUTI_ONNX_REVISION,
+            "shrutiOnnxFilesSha256": SHRUTI_ONNX_FILES,
+            "shrutiOnnxRuntime": "Sherpa ONNX 1.13.8 Moonshine API",
             "speakerSeparation": "Pyannote segmentation 3.0 and 3D-Speaker ERes2Net base",
             "speakerModelChecksums": {
                 pathlib.PurePosixPath(EMBEDDING).name: EMBEDDING_SHA256,
@@ -169,12 +189,30 @@ def main() -> None:
             "The app generates this pack from the upstream checkpoint and model assets; no meeting recordings are included.\n"
         )
 
-        with tarfile.open(OUTPUT, "w:bz2", compresslevel=9) as archive:
-            archive.add(pack, arcname=pack.name)
+        def write_archive(output: pathlib.Path, excluded: set[str]) -> None:
+            excluded_paths = {pathlib.PurePosixPath(name) for name in excluded}
+
+            def include_member(member: tarfile.TarInfo) -> tarfile.TarInfo | None:
+                relative = pathlib.PurePosixPath(member.name).relative_to(pack.name)
+                if any(relative == name or name in relative.parents for name in excluded_paths):
+                    return None
+                return member
+
+            with tarfile.open(output, "w:bz2", compresslevel=9) as archive:
+                archive.add(pack, arcname=pack.name, filter=include_member)
+
+        # Android continues to use the smaller native Cactus model. The iOS
+        # variant replaces that incompatible native runtime payload with the
+        # publisher's verified Moonshine ONNX pack.
+        write_archive(OUTPUT, {"afterword-shruti-hi-moonshine"})
+        write_archive(IOS_OUTPUT, {"shruti.cact", "CACTUS-RUNTIME-LICENSE.txt"})
 
     digest = hashlib.sha256(OUTPUT.read_bytes()).hexdigest()
     print(f"Created {OUTPUT} ({OUTPUT.stat().st_size:,} bytes)")
     print(f"SHA-256 {digest}")
+    ios_digest = hashlib.sha256(IOS_OUTPUT.read_bytes()).hexdigest()
+    print(f"Created {IOS_OUTPUT} ({IOS_OUTPUT.stat().st_size:,} bytes)")
+    print(f"SHA-256 {ios_digest}")
 
 
 if __name__ == "__main__":

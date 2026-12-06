@@ -5,6 +5,7 @@ import { Platform } from 'react-native';
 import Converter from '../modules/afterword-audio/src/AfterwordAudioConverterModule';
 import { Asset } from 'expo-asset';
 import { Directory, File, Paths } from 'expo-file-system';
+import modelPackAsset from './modelPackAsset';
 import { audioFile } from './storage';
 import { actionId, type Meeting, type TranscriptionLanguage, type Turn } from './model';
 import { decryptAudioToCache } from './secureAudio';
@@ -14,11 +15,11 @@ const modelId = 'afterword_offline_model_pack';
 const modelRoot = new Directory(Paths.document, 'AfterwordOfflineModels');
 const whisperRoot = new Directory(modelRoot, 'afterword-whisper-base-attention');
 const whisperEnglishRoot = new Directory(modelRoot, 'afterword-whisper-base-en-attention');
+const shrutiMoonshineRoot = new Directory(modelRoot, 'afterword-shruti-hi-moonshine');
 const segmentationRoot = new Directory(modelRoot, 'afterword-speaker-segmentation');
 const shrutiFile = new File(modelRoot, 'shruti.cact');
-const modelPackAsset = require('../assets/generated/AfterwordOfflineModelPack.tar.bz2') as number;
 const listeners = new Set<ModelStateListener>();
-const modelVersion = 'whisper-base-base-en-shruti-cactus-4.1.0-2026-12';
+const modelVersion = 'whisper-base-base-en-shruti-cactus-android-moonshine-ios-2026-12';
 let modelState: ModelState = { status: 'MISSING', progress: null, error: null, localPath: null, version: modelVersion };
 let modelInstallPromise: Promise<void> | undefined;
 
@@ -34,9 +35,15 @@ function modelFilesReadyAt(root: Directory) {
     new File(root, 'afterword-whisper-base-en-attention/base.en-encoder.int8.onnx'),
     new File(root, 'afterword-whisper-base-en-attention/base.en-decoder.int8.onnx'),
     new File(root, 'afterword-whisper-base-en-attention/base.en-tokens.txt'),
-    new File(root, 'shruti.cact'),
     new File(root, 'afterword-speaker-segmentation/model.int8.onnx'),
     new File(root, 'afterword-speaker-embedding/3dspeaker_speech_eres2net_base_sv_zh-cn_3dspeaker_16k.onnx'),
+    ...(Platform.OS === 'ios' ? [
+      new File(root, 'afterword-shruti-hi-moonshine/preprocess.onnx'),
+      new File(root, 'afterword-shruti-hi-moonshine/encode.onnx'),
+      new File(root, 'afterword-shruti-hi-moonshine/uncached_decode.onnx'),
+      new File(root, 'afterword-shruti-hi-moonshine/cached_decode.onnx'),
+      new File(root, 'afterword-shruti-hi-moonshine/tokens.txt'),
+    ] : [new File(root, 'shruti.cact')]),
   ];
   const incompleteFiles = requiredFiles.filter(file => !file.exists || (file.size ?? 0) <= 0);
   if (incompleteFiles.length) {
@@ -203,6 +210,39 @@ function speakerAt(time: number, segments: DiarizationSegment[], participantCoun
   return nearest && nearest.distance <= 0.45 ? `speaker-${nearest.segment.speaker}` : 'unknown';
 }
 
+function speakerForWindow(start: number, end: number, segments: DiarizationSegment[], participantCount: number) {
+  if (participantCount === 1) return 'speaker-0';
+  const durationBySpeaker = new Map<number, number>();
+  for (const segment of segments) {
+    const overlap = Math.max(0, Math.min(end, segment.end) - Math.max(start, segment.start));
+    if (overlap > 0) durationBySpeaker.set(segment.speaker, (durationBySpeaker.get(segment.speaker) ?? 0) + overlap);
+  }
+  const ranked = [...durationBySpeaker.entries()].sort((a, b) => b[1] - a[1]);
+  const activeDuration = ranked.reduce((sum, [, duration]) => sum + duration, 0);
+  if (!ranked.length || ranked[0][1] / activeDuration < 0.7) return 'unknown';
+  return `speaker-${ranked[0][0]}`;
+}
+
+function removeChunkOverlap(chunks: OfflineRecognizerChunk[]) {
+  const normalized = (word: string) => word.toLocaleLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, '');
+  return chunks.map((chunk, index) => {
+    if (!index) return chunk;
+    const priorWords = chunks[index - 1].text.split(/\s+/u);
+    const currentWords = chunk.text.split(/\s+/u);
+    const maxOverlap = Math.min(20, priorWords.length, currentWords.length);
+    let overlap = 0;
+    for (let count = maxOverlap; count >= 3; count--) {
+      const suffix = priorWords.slice(-count).map(normalized);
+      const prefix = currentWords.slice(0, count).map(normalized);
+      if (suffix.every((word, wordIndex) => word && word === prefix[wordIndex])) {
+        overlap = count;
+        break;
+      }
+    }
+    return overlap ? { ...chunk, text: currentWords.slice(overlap).join(' ') } : chunk;
+  });
+}
+
 function wordsFromChunks(chunks: OfflineRecognizerChunk[], overlapSeconds: number, maxTokensPerSecond: number) {
   const words: Array<{ text: string; start: number; needsReview: boolean }> = [];
   for (const [index, chunk] of chunks.entries()) {
@@ -331,23 +371,53 @@ export async function processMeetingOffline(meeting: Meeting, language: Transcri
       ? new File(whisperEnglishRoot, 'base.en-decoder.int8.onnx') : baseDecoderFile;
     const selectedTokensFile = useShortEnglishModel
       ? new File(whisperEnglishRoot, 'base.en-tokens.txt') : baseTokensFile;
-    const useShruti = useHindiModel && await Converter.isShrutiSupported();
+    const useShruti = useHindiModel && Platform.OS === 'android' && await Converter.isShrutiSupported();
+    const useShrutiMoonshine = useHindiModel && Platform.OS === 'ios';
     const maxTokensPerSecond = useHindiModel ? 10 : 6;
     if (!useShruti) {
-      const selectedModel = await detectSttModel(pathForNative(whisperRoot.uri));
-      if (selectedModel.type !== 'whisper' || !selectedEncoderFile.exists || !selectedDecoderFile.exists || !selectedTokensFile.exists) throw new Error(`The bundled ${useShortEnglishModel ? 'short English' : 'multilingual'} speech model is incomplete. Reinstall Afterword or rebuild the offline model pack.`);
-      asr = await createSTT({
-        featConfig: { sampleRate: 16000, featureDim: 80 },
-        decodingMethod: 'greedy_search',
-        modelConfig: {
-          whisper: {
-            encoder: pathForNative(selectedEncoderFile.uri), decoder: pathForNative(selectedDecoderFile.uri),
-            language: language === 'en' || (language === 'auto' && detectedLanguage === 'en') ? 'en' : useHindiModel ? 'hi' : '', task: 'transcribe',
-            enableSegmentTimestamps: true, enableTokenTimestamps: true,
+      if (useShrutiMoonshine) {
+        const moonshineFiles = {
+          preprocessor: new File(shrutiMoonshineRoot, 'preprocess.onnx'),
+          encoder: new File(shrutiMoonshineRoot, 'encode.onnx'),
+          uncachedDecoder: new File(shrutiMoonshineRoot, 'uncached_decode.onnx'),
+          cachedDecoder: new File(shrutiMoonshineRoot, 'cached_decode.onnx'),
+          tokens: new File(shrutiMoonshineRoot, 'tokens.txt'),
+        };
+        if (Object.values(moonshineFiles).some(file => !file.exists || (file.size ?? 0) <= 0)) {
+          throw new Error('The bundled Hindi speech model is incomplete. Reinstall Afterword or rebuild the offline model pack.');
+        }
+        asr = await createSTT({
+          featConfig: { sampleRate: 16000, featureDim: 80 },
+          decodingMethod: 'greedy_search',
+          modelConfig: {
+            moonshine: {
+              preprocessor: pathForNative(moonshineFiles.preprocessor.uri),
+              encoder: pathForNative(moonshineFiles.encoder.uri),
+              uncachedDecoder: pathForNative(moonshineFiles.uncachedDecoder.uri),
+              cachedDecoder: pathForNative(moonshineFiles.cachedDecoder.uri),
+            },
+            tokens: pathForNative(moonshineFiles.tokens.uri),
+            numThreads: 2,
+            provider: 'cpu',
+            modelType: 'moonshine',
           },
-          tokens: pathForNative(selectedTokensFile.uri), numThreads: 2, provider: 'cpu', modelType: 'whisper',
-        } as any,
-      });
+        });
+      } else {
+        const selectedModel = await detectSttModel(pathForNative(whisperRoot.uri));
+        if (selectedModel.type !== 'whisper' || !selectedEncoderFile.exists || !selectedDecoderFile.exists || !selectedTokensFile.exists) throw new Error(`The bundled ${useShortEnglishModel ? 'short English' : 'multilingual'} speech model is incomplete. Reinstall Afterword or rebuild the offline model pack.`);
+        asr = await createSTT({
+          featConfig: { sampleRate: 16000, featureDim: 80 },
+          decodingMethod: 'greedy_search',
+          modelConfig: {
+            whisper: {
+              encoder: pathForNative(selectedEncoderFile.uri), decoder: pathForNative(selectedDecoderFile.uri),
+              language: language === 'en' || (language === 'auto' && detectedLanguage === 'en') ? 'en' : useHindiModel ? 'hi' : '', task: 'transcribe',
+              enableSegmentTimestamps: true, enableTokenTimestamps: true,
+            },
+            tokens: pathForNative(selectedTokensFile.uri), numThreads: 2, provider: 'cpu', modelType: 'whisper',
+          } as any,
+        });
+      }
     }
     const segmentationFile = new File(segmentationRoot, 'model.int8.onnx');
     const embeddingFile = new File(modelRoot, 'afterword-speaker-embedding/3dspeaker_speech_eres2net_base_sv_zh-cn_3dspeaker_16k.onnx');
@@ -396,7 +466,7 @@ export async function processMeetingOffline(meeting: Meeting, language: Transcri
     if (!turns.length) {
       const fallbackRows = useShruti
         ? shrutiWindows.map(window => ({ start: window.start, end: Math.min(meeting.duration, window.start + 30), text: window.result.text }))
-        : chunks.map(chunk => ({ start: chunk.start, end: chunk.end, text: chunk.text }));
+        : (useShrutiMoonshine ? removeChunkOverlap(chunks) : chunks).map(chunk => ({ start: chunk.start, end: chunk.end, text: chunk.text }));
       const fallback = fallbackRows.filter(chunk => chunk.text.trim()).map((chunk, index) => {
         const text = chunk.text.trim();
         const segment = diarization.find(item => item.start < chunk.end && item.end > chunk.start);
@@ -404,7 +474,9 @@ export async function processMeetingOffline(meeting: Meeting, language: Transcri
           id: `${meeting.id}-offline-${index}`,
           start: chunk.start,
           end: chunk.end,
-          speaker: segment ? `speaker-${segment.speaker}` : 'unknown',
+          speaker: useShrutiMoonshine
+            ? speakerForWindow(chunk.start, chunk.end, diarization, meeting.participants?.length ?? 0)
+            : segment ? `speaker-${segment.speaker}` : 'unknown',
           text,
           unclearWords: [{ from: 0, to: text.length }],
         } satisfies Turn;

@@ -50,6 +50,22 @@ function englishWordErrorRate(reference: string, hypothesis: string) {
   return previous[heard.length] / expected.length;
 }
 
+function unicodeWordErrorRate(reference: string, hypothesis: string) {
+  const words = (value: string) => value.normalize('NFKC').toLocaleLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
+  const expected = words(reference);
+  const heard = words(hypothesis);
+  if (!expected.length) return 1;
+  let previous = Array.from({ length: heard.length + 1 }, (_, index) => index);
+  for (let i = 1; i <= expected.length; i++) {
+    const current = [i, ...Array<number>(heard.length).fill(0)];
+    for (let j = 1; j <= heard.length; j++) {
+      current[j] = Math.min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + (expected[i - 1] === heard[j - 1] ? 0 : 1));
+    }
+    previous = current;
+  }
+  return previous[heard.length] / expected.length;
+}
+
 export default function App() {
   const reduced = useSystemReduceMotion();
   return <SafeAreaProvider><ReduceMotion.Provider value={reduced}><StatusBar barStyle="dark-content" /><Workspace /></ReduceMotion.Provider></SafeAreaProvider>;
@@ -382,23 +398,43 @@ function Workspace() {
     let currentStage = 'Preparing synthetic speech checks';
     const smokeResult = new File(Paths.cache, 'afterword-offline-smoke-result.txt');
     if (smokeResult.exists) smokeResult.delete();
-    const checks = [
+    type SmokeCheck = {
+      title: string; asset?: number; sourceFile?: File; duration: number; participants: string[];
+      language: TranscriptionLanguage; reference: string; allowWindowTiming?: boolean; errorThreshold?: number;
+    };
+    const checks: SmokeCheck[] = [
       { title: 'Two-speaker English meeting · Adaptive', asset: sampleAudio['sample-pilot'], duration: 86, participants: ['Maya', 'Jordan'], language: 'auto' as const, reference: sample.turns?.map(turn => turn.text).join(' ') ?? '' },
       { title: 'Short English clip', asset: sampleAudio['test-short-english'], duration: 8, participants: ['Maya'], language: 'auto' as const, reference: 'we need to set the meeting date and send the report' },
     ];
+    const shrutiHindiFixture = new File(Paths.document, 'afterword-shruti-hi-smoke.wav');
+    if (Platform.OS === 'ios' && shrutiHindiFixture.exists) {
+      checks.push({
+        title: 'Shruti Hindi · Sherpa ONNX',
+        sourceFile: shrutiHindiFixture,
+        duration: 12.24,
+        participants: ['Narrator'],
+        language: 'hi',
+        reference: 'मेजरकेन खाना भूमध्य सागर में समान क्षेत्रों की तरह रोटी सब्जियों और मांस विशेष रूप से सूअर का मांस पर आधारित है और जैतून के तेल का उपयोग करता है।',
+        allowWindowTiming: true,
+        errorThreshold: 0.35,
+      });
+    }
     try {
       for (const [index, check] of checks.entries()) {
-        const sourceName = `meeting-test-${Date.now()}-${index}.m4a`;
-        const filename = `${sourceName}.enc`;
-        const target = new File(Paths.document, sourceName);
+        const sourceName = check.sourceFile?.name ?? `meeting-test-${Date.now()}-${index}.m4a`;
+        const filename = `meeting-test-${Date.now()}-${index}.m4a.enc`;
+        const target = check.sourceFile ?? new File(Paths.document, sourceName);
         const encryptedTarget = new File(Paths.document, filename);
         targets.push(target, encryptedTarget);
-        currentStage = `Copying synthetic ${check.title.toLowerCase()}`;
-        setOfflineCheck(`${currentStage}…`);
-        const asset = Asset.fromModule(check.asset);
-        await asset.downloadAsync();
-        if (!asset.localUri) throw new Error('Bundled synthetic speech is unavailable.');
-        await new File(asset.localUri).copy(target);
+        if (!check.sourceFile) {
+          currentStage = `Copying synthetic ${check.title.toLowerCase()}`;
+          setOfflineCheck(`${currentStage}…`);
+          if (!check.asset) throw new Error('Bundled synthetic speech is unavailable.');
+          const asset = Asset.fromModule(check.asset);
+          await asset.downloadAsync();
+          if (!asset.localUri) throw new Error('Bundled synthetic speech is unavailable.');
+          await new File(asset.localUri).copy(target);
+        }
         currentStage = `Encrypting synthetic ${check.title.toLowerCase()}`;
         await encryptAudioFile(target, encryptedTarget);
         currentStage = `Verifying encrypted ${check.title.toLowerCase()}`;
@@ -410,15 +446,19 @@ function Workspace() {
         const result = await processMeetingOffline({ id: `offline-check-${Date.now()}-${index}`, title: check.title, createdAt: Date.now(), duration: check.duration, filename, participants, speakerNames: {}, completed: [], references: [] }, check.language);
         const speakers = new Set(result.turns.map(turn => turn.speaker).filter(speaker => speaker !== 'unknown'));
         const timedWords = result.turns.reduce((sum, turn) => sum + (turn.words?.length ?? 0), 0);
-        if (timedWords === 0) throw new Error(`${check.title} completed without aligned word timings. Keep the recording and review the transcript manually.`);
-        const errorRate = englishWordErrorRate(check.reference, result.turns.map(turn => turn.text).join(' '));
-        if (errorRate > 0.25) throw new Error(`${check.title} exceeded the 25% word-error smoke threshold (${Math.round(errorRate * 100)}%). Heard: ${result.turns.map(turn => turn.text).join(' ') || 'no words'}.`);
+        if (timedWords === 0 && !check.allowWindowTiming) throw new Error(`${check.title} completed without aligned word timings. Keep the recording and review the transcript manually.`);
+        if (check.allowWindowTiming && result.turns.some(turn => turn.end <= turn.start)) throw new Error(`${check.title} returned a transcript window without a valid audio time range.`);
+        const errorRate = check.language === 'hi'
+          ? unicodeWordErrorRate(check.reference, result.turns.map(turn => turn.text).join(' '))
+          : englishWordErrorRate(check.reference, result.turns.map(turn => turn.text).join(' '));
+        const errorThreshold = check.errorThreshold ?? 0.25;
+        if (errorRate > errorThreshold) throw new Error(`${check.title} exceeded the ${Math.round(errorThreshold * 100)}% word-error smoke threshold (${Math.round(errorRate * 100)}%). Heard: ${result.turns.map(turn => turn.text).join(' ') || 'no words'}.`);
         if (check.title.startsWith('Two-speaker English meeting') && speakers.size !== 2) throw new Error(`The two-person roster produced ${speakers.size} known speaker labels (${[...speakers].join(', ') || 'none'}). Heard: ${result.turns.map(turn => `${turn.speaker}: ${turn.text}`).join(' | ')}. Keep the recording and review speaker labels manually.`);
         if (check.language === 'auto' && check.duration >= 20) {
           if (result.detectedLanguage !== 'en') throw new Error(`${check.title} expected Adaptive language identification to return en, received ${result.detectedLanguage || 'no result'}.`);
           outputs.push(`Adaptive language identification · ${result.detectedLanguage}`);
         }
-        outputs.push(`${check.title} · WER ${Math.round(errorRate * 100)}% · ${speakers.size} ${speakers.size === 1 ? 'speaker' : 'speakers'} · ${timedWords} timed ${timedWords === 1 ? 'word' : 'words'}`);
+        outputs.push(`${check.title} · WER ${Math.round(errorRate * 100)}% · ${speakers.size} ${speakers.size === 1 ? 'speaker' : 'speakers'} · ${timedWords ? `${timedWords} timed words` : `${result.turns.length} timed windows`}`);
       }
       const abandonedPartial = new File(Paths.document, `meeting-${randomUUID()}.m4a.enc.partial`);
       targets.push(abandonedPartial);

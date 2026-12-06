@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useContext, type ComponentProps, type ReactNode } from 'react';
-import { Animated, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, View,
+  type AccessibilityRole, type AccessibilityState } from 'react-native';
 import { ReduceMotion, usePressMotion } from './motion';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -17,15 +18,17 @@ export function Icon({ name, size = 20, tint = color.ink }: { name: Glyph; size?
     accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />;
 }
 
-export function Button({ label, icon, action, variant = 'primary', disabled }: {
+export function Button({ label, icon, action, variant = 'primary', disabled, accessibilityRole, accessibilityState }: {
   label: string; icon?: Glyph; action: () => void; variant?: 'primary' | 'light' | 'outline' | 'danger'; disabled?: boolean;
+  accessibilityRole?: AccessibilityRole; accessibilityState?: AccessibilityState;
 }) {
   const { scale, pressIn, pressOut } = usePressMotion();
   const foreground = variant === 'light' ? color.hero : variant === 'outline' ? color.purple : color.white;
   const background = variant === 'light' ? color.lavender : variant === 'outline' ? color.white
     : variant === 'danger' ? color.red : color.purple;
   return <Animated.View style={{ transform: [{ scale }] }}>
-    <Pressable accessibilityRole="button" disabled={disabled} onPress={action} onPressIn={pressIn} onPressOut={pressOut}
+    <Pressable accessibilityRole={accessibilityRole ?? 'button'} accessibilityState={accessibilityState}
+    disabled={disabled} onPress={action} onPressIn={pressIn} onPressOut={pressOut}
     style={({ pressed }) => [s.button, { backgroundColor: background, borderColor: variant === 'outline' ? color.line : background,
       opacity: disabled ? 0.48 : pressed ? 0.78 : 1 }]}>
     {icon && <Icon name={icon} tint={foreground} size={18} />}

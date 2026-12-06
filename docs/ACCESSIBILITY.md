@@ -9,3 +9,9 @@
 ## Scope and limits
 
 This is a focused engineering review, not a full WCAG conformance audit. The hierarchy and visual focus were inspected with TalkBack enabled, but spoken traversal was not fully evaluated. VoiceOver and physical-device accessibility checks remain outstanding. Validate focus order, action feedback, dynamic text, contrast in every state, and reduced-motion behavior on representative devices before institute-wide use.
+
+## Source audit update · 6 December 2026
+
+- Added programmatic accessible names to the setup and profile name fields. Their visible labels were previously adjacent text only (WCAG 2.2 SC 4.1.2, Name, Role, Value; SC 3.3.2, Labels or Instructions).
+- Exposed the selected language, expanded model-source disclosure, and checked state of the Voice Clips and Full Audio controls through native accessibility state (SC 4.1.2).
+- TypeScript and Expo configuration checks pass after these source changes. This update was reviewed in code only; TalkBack, VoiceOver, focus order, spoken labels, and toggle announcements were not re-tested because no phone is visible over USB and no Simulator was launched. Do not treat this as WCAG conformance evidence.

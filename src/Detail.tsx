@@ -281,12 +281,14 @@ export function Detail(props: Props) {
           <View style={{ gap: 7 }}>
             <View style={[s.inline, { justifyContent: 'flex-end' }]}>
                 <Button label={voiceClips ? 'Voice clips on' : 'Voice clips'} icon="volume-medium-outline"
-                  variant={voiceClips ? 'primary' : 'outline'} action={() => {
+                  variant={voiceClips ? 'primary' : 'outline'} accessibilityRole="switch"
+                  accessibilityState={{ checked: voiceClips }} action={() => {
                     setVoiceClips(value => !value);
                     if (voiceClips && clipEnd !== undefined) { player.pause(); setClipEnd(undefined); }
                   }} />
                 <Button label={showAudio ? 'Hide player' : 'Full audio'} icon={showAudio ? 'volume-mute-outline' : 'play'}
-                  variant="outline" action={() => setShowAudio(value => {
+                  variant="outline" accessibilityRole="switch" accessibilityState={{ checked: showAudio }}
+                  action={() => setShowAudio(value => {
                     if (value && status.playing) player.pause();
                     if (value) setClipEnd(undefined);
                     return !value;

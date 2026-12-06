@@ -582,7 +582,7 @@ function Workspace() {
         <View style={styles.brand}><Icon name="pulse" size={24} tint={color.lavender} /></View>
         <Text accessibilityRole="header" style={s.title}>Set up this device</Text>
         <Text style={s.muted}>Create a local profile name for this phone. It is not an online account and does not sync to other people.</Text>
-        <View style={s.field}><Text style={s.fieldLabel}>Your name</Text><TextInput style={s.input} autoComplete="name" value={nameInput} onChangeText={setNameInput} placeholder="Name" /></View>
+        <View style={s.field}><Text style={s.fieldLabel}>Your name</Text><TextInput style={s.input} accessibilityLabel="Your name" autoComplete="name" value={nameInput} onChangeText={setNameInput} placeholder="Name" /></View>
         <Button label="Create local profile" disabled={nameInput.trim().length < 2} action={saveProfile} />
         <Text style={s.small}>Transcription runs on this phone. Audio and notes stay here unless you explicitly share selected text.</Text>
       </ScrollView> : deviceLock && !unlocked ? <View style={[s.content, { flex: 1, justifyContent: 'center' }]}>
@@ -719,6 +719,7 @@ function Workspace() {
               ['auto', 'Adaptive · Hindi + English'], ['en', 'English only'], ['hi', 'हिन्दी + English · देवनागरी'],
             ] as const).map(([value, label]) => <Button key={value}
               label={(transcriptionLanguage === value ? '✓ ' : '') + label} variant={transcriptionLanguage === value ? 'primary' : 'outline'}
+              accessibilityState={{ selected: transcriptionLanguage === value }}
               action={() => { setTranscriptionLanguage(value); saveTranscriptionLanguage(value); }} />)}
           </View>
           <View style={s.card}>
@@ -739,6 +740,7 @@ function Workspace() {
             <Text style={s.fieldLabel}>Model sources & licences</Text>
             <Text style={s.muted}>The bundled Shruti and Cactus models declare Apache-2.0. Their publisher reports commercially usable training sources, but the MUCS rehost card and original corpus list different licences, and Vaani access has specific terms. Institute review is required before wider distribution or real-meeting use.</Text>
             <Button label={modelLicensesOpen ? 'Hide model sources' : 'View model sources'} variant="outline"
+              accessibilityState={{ expanded: modelLicensesOpen }}
               action={() => setModelLicensesOpen(value => !value)} />
             {modelLicensesOpen && <>
               <Text style={s.small}>Whisper Base · MIT · OpenAI</Text>
@@ -762,7 +764,7 @@ function Workspace() {
         </>}
         {dialog.type === 'profile' && <>
           <Text style={s.muted}>This profile belongs to this device only. It is not a verified institute account and does not grant access to other people’s meetings.</Text>
-          <View style={s.field}><Text style={s.fieldLabel}>Your name</Text><TextInput style={s.input} value={nameInput} onChangeText={setNameInput} maxLength={60} /></View>
+          <View style={s.field}><Text style={s.fieldLabel}>Your name</Text><TextInput style={s.input} accessibilityLabel="Your name" value={nameInput} onChangeText={setNameInput} maxLength={60} /></View>
           <Button label="Save profile" action={saveProfile} />
           <View style={s.card}>
             <Text style={s.fieldLabel}>Permissions</Text>

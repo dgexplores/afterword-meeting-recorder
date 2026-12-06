@@ -407,9 +407,9 @@ function Workspace() {
       { title: 'Short English clip', asset: sampleAudio['test-short-english'], duration: 8, participants: ['Maya'], language: 'auto' as const, reference: 'we need to set the meeting date and send the report' },
     ];
     const shrutiHindiFixture = new File(Paths.document, 'afterword-shruti-hi-smoke.wav');
-    if (Platform.OS === 'ios' && shrutiHindiFixture.exists) {
+    if ((Platform.OS === 'ios' || Platform.OS === 'android') && shrutiHindiFixture.exists) {
       checks.push({
-        title: 'Shruti Hindi · Sherpa ONNX',
+        title: Platform.OS === 'ios' ? 'Shruti Hindi · Sherpa ONNX' : 'Shruti Hindi · Cactus',
         sourceFile: shrutiHindiFixture,
         duration: 12.24,
         participants: ['Narrator'],

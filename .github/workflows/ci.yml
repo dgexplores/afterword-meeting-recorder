@@ -306,6 +306,10 @@ jobs:
         with:
           name: afterword-android-release-apk
           path: ${{ runner.temp }}/afterword-apk
+      - name: Prepare pinned Hindi smoke fixture
+        run: |
+          mkdir -p "$RUNNER_TEMP/afterword-fixtures"
+          cp tools/fixtures/shruti-moonshine-hi-fleurs-1602.wav "$RUNNER_TEMP/afterword-fixtures/afterword-shruti-hi-smoke.wav"
       - name: Reclaim hosted-runner disk for Android AVD
         run: |
           df -h /
@@ -336,6 +340,7 @@ jobs:
             bash tools/ci_android_launch_smoke.sh
             "$RUNNER_TEMP/afterword-apk/app-release.apk"
             "$RUNNER_TEMP/afterword-android-smoke"
+            "$RUNNER_TEMP/afterword-fixtures/afterword-shruti-hi-smoke.wav"
       - name: Save Android emulator evidence
         if: always()
         uses: actions/upload-artifact@v6

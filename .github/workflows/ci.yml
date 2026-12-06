@@ -110,7 +110,10 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
         with:
           cache-provider: basic
-      - run: cd android && ./gradlew assembleRelease
+      - name: Assemble Android Release APK
+        env:
+          AFTERWORD_ALLOW_DEBUG_SIGNED_RELEASE: ${{ !startsWith(github.ref, 'refs/tags/pilot-') }}
+        run: cd android && ./gradlew assembleRelease
       - run: test -s android/app/build/outputs/apk/release/app-release.apk
       - name: Verify Release APK has no Internet permission
         run: |

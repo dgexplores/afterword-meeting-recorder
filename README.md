@@ -21,10 +21,10 @@ Follow one meeting from local recording through speaker-labelled transcript, sou
 
 | Download | What it is |
 | --- | --- |
-| Android APK | [v1.2.15 local engineering candidate](docs/CANDIDATE_1.2.15.md) includes a pilot-key signed APK and SHA-256 manifest. Physical-device testing and institute approval remain outstanding. |
+| Android APK | v1.2.15 is a local engineering candidate at `dist/afterword-v1.2.15-engineering-candidate/Afterword-Android-1.2.15.apk` with a SHA-256 manifest; it is not uploaded. The latest GitHub prerelease is v1.2.11. Physical-device testing and institute approval remain outstanding. |
 | iOS | The v1.2.15 candidate includes a Simulator Release app and an unsigned iPhoneOS arm64 engineering build. The iPhoneOS build is not signed or installable on a physical iPhone. |
 | [Silent screen preview](docs/media/Afterword-current-preview.mp4) | Seven app scenes using synthetic sample content. |
-| Source | Current source and binaries are in this private repository. The GitHub prerelease is available only to repository collaborators. No app-store listing exists. |
+| Source and builds | Source is in this private repository. Only the older v1.2.11 build is on GitHub Releases; the v1.2.15 engineering artifacts remain local under gitignored `dist/`. No app-store listing exists. |
 
 [Android distribution limits](docs/ANDROID_DISTRIBUTION.md) · [Current platform verification](docs/VERIFICATION.md) · [Privacy and security boundary](docs/PRIVACY_AND_SECURITY.md) · [Model sources and licence review](docs/MODEL_GOVERNANCE.md)
 

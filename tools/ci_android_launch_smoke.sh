@@ -7,6 +7,8 @@ fixture_path=${3:?usage: ci_android_launch_smoke.sh APK_PATH EVIDENCE_DIR HINDI_
 mkdir -p "$evidence_dir"
 test -s "$fixture_path"
 
+adb root >/dev/null
+adb wait-for-device
 adb logcat -c
 log_file="$evidence_dir/logcat.txt"
 adb logcat -s ReactNativeJS:V AndroidRuntime:E ActivityManager:W ActivityTaskManager:W > "$log_file" &
@@ -18,8 +20,6 @@ trap cleanup EXIT
 
 adb install -r "$apk_path"
 api_level=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
-adb root >/dev/null
-adb wait-for-device
 app_documents=/data/user/0/com.afterword.meetings/files
 adb shell mkdir -p "$app_documents"
 adb push "$fixture_path" "$app_documents/afterword-shruti-hi-smoke.wav" >/dev/null

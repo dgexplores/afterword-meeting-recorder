@@ -1,18 +1,17 @@
 # Current verification
 
-## Current source work: v1.2.14
+## Current source work: v1.2.15
 
-The source version is 1.2.14 / Android versionCode 27 / iOS build 27. It adds a platform-specific offline speech path: Android uses Shruti/Cactus for Hindi and Hinglish, while iOS uses the pinned Shruti Sherpa ONNX Moonshine Hindi pack; English uses the bundled Whisper ONNX paths on both. The iOS target no longer links the incompatible Cactus library and builds for iOS 16.4. The app is still an engineering candidate, not approved for real institute meetings.
+Version 1.2.15 / Android versionCode 28 / iOS build 28 adds strict bounds and structural validation at the optional processor response boundary. Android uses Shruti/Cactus for Hindi/Hinglish; iOS uses the pinned Shruti Sherpa ONNX Moonshine Hindi pack; both use bundled Whisper ONNX paths for English. This remains an engineering candidate, not approved for real institute meetings.
 
-- `npm run typecheck`, all 4 server tests, Expo Doctor (20/20), and `npm audit --omit=dev` passed. The production dependency audit reported 0 vulnerabilities.
-- Both generated model archives were inspected: Android has 19 unique tar members and one Cactus model; iOS has 23 unique members, zero Cactus models, and all five pinned Hindi Moonshine files. The archive hashes are recorded in [candidate notes](CANDIDATE_1.2.14.md).
-- Android Release APK was rebuilt from a clean Expo prebuild and signed with the established pilot key. `apksigner` and `zipalign` passed; certificate SHA-256 remains `abd1d014fcaa16027475109368b15e4821deb93ad8b67eac9bea7be563e6d411`. It installed and launched on Android API 36 and passed offline smoke: adaptive English 24% WER, 2 speakers, 130 timed words; short English 9% WER, 1 speaker, 11 timed words; encryption/decryption, interrupted-partial recovery and meeting deletion/cache cleanup passed. This is emulator evidence.
-- The current Android emulator smoke now seeds pinned FLEURS Hindi validation clip 1602 into the app sandbox and requires the Shruti/Cactus output. On the freshly rebuilt 1.2.14 APK, Android API 36 returned 30% WER, one speaker and 32 timed words; the same run passed adaptive English, short English, encryption/decryption, interrupted-partial recovery, and meeting deletion/cache cleanup. This is one read-speech smoke input, not evidence of conversational Hindi accuracy. The emulator was shut down after the run.
-- A clean unsigned iPhoneOS ARM64 Release build succeeded. `vtool` reports minimum iOS 16.4 and `lipo` confirms arm64. The iPhone 18 Pro Simulator Release app launched and passed offline smoke: English meeting 15% WER, 2 speakers, 128 timed words; short English 9% WER; Shruti Hindi Moonshine 23% WER on the bundled synthetic sample with one window-level time range; encryption, recovery and deletion checks passed. This does not verify physical iPhone recording, Apple signing or installation.
-- Offline Hindi screening on the first 20 pinned FLEURS Hindi validation clips measured 18.1% micro-WER across 504 reference words. This is read speech, not institute conversation or Hinglish evidence; see [Shruti evaluation](SHRUTI_MODEL_EVALUATION.md).
-- The emulator and simulator were shut down after checks. No GitHub release or public store upload was made. Hosted CI has not been shown to run for this candidate.
+- `npm run typecheck`, all 4 server tests, Expo Doctor (20/20), and `npm audit --omit=dev` passed; production dependency audit reported 0 vulnerabilities.
+- Android Release APK clean-built, aligned, and pilot-key signed with established certificate SHA-256 `abd1d014fcaa16027475109368b15e4821deb93ad8b67eac9bea7be563e6d411`; installed and launched on Android API 36. Offline smoke: adaptive English 24% WER, 2 speakers, 130 timed words; short English 9% WER, 11 timed words; FLEURS Hindi Cactus 30% WER, 32 timed words; encryption/decryption, interrupted-partial recovery, and deletion/cache cleanup passed.
+- iPhoneOS ARM64 unsigned Release and universal iOS Simulator Release builds succeeded with minimum iOS 16.4. iPhone 18 Pro Simulator smoke: English meeting 15% WER, 2 speakers, 128 timed words; short English 9% WER; Hindi Moonshine 23% WER with one window-level time range; encryption, recovery and deletion checks passed.
+- Model archives have unique membership and pinned hashes recorded in [candidate notes](CANDIDATE_1.2.15.md). Moonshine scored 18.1% micro-WER across 504 words on first-20 FLEURS Hindi read-speech clips; this does not measure institute conversation or Hinglish.
+- Android/iOS CI workflows require platform-specific smoke on pinned FLEURS Hindi input, but hosted CI has not run for this candidate. The processor response parser bounds response size, turn/word/summary fields, time ranges and error text before saving remote results.
+- Android emulator and iOS Simulator were shut down after checks. Physical Android/iPhone recording and playback, consented institute speech acceptance, institutional model/license and privacy approval, Apple signing, and hosted CI remain open. No release tag or store publication was made.
 
-See [v1.2.14 candidate notes](CANDIDATE_1.2.14.md). Physical Android/iPhone checks, real recording/playback and interruption tests, consented institute speech acceptance, institutional model/license and privacy approval, iOS signing, and hosted CI remain open.
+See [v1.2.15 candidate notes](CANDIDATE_1.2.15.md). These checks do not make the app production approved.
 
 ## Historical source candidate: v1.2.11
 

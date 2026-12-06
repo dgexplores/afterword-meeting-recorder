@@ -2,9 +2,9 @@
 
 ## Current private pilot APK
 
-The latest GitHub package, v1.2.11, is available in the private [GitHub prerelease](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.11), with its SHA-256 in the release checksum manifest. A newer v1.2.12 Android Release APK (versionCode 25) has passed local synthetic API 36 smoke but remains an unpublished engineering candidate because the cross-platform iPhone runtime gate is failing. Neither build is institute-approved production software.
+The latest GitHub package, v1.2.11, is available in the private [GitHub prerelease](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.11), with its SHA-256 in the release checksum manifest. A newer v1.2.13 Android Release APK (versionCode 26) is an unpublished local engineering candidate. It installed over v1.2.12 and launched on Android 16/API 36; its offline speech smoke has not been repeated. The iPhone runtime gate still blocks a cross-platform release. No build is institute-approved production software.
 
-The v1.2.12 APK passed local Android API 36 synthetic install and offline smoke checks. It has not been validated on a physical Android phone. Use synthetic samples until physical-device checks and institute approval for real-meeting recording are complete. There is no Play Store listing, automatic updater, or public download page. The latest GitHub checksum manifest still covers the tagged v1.2.11 source and verification notes.
+The v1.2.12 APK passed local Android API 36 synthetic install and offline smoke checks. The v1.2.13 update launch was verified, but speech/recovery smoke was not repeated. Neither has been validated on a physical Android phone. Use synthetic samples until physical-device checks and institute approval for real-meeting recording are complete. There is no Play Store listing, automatic updater, or public download page. The latest GitHub checksum manifest still covers the tagged v1.2.11 source and verification notes.
 
 1. A repository collaborator downloads the APK from the private GitHub release.
 2. On Android, open the downloaded APK from **Files/Downloads**.

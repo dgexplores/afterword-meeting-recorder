@@ -2,7 +2,7 @@
 
 ## Data and flows
 
-- A local profile, contacts entered in the app, meetings, speaker names, transcript, brief, and follow-up state are stored in the app's SQLite database under its private Documents directory.
+- A device display name, contacts entered in the app, meetings, speaker names, transcript, brief, and follow-up state are stored in the app's SQLite database under its private Documents directory. The app does not collect institute names or email addresses; older profile entries are migrated to retain only the display name.
 - Meeting audio is stored as AES-GCM encrypted files in the app's private Documents directory. Playback and offline transcription decrypt to app cache; transcription may also write a temporary WAV there. Job cleanup and startup recovery remove owned temporary audio and selected-text export files.
 - Offline transcription and summarization run on the device. The app does not upload recordings to an Afterword server. Sharing is explicit: the user chooses a text export and a destination in the operating system share sheet; audio is not included.
 - The optional Python processor in `server/` is a legacy, separately operated service and is not part of the current in-app processing flow. If an institute later reintroduces remote processing, it must receive explicit user consent, use institute-managed HTTPS/authentication, and follow approved retention and deletion rules.
@@ -10,7 +10,7 @@
 ## Implemented controls
 
 - The current candidate encrypts the SQLite meeting library with SQLCipher. Its random database key is stored with platform SecureStore (iOS Keychain / Android Keystore-backed storage). Existing plaintext database rows are copied and verified before the legacy database files are removed. The migration keeps the legacy database if export or verification fails. Saved audio is encrypted separately with AES-GCM and a different SecureStore-managed key; each chunk is authenticated, and the plaintext original is retained until the encrypted file verifies and the database reference updates. Playback and transcription temporarily decrypt to app cache; app-owned temporary files and abandoned encrypted partials are cleaned up at job completion and startup.
-- Android declares `allowBackup: false`; app data remains in Android's private application sandbox.
+- Android declares `allowBackup: false` and blocks shared-storage read/write permissions; app data remains in Android's private application sandbox. SQLCipher secure deletion is enabled for row updates and removals.
 - iOS startup marks the Documents directory excluded from device backups. File sharing and opening Documents in place are explicitly disabled in the app configuration. Apple describes the exclusion attribute as guidance to the backup system, not a guarantee, and notes that some file operations can reset it. Validate the attribute after recording, database writes, updates, restore, and on a physical iPhone before relying on this control. See [Apple's backup guidance](https://developer.apple.com/documentation/foundation/optimizing-your-app-s-data-for-icloud-backup).
 - The optional app lock uses the device's native biometric/passcode prompt and locks the UI when the app leaves the foreground, except during active recording. It is an access screen, not application-level encryption.
 - Microphone permission is requested only when the user starts recording. The app does not request system contacts, camera, or location access.

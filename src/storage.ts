@@ -11,7 +11,7 @@ const databaseKeyStoreKey = 'afterword.database.encryption-key.v1';
 const plaintextDatabaseName = 'afterword.db';
 const encryptedDatabaseName = 'afterword-secure.db';
 
-export type LocalProfile = { name: string; institute: string; email: string };
+export type LocalProfile = { name: string };
 let recordingRecovery: Promise<string | undefined> | undefined;
 
 function removeDatabaseFiles(name: string) {
@@ -35,6 +35,7 @@ function encryptedDatabase(key: string) {
     if (!cipher?.cipher_version) {
       throw new Error('Encrypted local storage is unavailable in this app build. Your existing meetings were not changed.');
     }
+    connection.execSync('PRAGMA secure_delete = ON;');
     return connection;
   } catch (error) {
     connection.closeSync();
@@ -334,7 +335,25 @@ export function saveTranscriptionLanguage(language: import('./model').Transcript
 export function getLocalProfile(): LocalProfile | undefined {
   const value = db().getFirstSync<{ value: string }>('SELECT value FROM preferences WHERE key = ?', 'local_profile')?.value;
   if (!value) return undefined;
-  try { return JSON.parse(value) as LocalProfile; } catch { return undefined; }
+  let parsed: unknown;
+  try { parsed = JSON.parse(value); } catch {
+    db().runSync('DELETE FROM preferences WHERE key = ?', 'local_profile');
+    db().execSync('PRAGMA wal_checkpoint(TRUNCATE);');
+    return undefined;
+  }
+  if (!parsed || typeof parsed !== 'object' || typeof (parsed as { name?: unknown }).name !== 'string') {
+    db().runSync('DELETE FROM preferences WHERE key = ?', 'local_profile');
+    db().execSync('PRAGMA wal_checkpoint(TRUNCATE);');
+    return undefined;
+  }
+  const profile = { name: (parsed as { name: string }).name };
+  if (value !== JSON.stringify(profile)) {
+    // Earlier builds collected unused institute/email fields. Keep only the
+    // device label and checkpoint the obsolete values out of the WAL.
+    db().runSync('UPDATE preferences SET value = ? WHERE key = ?', JSON.stringify(profile), 'local_profile');
+    db().execSync('PRAGMA wal_checkpoint(TRUNCATE);');
+  }
+  return profile;
 }
 
 export function saveLocalProfile(profile: LocalProfile) {

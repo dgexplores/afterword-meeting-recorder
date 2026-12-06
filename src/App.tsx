@@ -72,8 +72,6 @@ function Workspace() {
   const [recordingConsentConfirmed, setRecordingConsentConfirmed] = useState(false);
   const [input, setInput] = useState('');
   const [nameInput, setNameInput] = useState('');
-  const [instituteInput, setInstituteInput] = useState('');
-  const [emailInput, setEmailInput] = useState('');
   const [transcriptionLanguage, setTranscriptionLanguage] = useState<TranscriptionLanguage>('auto');
   const [turnText, setTurnText] = useState('');
   const [turnSelection, setTurnSelection] = useState({ start: 0, end: 0 });
@@ -112,7 +110,7 @@ function Workspace() {
       const existingProfile = getLocalProfile();
       const smokeRequested = await isOfflineSmokeRequested();
       const savedProfile = existingProfile ?? (smokeRequested
-        ? { name: 'Offline smoke', institute: '', email: '' }
+        ? { name: 'Offline smoke' }
         : undefined);
       if (!existingProfile && savedProfile) saveLocalProfile(savedProfile);
       const lock = isDeviceLockEnabled();
@@ -120,8 +118,6 @@ function Workspace() {
       setDeviceLock(lock);
       setUnlocked(!lock);
       setNameInput(savedProfile?.name ?? '');
-      setInstituteInput(savedProfile?.institute ?? '');
-      setEmailInput(savedProfile?.email ?? '');
       setReady(true);
       if (recordingNotice) setError(recordingNotice);
     } catch (issue) {
@@ -246,17 +242,14 @@ function Workspace() {
 
   function openProfile() {
     setNameInput(profile?.name ?? '');
-    setInstituteInput(profile?.institute ?? '');
-    setEmailInput(profile?.email ?? '');
     setDialog({ type: 'profile' });
     void getRecordingPermissionsAsync().then(permission => setMicPermission(permission.granted ? 'Allowed' : permission.canAskAgain ? 'Not granted' : 'Blocked in device settings'))
       .catch(() => setMicPermission('Status unavailable'));
   }
 
   function saveProfile() {
-    const value = { name: nameInput.trim().replace(/\s+/g, ' '), institute: instituteInput.trim().replace(/\s+/g, ' '), email: emailInput.trim() };
+    const value = { name: nameInput.trim().replace(/\s+/g, ' ') };
     if (value.name.length < 2 || value.name.length > 60) return Alert.alert('Profile name', 'Enter a name between 2 and 60 characters.');
-    if (value.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.email)) return Alert.alert('Work email', 'Enter a valid email address or leave it blank.');
     try {
       saveLocalProfile(value);
       setProfile(value);
@@ -548,10 +541,8 @@ function Workspace() {
         <Button label="Retry" action={() => void load()} />}</View> : !profile ? <ScrollView contentContainerStyle={[s.content, { flexGrow: 1, justifyContent: 'center' }]}>
         <View style={styles.brand}><Icon name="pulse" size={24} tint={color.lavender} /></View>
         <Text accessibilityRole="header" style={s.title}>Set up this device</Text>
-        <Text style={s.muted}>Create a local profile for this phone. It helps label your workspace; it is not an online account and does not sync to other people.</Text>
+        <Text style={s.muted}>Create a local profile name for this phone. It is not an online account and does not sync to other people.</Text>
         <View style={s.field}><Text style={s.fieldLabel}>Your name</Text><TextInput style={s.input} autoComplete="name" value={nameInput} onChangeText={setNameInput} placeholder="Name" /></View>
-        <View style={s.field}><Text style={s.fieldLabel}>Institute or team · optional</Text><TextInput style={s.input} value={instituteInput} onChangeText={setInstituteInput} placeholder="Institute" /></View>
-        <View style={s.field}><Text style={s.fieldLabel}>Work email · optional</Text><TextInput style={s.input} autoCapitalize="none" keyboardType="email-address" value={emailInput} onChangeText={setEmailInput} placeholder="name@institute.edu" /></View>
         <Button label="Create local profile" disabled={nameInput.trim().length < 2} action={saveProfile} />
         <Text style={s.small}>Transcription runs on this phone. Audio and notes stay here unless you explicitly share selected text.</Text>
       </ScrollView> : deviceLock && !unlocked ? <View style={[s.content, { flex: 1, justifyContent: 'center' }]}>
@@ -717,8 +708,6 @@ function Workspace() {
         {dialog.type === 'profile' && <>
           <Text style={s.muted}>This profile belongs to this device only. It is not a verified institute account and does not grant access to other people’s meetings.</Text>
           <View style={s.field}><Text style={s.fieldLabel}>Your name</Text><TextInput style={s.input} value={nameInput} onChangeText={setNameInput} maxLength={60} /></View>
-          <View style={s.field}><Text style={s.fieldLabel}>Institute or team · optional</Text><TextInput style={s.input} value={instituteInput} onChangeText={setInstituteInput} maxLength={100} /></View>
-          <View style={s.field}><Text style={s.fieldLabel}>Work email · optional</Text><TextInput style={s.input} autoCapitalize="none" keyboardType="email-address" value={emailInput} onChangeText={setEmailInput} maxLength={254} /></View>
           <Button label="Save profile" action={saveProfile} />
           <View style={s.card}>
             <Text style={s.fieldLabel}>Permissions</Text>

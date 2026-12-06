@@ -8,12 +8,9 @@ The current v1.2.15 engineering APK is a local artifact at:
 
 Its SHA-256 is recorded in the adjacent `SHA256SUMS.txt`. The APK is signed with the established pilot key and passed install, launch, and synthetic offline speech/recovery smoke on Android API 36. It has not been tested on a physical Android phone or approved for institute meetings. The candidate is not uploaded to GitHub; the latest GitHub prerelease is v1.2.11.
 
-For controlled synthetic-data evaluation on an Android phone:
+For the direct USB route, connect the phone with a data-capable cable, enable **Developer options → USB debugging**, and approve this computer on the phone. With the repository and candidate artifacts on the Mac, run `tools/install-android-candidate.sh`. It verifies the APK SHA-256 and requires exactly one authorized device. It runs `adb install -r`; Android will keep existing app data when the package and signing key match. The helper never uninstalls the app.
 
-1. Copy the APK to the phone over USB or another institute-approved file transfer method. Verify its SHA-256 against `SHA256SUMS.txt` before installation.
-2. Open the APK from **Files/Downloads**.
-3. If Android asks, allow the Files app to install unknown apps, return to the installer, and tap **Install**.
-4. Open Afterword, create a local device profile, and try the synthetic sample meetings.
+Alternatively, copy the APK to the phone over USB or another institute-approved file transfer method, verify its SHA-256 against `SHA256SUMS.txt`, open it from **Files/Downloads**, and approve the install prompt. Open Afterword, create a local device profile, and try the synthetic sample meetings.
 
 Do not install the candidate over an existing Afterword installation unless its signing certificate matches the installed app. Do not uninstall an older-key build if it contains meeting data: uninstalling deletes its device-only library and encryption keys.
 

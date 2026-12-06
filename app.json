@@ -86,6 +86,7 @@
       "./plugins/withSherpaJniKeepRules",
       "./plugins/withLocalDataBackupPolicy",
       "./plugins/withOfflineReleaseNetworkPolicy",
+      "./plugins/withOfflineIosNetworkPolicy",
       "expo-secure-store"
     ],
     "icon": "./assets/icon.png"

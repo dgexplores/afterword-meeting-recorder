@@ -42,6 +42,7 @@ Model source, licence, and training-data review: [model governance](docs/MODEL_G
 | `src/` | Expo app screens, recording, transcript playback, local storage and motion/accessibility. |
 | `server/` | Earlier optional processor and synthetic fixtures; the app does not require it. |
 | `assets/` | Synthetic demo meeting audio and app artwork. |
+| `tools/fixtures/` | Public FLEURS Hindi audio used only by iOS CI smoke; it is not bundled into the app. |
 | `docs/` | Pilot boundaries, pitch brief, screenshots, video and release guidance. |
 | `.github/workflows/` | CI checks, native build verification and private pilot release automation. |
 | `tools/build-workflow-pitch.py` | Rebuild the narrated pitch from the synthetic screen preview on macOS. |

@@ -1,0 +1,3 @@
+# Public speech fixtures
+
+`shruti-moonshine-hi-fleurs-1602.wav` is Google FLEURS `hi_in` validation row id `1602`, pinned through dataset revision `70bb2e84b976b7e960aa89f1c648e09c59f894dd`. The Google FLEURS dataset card declares CC BY 4.0. Attribution: Google Research, *FLEURS: Few-shot Learning Evaluation of Universal Representations of Speech*, https://huggingface.co/datasets/google/fleurs. The clip is included only as a deterministic iOS Hindi recognition smoke fixture; it is not imported by the app or included in the offline model packs. The reference transcription is recorded in `docs/evidence/shruti-onnx-fleurs-hi-first20.jsonl`.

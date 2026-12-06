@@ -358,7 +358,7 @@ function Workspace() {
     if (job.current) return;
     setError('');
     const confirmed = await new Promise<boolean>(resolve => Alert.alert(
-      'Process recording?', 'Your audio stays on this phone. First use installs the bundled offline speech pack; no server or model download is needed. Hindi mode writes Hindi in Roman letters, with English words kept in Latin letters. Language: ' + ({ auto: 'Adaptive · Hindi + English', en: 'English only', hi: 'Hindi + English · Roman' } as const)[transcriptionLanguage] + '.',
+      'Process recording?', 'Your audio stays on this phone. First use installs the bundled offline speech pack; no server or model download is needed. Hindi mode writes Hindi in Devanagari, with English words kept in Latin letters. Language: ' + ({ auto: 'Adaptive · Hindi + English', en: 'English only', hi: 'Hindi + English · Roman' } as const)[transcriptionLanguage] + '.',
       [{ text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
         { text: 'Continue on device', onPress: () => resolve(true) }],
       { cancelable: true, onDismiss: () => resolve(false) },

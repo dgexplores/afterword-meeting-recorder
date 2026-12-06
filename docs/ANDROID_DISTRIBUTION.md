@@ -2,9 +2,9 @@
 
 ## Current private pilot APK
 
-The signed v1.2.11 engineering candidate is available in the private [GitHub prerelease](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.11), with its SHA-256 in the release checksum manifest. It uses package `com.afterword.meetings`, versionCode 24, and the established pilot signing key. The release is private and marked prerelease; the APK is an evaluation build, not institute-approved production software.
+The latest GitHub package, v1.2.11, is available in the private [GitHub prerelease](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.11), with its SHA-256 in the release checksum manifest. A newer v1.2.12 Android Release APK (versionCode 25) has passed local synthetic API 36 smoke but remains an unpublished engineering candidate because the cross-platform iPhone runtime gate is failing. Neither build is institute-approved production software.
 
-The v1.2.11 APK passed local Android API 36 synthetic install/update and offline smoke checks. It has not been validated on a physical Android phone. Use synthetic samples until physical-device checks and institute approval for real-meeting recording are complete. There is no Play Store listing, automatic updater, or public download page. The checksum manifest also covers the tagged source snapshot and verification notes.
+The v1.2.12 APK passed local Android API 36 synthetic install and offline smoke checks. It has not been validated on a physical Android phone. Use synthetic samples until physical-device checks and institute approval for real-meeting recording are complete. There is no Play Store listing, automatic updater, or public download page. The latest GitHub checksum manifest still covers the tagged v1.2.11 source and verification notes.
 
 1. A repository collaborator downloads the APK from the private GitHub release.
 2. On Android, open the downloaded APK from **Files/Downloads**.

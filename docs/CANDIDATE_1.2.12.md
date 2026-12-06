@@ -1,16 +1,20 @@
 # Afterword 1.2.12 work in progress
 
-Version 1.2.12 / Android versionCode 25 / iOS build 25 is source work in progress. It has not been built, packaged, installed, or approved for pilot use. The latest downloadable package remains the v1.2.11 engineering candidate.
+Version 1.2.12 / Android versionCode 25 / iOS build 25 is an internal engineering candidate. Android and iOS Simulator builds passed synthetic smoke. There is no compatible physical-iPhone build yet, and physical-device, real-speech and institute-approval gates remain outstanding; this is not approved for real meeting use.
 
 ## Changes
 
-- Improved the on-device extractive meeting brief. It now ranks a representative point for each speaker in each minute, recognizes more English, Hindi and Hinglish decision/action/question/risk/disagreement cues, and deduplicates category labels per source turn.
+- Improved the on-device extractive meeting brief. It now ranks a representative point for each speaker in each minute, recognizes more English, Hindi and Hinglish decision/action/question/risk/disagreement cues, and avoids duplicate labels of the same category on one source turn.
 - Every brief item remains linked to its source transcript turn. The app does not infer action owners or add generated facts.
 
 ## Verification so far
 
 - `npm run typecheck` passed after the summary change.
-- No v1.2.12 native build, install, runtime smoke, or device validation has been completed yet.
+- A clean Expo prebuild and signed Android Release build passed. APK versionName/versionCode are 1.2.12/25; the pilot signing fingerprint is unchanged at `abd1d014fcaa16027475109368b15e4821deb93ad8b67eac9bea7be563e6d411`. APK SHA-256: `c8e6e842d9f8bbce0cc8da245f004a283835f168e55d4db48c76040428b8e727`.
+- The fresh Android 16/API 36 emulator smoke passed: Adaptive identified `en`; the 86-second synthetic meeting scored 24% WER with 2 speakers and 130 timed words; the short English clip scored 9% WER with 1 speaker and 11 timed words. Encrypted-audio integrity/decrypt round-trip, interrupted encrypted-partial recovery, meeting deletion and decrypted-cache cleanup passed. Synthetic audio only; no physical Android device was tested.
+- A focused summary check passed for topic selection, source-turn links, decision/action/question cues, avoiding an action label on a question, and empty input. It compiled the summary module with the project TypeScript compiler and ran in Node; this is a narrow behavior check, not full UI/runtime validation.
+- A clean Expo iOS prebuild and arm64 iPhone 18 Pro Simulator Release build passed on iOS 27.2 with ad hoc simulator signing. The 1.2.12/build 25 app launched and passed synthetic smoke: Adaptive identified `en`; the 86-second sample scored 15% WER with 2 speakers and 128 timed words; the short English clip scored 9% WER with 1 speaker and 11 timed words. Encrypted-audio integrity/decrypt round-trip, interrupted encrypted-partial recovery, meeting deletion, and decrypted-cache cleanup passed. The normal launch screen rendered and was visually inspected. This is simulator-only evidence.
+- The iPhoneOS device build remains blocked: the bundled Cactus object still advertises iOS 27.2 while the app minimum is iOS 16.4. The Simulator result does not validate a physical iPhone build.
 
 ## Gates carried forward
 

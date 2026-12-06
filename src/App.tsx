@@ -648,18 +648,33 @@ function Workspace() {
             </Pressable>}
             <View style={s.row}><Text accessibilityRole="header" style={s.sectionTitle}>Your meetings</Text>
               <Text style={s.small}>{actualCount} {actualCount === 1 ? 'recording' : 'recordings'}</Text></View>
-            {meetings.map(meeting => <Pressable key={meeting.id} accessibilityRole="button"
+            {!actualCount && <Text style={s.small}>New recordings will appear here. They stay on this device.</Text>}
+            {meetings.filter(meeting => !meeting.sample).map(meeting => <Pressable key={meeting.id} accessibilityRole="button"
               disabled={capturing || recording.busy} onPress={() => openMeeting(meeting)} style={({ pressed }) => [s.card, styles.meeting,
                 (pressed || capturing || recording.busy) && { opacity: 0.61 }]}>
-              <View style={styles.meetingIcon}><Icon name={meeting.sample ? 'document-text-outline' : 'mic-outline'} tint={color.purple} /></View>
+              <View style={styles.meetingIcon}><Icon name="mic-outline" tint={color.purple} /></View>
               <View style={[s.fill, { gap: 4 }]}>
                 <Text style={styles.meetingTitle}>{meeting.title}</Text>
-                <Text style={s.small}>{meeting.sample ? 'Sample meeting' : new Date(meeting.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
-                  {' · ' + clock(meeting.duration)}{processing === meeting.id ? ' · Processing' : meeting.turns === undefined ? ' · Audio saved' : meeting.sample ? '' : ' · Brief ready'}</Text>
+                <Text style={s.small}>{new Date(meeting.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                  {' · ' + clock(meeting.duration)}{processing === meeting.id ? ' · Processing' : meeting.turns === undefined ? ' · Audio saved' : ' · Brief ready'}</Text>
               </View>
               <Icon name="chevron-forward" size={17} tint={color.muted} />
             </Pressable>)}
-            {!actualCount && <Text style={s.small}>Recordings are saved on this device.</Text>}
+            {meetings.some(meeting => meeting.sample) && <>
+              <View style={s.row}><Text accessibilityRole="header" style={s.sectionTitle}>Try a sample</Text>
+                <Text style={s.small}>Synthetic demos</Text></View>
+              <Text style={s.small}>Explore a sample brief, transcript and follow-ups before recording.</Text>
+              {meetings.filter(meeting => meeting.sample).map(meeting => <Pressable key={meeting.id} accessibilityRole="button"
+                disabled={capturing || recording.busy} onPress={() => openMeeting(meeting)} style={({ pressed }) => [s.card, styles.meeting,
+                  (pressed || capturing || recording.busy) && { opacity: 0.61 }]}>
+                <View style={styles.meetingIcon}><Icon name="document-text-outline" tint={color.purple} /></View>
+                <View style={[s.fill, { gap: 4 }]}>
+                  <Text style={styles.meetingTitle}>{meeting.title}</Text>
+                  <Text style={s.small}>Sample meeting{' · ' + clock(meeting.duration)}</Text>
+                </View>
+                <Icon name="chevron-forward" size={17} tint={color.muted} />
+              </Pressable>)}
+            </>}
           </>}
           {home === 'Actions' && <>
             <Text style={s.small}>Choose a person to see their follow-ups. Unclear ownership stays unassigned until you choose.</Text>

@@ -1,6 +1,6 @@
 # Afterword 1.2.14 engineering candidate
 
-Version 1.2.14 / Android versionCode 27 / iOS build 27 is a local engineering candidate. It installs and launches on an Android API 36 emulator, and the iOS arm64 Simulator candidate installs and launches. It is not an institute-approved production release; do not use it for real institute meetings yet.
+Version 1.2.14 / Android versionCode 27 / iOS build 27 is a local engineering candidate. It installs and launches on an Android API 36 emulator, and the iOS arm64 Simulator candidate installs and launches. The meeting desk distinguishes the empty on-device library from the synthetic sample demos. It is not an institute-approved production release; do not use it for real institute meetings yet.
 
 ## Candidate artifacts
 

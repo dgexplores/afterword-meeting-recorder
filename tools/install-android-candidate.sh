@@ -41,9 +41,18 @@ if (( ${#attached_devices[@]} != 1 )); then
   exit 1
 fi
 device="${attached_devices[0]}"
+if [[ "$device" == *:* ]]; then
+  echo 'A Wi-Fi paired device was found. Connect the Android phone with a USB data cable instead.' >&2
+  exit 1
+fi
+is_emulator="$(adb -s "$device" shell getprop ro.kernel.qemu | tr -d '\r')"
+if [[ "$is_emulator" == '1' ]]; then
+  echo 'An Android emulator was found. Connect a physical phone by USB for this install.' >&2
+  exit 1
+fi
 
 printf 'Verified candidate SHA-256: %s\n' "$actual_hash"
-printf 'Installing Afterword 1.2.15 (versionCode %s) on %s with an in-place update.\n' "$expected_version_code" "$device"
+printf 'Installing Afterword 1.2.15 (versionCode %s) on USB device %s with an in-place update.\n' "$expected_version_code" "$device"
 echo 'No uninstall or data wipe will be attempted.'
 adb -s "$device" install -r "$apk"
 echo 'Install completed. Open Afterword on the phone and use synthetic samples only.'

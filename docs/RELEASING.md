@@ -1,13 +1,13 @@
 # Private pilot releases
 
-The repository is private. Source changes go to `main`; downloadable pilot builds are created only from an explicit `pilot-*` tag.
+The repository is private. The current engineering candidate is on `codex/candidate-v1.2.11`; source changes have not been merged to `main`. Downloadable pilot builds are created only from an explicit `pilot-*` tag.
 
 ## Publish a pilot update
 
 1. Update the app and README. For every update, increase `expo.android.versionCode` and `expo.ios.buildNumber` in `app.json`. Keep `expo.version` as the user-visible version. Android refuses an APK update whose version code is not greater than the installed build.
 2. Run `npm ci`, `npx expo-doctor`, `npm run typecheck`, `npm test`, and `npm audit --omit=dev`.
-3. Push the reviewed commit to `main` and wait for clean Android and iOS Simulator Release builds and their available smoke checks. The iPhone runtime compatibility job must also pass before a cross-platform pilot release can publish. It verifies that iOS does not link the incompatible Cactus binary and compiles an arm64 iPhoneOS Release target at the declared deployment minimum. The iOS Moonshine route uses a separate model archive. A successful compile is not physical-device or institute approval: Apple signing, iPhone installation and recording checks remain required. If GitHub reports a billing/spending-limit block, hosted jobs did not run. A local fallback is permitted only when every applicable release gate, including iPhone compatibility for a cross-platform release, passes; confirm the Android APK uses the established key, checksum every asset, and mark the release as a prerelease with its institute/device limits. Never describe a local fallback as hosted-CI verified or institute-approved.
-4. Create and push the matching semantic version prerelease tag on that commit (for example, app version `1.2.9` uses `pilot-v1.2.9`):
+3. Merge the reviewed commit to `main` and wait for clean Android and iOS Simulator Release builds and their available smoke checks. The iPhone runtime compatibility job must also pass before a cross-platform pilot release can publish. It checks the iPhoneOS arm64 Release target at the declared deployment minimum. A successful compile is not physical-device or institute approval: Apple signing, iPhone installation and recording checks remain required. If GitHub reports a billing/spending-limit block, hosted jobs did not run. Never describe a local fallback as hosted-CI verified or institute-approved.
+4. Create and push the matching semantic version prerelease tag on that commit (for example, app version `1.2.14` uses `pilot-v1.2.14`):
 
    ```sh
    git tag -a pilot-vX.Y.Z -m "Afterword X.Y.Z private pilot preview"
@@ -22,5 +22,9 @@ The repository is private. Source changes go to `main`; downloadable pilot build
 - Android users download and install the APK. A later APK from the tagged workflow can install over it while the package ID and pilot signing key remain unchanged and its `versionCode` is higher. Never rotate or delete the signing key casually. The release Mac backup is outside the repository at `~/Library/Application Support/Afterword/Signing/afterword-pilot-upload.p12`; the password is in macOS Keychain under account `afterword-pilot` and service `com.afterword.android.keystore-password`. Keep a second copy in institute-approved encrypted key escrow before wider distribution.
 - The iOS zip is a Mac Simulator build only. An unsigned iPhoneOS artifact is an engineering check, not installable distribution. Physical iPhone delivery requires an Apple Developer team, signing, and an approved route such as TestFlight or institute device distribution. The hosted workflow includes the same iOS smoke check, but it has not run on GitHub because billing prevents runner startup.
 - Meeting data and device-local profile stay on each phone during app updates; uninstalling the app removes its private local data. There is no cross-device sync or account recovery.
+
+## Current v1.2.14 engineering candidate
+
+The source branch `codex/candidate-v1.2.11` is pushed to the private repository at commit `595e265`. It has not been merged to `main` or tagged. Local Android and iOS Simulator artifacts, unsigned iPhoneOS build and smoke logs are in `dist/afterword-v1.2.14-engineering-candidate/`; see [candidate notes](CANDIDATE_1.2.14.md) for hashes and limits. No GitHub release was created. The Android APK is suitable for controlled synthetic-data evaluation by a repository collaborator who obtains the local artifact securely; the iOS Simulator build is only for Mac testing.
 
 The Android pilot signing key is not a Play Store upload key unless the institute explicitly adopts it through its signing policy. No App Store or Play Store upload is performed by this workflow.

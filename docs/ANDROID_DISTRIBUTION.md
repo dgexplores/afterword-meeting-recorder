@@ -2,9 +2,9 @@
 
 ## Current private pilot APK
 
-The latest GitHub package, v1.2.11, is available in the private [GitHub prerelease](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.11), with its SHA-256 in the release checksum manifest. A newer v1.2.13 Android Release APK (versionCode 26) is an unpublished local engineering candidate. It installed over v1.2.12 and launched on Android 16/API 36; its offline speech smoke has not been repeated. The iPhone runtime gate still blocks a cross-platform release. No build is institute-approved production software.
+The latest GitHub prerelease is v1.2.11. The newer v1.2.14 Android Release APK (versionCode 27) is a local engineering candidate at `dist/afterword-v1.2.14-engineering-candidate/Afterword-Android-1.2.14.apk`; its SHA-256 is in the adjacent `SHA256SUMS.txt`. It was signed with the established pilot key, installed and launched on Android API 36, and passed synthetic offline speech/recovery smoke. It is not approved production software and has not been checked on a physical Android phone.
 
-The v1.2.12 APK passed local Android API 36 synthetic install and offline smoke checks. The v1.2.13 update launch was verified, but speech/recovery smoke was not repeated. Neither has been validated on a physical Android phone. Use synthetic samples until physical-device checks and institute approval for real-meeting recording are complete. There is no Play Store listing, automatic updater, or public download page. The latest GitHub checksum manifest still covers the tagged v1.2.11 source and verification notes.
+The v1.2.14 APK passed local Android API 36 synthetic install, launch and offline speech/recovery checks. It has not been validated on a physical Android phone. Use synthetic samples until physical-device checks and institute approval for real-meeting recording are complete. There is no Play Store listing, automatic updater, or public download page. The GitHub prerelease remains v1.2.11; the local v1.2.14 artifact is not uploaded.
 
 1. A repository collaborator downloads the APK from the private GitHub release.
 2. On Android, open the downloaded APK from **Files/Downloads**.
@@ -19,6 +19,6 @@ The signing key is backed up outside the repository at `~/Library/Application Su
 
 ## Hosted release workflow
 
-GitHub Actions is the intended check and release path, but run [47394732326](https://github.com/dgexplores/afterword-meeting-recorder/actions/runs/47394732326) for v1.2.11 failed before job steps started, so no hosted checks ran. The v1.2.11 private release is a locally built fallback with signed Android APK, checksums, tagged source snapshot, and synthetic smoke evidence. The current workflow includes an iPhone runtime compatibility gate; hosted execution remains unverified.
+GitHub Actions is the intended check and release path, but run [47394732326](https://github.com/dgexplores/afterword-meeting-recorder/actions/runs/47394732326) for v1.2.11 failed before job steps started, so no hosted checks ran. The v1.2.14 source branch and local artifact have not been released on GitHub. The current workflow includes an iPhone runtime compatibility gate; hosted execution remains unverified.
 
-The iOS asset in the release is a Simulator build, not installable on a physical iPhone. The bundled Cactus device object currently declares iOS 27.2 while the app targets iOS 16.4, so iPhone distribution is blocked pending a compatible vendor build. After that, iPhone distribution also requires Apple device signing and an approved route such as TestFlight or institute device distribution. Physical-device recording, playback, battery, and thermal checks remain outstanding.
+The iOS asset in the older v1.2.11 release is a Simulator build, not installable on a physical iPhone. v1.2.14 removes the Cactus runtime from its iOS target and compiles an unsigned arm64 iPhoneOS app at iOS 16.4; physical installation and runtime behavior remain unverified. iPhone distribution requires Apple team signing and an approved route such as TestFlight or institute device distribution. Physical-device recording, playback, battery, and thermal checks remain outstanding.

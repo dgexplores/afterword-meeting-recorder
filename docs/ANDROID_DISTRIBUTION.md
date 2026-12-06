@@ -6,7 +6,7 @@ The current v1.2.15 engineering APK is a local artifact at:
 
 `dist/afterword-v1.2.15-engineering-candidate/Afterword-Android-1.2.15.apk`
 
-Its SHA-256 is recorded in the adjacent `SHA256SUMS.txt`. The APK is signed with the established pilot key and passed package, signature, alignment, and permission checks. The earlier API 36 candidate passed synthetic offline speech/recovery smoke, but runtime smoke was not repeated on this rebuilt APK. It has not been tested on a physical Android phone or approved for institute meetings. The candidate is not uploaded to GitHub; the latest GitHub prerelease is v1.2.11.
+Its SHA-256 is recorded in the adjacent `SHA256SUMS.txt`. The APK is signed with the established pilot key and passed package, signature, alignment, and permission checks. The refreshed APK also passed synthetic offline speech/recovery smoke on an API 36 emulator. Physical Android testing and institute approval remain outstanding. The candidate is not uploaded to GitHub; the latest GitHub prerelease is v1.2.11.
 
 For the direct USB route, connect the phone with a data-capable cable, enable **Developer options → USB debugging**, and approve this computer on the phone. With the repository and candidate artifacts on the Mac, run `tools/install-android-candidate.sh`. It verifies the APK SHA-256 and requires exactly one authorized USB device. It rejects Wi-Fi paired targets and emulators, then runs `adb install -r`; Android will keep existing app data when the package and signing key match. The helper never uninstalls the app.
 

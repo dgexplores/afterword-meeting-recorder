@@ -146,6 +146,9 @@ function db() {
   // Remove legacy cross-meeting voice embeddings. This pilot does not collect
   // or retain voice profiles; deleting the table drops the sensitive records.
   connection.execSync('DROP TABLE IF EXISTS voice_profiles;');
+  // Remote processing is not part of the device-only pilot. Clear the old
+  // endpoint preference so no obsolete processor address remains on device.
+  connection.runSync('DELETE FROM preferences WHERE key = ?', 'processor_url');
   connection.withTransactionSync(() => {
     if (connection.getFirstSync('SELECT value FROM preferences WHERE key = ?', 'seed_v1')) return;
     for (const meeting of [sample, earlierSample]) {
@@ -311,15 +314,6 @@ export function removeMeeting(meeting: Meeting) {
   }
   removeDecryptedAudioCache(meeting.id);
   db().runSync('DELETE FROM meetings WHERE id = ?', meeting.id);
-}
-
-export function getProcessorUrl() {
-  return db().getFirstSync<{ value: string }>('SELECT value FROM preferences WHERE key = ?', 'processor_url')?.value ?? '';
-}
-
-export function saveProcessorUrl(url: string) {
-  db().runSync('INSERT INTO preferences VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value',
-    'processor_url', url);
 }
 
 export function getTranscriptionLanguage(): import('./model').TranscriptionLanguage {

@@ -42,12 +42,6 @@
             ]
           }
         ]
-      },
-      "infoPlist": {
-        "NSLocalNetworkUsageDescription": "Connect to the Afterword processor on your trusted local network.",
-        "NSAppTransportSecurity": {
-          "NSAllowsLocalNetworking": true
-        }
       }
     },
     "android": {
@@ -91,6 +85,7 @@
       "./plugins/withAudioRecordingControls",
       "./plugins/withSherpaJniKeepRules",
       "./plugins/withLocalDataBackupPolicy",
+      "./plugins/withOfflineReleaseNetworkPolicy",
       "expo-secure-store"
     ],
     "icon": "./assets/icon.png"

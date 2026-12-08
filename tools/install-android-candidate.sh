@@ -32,12 +32,21 @@ if [[ "$actual_hash" != "$apk_sha256" ]]; then
   exit 1
 fi
 
+device_states="$(adb devices | awk 'NR > 1 && NF >= 2 { print $1, $2 }')"
 attached_devices=()
 while IFS= read -r attached_device; do
   attached_devices+=("$attached_device")
-done < <(adb devices | awk 'NR > 1 && $2 == "device" { print $1 }')
+done < <(printf '%s\n' "$device_states" | awk '$2 == "device" { print $1 }')
 if (( ${#attached_devices[@]} != 1 )); then
-  echo "Connect one Android phone by USB, enable USB debugging, and authorize this computer. Found ${#attached_devices[@]} authorized device(s)." >&2
+  if grep -q ' unauthorized$' <<< "$device_states"; then
+    echo 'ADB can see the phone, but it is not authorized. Unlock it and approve the “Allow USB debugging?” prompt, then retry.' >&2
+  elif grep -q ' offline$' <<< "$device_states"; then
+    echo 'ADB can see the phone, but it is offline. Reconnect the USB cable, unlock the phone, and retry.' >&2
+  elif [[ -z "$device_states" ]]; then
+    echo 'ADB sees no USB device. Use a data-capable cable, unlock the phone, enable USB debugging, and set USB mode to File transfer if prompted.' >&2
+  else
+    echo "Connect exactly one authorized Android phone by USB. ADB reports: $device_states" >&2
+  fi
   exit 1
 fi
 device="${attached_devices[0]}"

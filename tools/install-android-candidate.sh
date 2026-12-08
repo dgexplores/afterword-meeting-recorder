@@ -2,11 +2,11 @@
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-candidate_dir="$repo_root/dist/afterword-v1.2.15-engineering-candidate"
-apk="$candidate_dir/Afterword-Android-1.2.15.apk"
+candidate_dir="$repo_root/dist/afterword-v1.2.16-engineering-candidate"
+apk="$candidate_dir/Afterword-Android-1.2.16.apk"
 manifest="$candidate_dir/SHA256SUMS.txt"
-expected_version_code='28'
-apk_sha256='fdf7e31870d34d0dfa05b65099961d5d714d7661a2113ab67a972ad1ccb06bda'
+expected_version_code='29'
+apk_sha256='86ad493619108b73c2706fbac0568b1d64ab4d30f68b6ae694d5f493bfb3a0f1'
 
 if ! command -v adb >/dev/null 2>&1; then
   echo 'Android Platform Tools (adb) are required. Install Android Studio Platform Tools and retry.' >&2
@@ -17,13 +17,13 @@ if ! command -v shasum >/dev/null 2>&1; then
   exit 1
 fi
 if [[ ! -s "$apk" || ! -s "$manifest" ]]; then
-  echo 'The local v1.2.15 candidate APK or checksum manifest is missing.' >&2
+  echo 'The local v1.2.16 candidate APK or checksum manifest is missing.' >&2
   exit 1
 fi
 
-manifest_hash="$(awk '{ filename = $2; sub(/^\.\//, "", filename) } filename == "Afterword-Android-1.2.15.apk" { print $1 }' "$manifest")"
+manifest_hash="$(awk '{ filename = $2; sub(/^\.\//, "", filename) } filename == "Afterword-Android-1.2.16.apk" { print $1 }' "$manifest")"
 if [[ "$manifest_hash" != "$apk_sha256" ]]; then
-  echo 'The checksum manifest does not match the pinned v1.2.15 APK.' >&2
+  echo 'The checksum manifest does not match the pinned v1.2.16 APK.' >&2
   exit 1
 fi
 actual_hash="$(shasum -a 256 "$apk" | awk '{ print $1 }')"
@@ -52,7 +52,7 @@ if [[ "$is_emulator" == '1' ]]; then
 fi
 
 printf 'Verified candidate SHA-256: %s\n' "$actual_hash"
-printf 'Installing Afterword 1.2.15 (versionCode %s) on USB device %s with an in-place update.\n' "$expected_version_code" "$device"
+printf 'Installing Afterword 1.2.16 (versionCode %s) on USB device %s with an in-place update.\n' "$expected_version_code" "$device"
 echo 'No uninstall or data wipe will be attempted.'
 adb -s "$device" install -r "$apk"
 echo 'Install completed. Open Afterword on the phone and use synthetic samples only.'

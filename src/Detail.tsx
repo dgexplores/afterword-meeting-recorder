@@ -12,7 +12,7 @@ export type DetailTab = 'Brief' | 'Chat';
 export type Jump = { turnId: string; nonce: number };
 
 type Props = {
-  meeting: Meeting; meetings: Meeting[]; tab: DetailTab; jump?: Jump; processing: boolean;
+  meeting: Meeting; meetings: Meeting[]; tab: DetailTab; jump?: Jump; processing: boolean; cancellationPending: boolean;
   setTab: (tab: DetailTab) => void; goBack: () => void; edit: () => void; share: () => void; process: () => void; cancel: () => void;
   toggleAction: (highlight: Highlight) => void; assignAction: (highlight: Highlight) => void; editTurn: (turn: Turn) => void;
   openTurn: (meetingId: string, turnId: string) => void; removeLink: (reference: Reference) => void;
@@ -55,7 +55,7 @@ function Evidence({ highlight, meeting, open }: { highlight: Highlight; meeting:
 }
 
 export function Detail(props: Props) {
-  const { meeting, meetings, tab, jump, processing, openTurn } = props;
+  const { meeting, meetings, tab, jump, processing, cancellationPending, openTurn } = props;
   const reduced = useContext(ReduceMotion);
   const sampleRecording = meeting.sample ? sampleAudio[meeting.id] : null;
   const [decryptedAudioUri, setDecryptedAudioUri] = useState<string | null>(null);
@@ -227,9 +227,13 @@ export function Detail(props: Props) {
     </View>}
     {meeting.turns === undefined ? <View style={s.card}>
       <Text style={s.sectionTitle}>{processing ? 'Preparing your notes' : 'Ready to process'}</Text>
-      <Text style={s.muted}>{processing ? 'Afterword is transcribing the saved audio and separating speaker turns on this phone.' : 'Create a speaker-by-speaker transcript and concise meeting notes on this phone. Review the words before sharing.'}</Text>
+      <Text style={s.muted}>{processing ? cancellationPending
+        ? 'Stopping after the current on-device analysis step. Longer steps may take time to finish; your recording remains saved.'
+        : 'Afterword is transcribing the saved audio and separating speaker turns on this phone.'
+        : 'Create a speaker-by-speaker transcript and concise meeting notes on this phone. Review the words before sharing.'}</Text>
       {processing && <ActivityIndicator color={color.purple} />}
-      <Button label={processing ? 'Cancel processing' : 'Process recording'} icon={processing ? 'close' : 'sparkles-outline'}
+      <Button label={processing ? cancellationPending ? 'Stopping…' : 'Cancel processing' : 'Process recording'}
+        icon={processing ? 'close' : 'sparkles-outline'} disabled={cancellationPending}
         action={processing ? props.cancel : props.process} variant={processing ? 'outline' : 'primary'} />
     </View> : <>
       <View accessibilityRole="tablist" style={detail.tabs}>

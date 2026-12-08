@@ -100,6 +100,7 @@ function Workspace() {
   const [runOfflineSampleWhenReady, setRunOfflineSampleWhenReady] = useState(false);
   const [error, setError] = useState('');
   const [processing, setProcessing] = useState<string>();
+  const [cancellationPending, setCancellationPending] = useState(false);
   const [doneOnly, setDoneOnly] = useState(false);
   const [personFilter, setPersonFilter] = useState('All people');
   const [linkMeeting, setLinkMeeting] = useState<string>();
@@ -366,19 +367,31 @@ function Workspace() {
     if (!confirmed || job.current) return;
     const controller = new AbortController();
     job.current = controller;
-    const timeout = setTimeout(() => controller.abort('timeout'), 45 * 60_000);
+    setCancellationPending(false);
+    const timeout = setTimeout(() => {
+      setCancellationPending(true);
+      controller.abort('timeout');
+    }, 45 * 60_000);
     setProcessing(meeting.id);
     try {
-      const result = await processMeetingOffline(meeting, transcriptionLanguage);
+      const result = await processMeetingOffline(meeting, transcriptionLanguage, controller.signal);
       if (!controller.signal.aborted) patch(meeting.id, old => ({ ...old, ...result }));
     } catch (issue) {
       if (!controller.signal.aborted) setError(errorMessage(issue));
       else if (controller.signal.reason === 'timeout') setError('Processing timed out. Your audio is still saved.');
+      else setError('Processing stopped. Your recording is still saved.');
     } finally {
       clearTimeout(timeout);
       job.current = null;
       setProcessing(undefined);
+      setCancellationPending(false);
     }
+  }
+
+  function cancelProcessing() {
+    if (!job.current || job.current.signal.aborted) return;
+    setCancellationPending(true);
+    job.current.abort('user');
   }
 
   async function installOfflineModels() {
@@ -595,8 +608,9 @@ function Workspace() {
       <Detail key={current.id} meeting={current} meetings={meetings} tab={route.tab} jump={route.jump}
         setTab={tab => setRoute({ meetingId: current.id, tab })} goBack={back} edit={() => editMeeting(current)}
         share={() => setDialog({ type: 'share', meeting: current })}
-        processing={processing === current.id} process={() => void process(current)}
-        cancel={() => job.current?.abort()} toggleAction={item => toggleAction(current, item)}
+        processing={processing === current.id} cancellationPending={cancellationPending}
+        process={() => void process(current)} cancel={cancelProcessing}
+        toggleAction={item => toggleAction(current, item)}
         assignAction={item => assignAction(current, item)}
         editTurn={turn => { setTurnText(turn.text); setTurnSelection({ start: 0, end: 0 }); setReviewRanges(turn.unclearWords ?? []); setDialog({ type: 'turn', meeting: current, turn }); }}
         openTurn={openTurn} removeLink={reference => unlink(current, reference)} onError={setError} /> :

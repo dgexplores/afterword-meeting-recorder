@@ -164,6 +164,13 @@ function pathForNative(uri: string) {
   return uri;
 }
 
+function throwIfAborted(signal?: AbortSignal) {
+  if (!signal?.aborted) return;
+  const error = new Error('Processing was stopped. Your recording is still saved.');
+  error.name = 'AbortError';
+  throw error;
+}
+
 function flagUnclear(text: string) {
   const spans: Array<{ from: number; to: number }> = [];
   const pattern = /\[(?:inaudible|unintelligible|unclear|unknown)\]|\b(?:inaudible|unintelligible)\b/gi;
@@ -305,17 +312,20 @@ function turnsFromWords(words: SpokenWord[], meetingId: string, segments: Diariz
   }).filter(turn => turn.text.length > 0);
 }
 
-export async function processMeetingOffline(meeting: Meeting, language: TranscriptionLanguage) {
+export async function processMeetingOffline(meeting: Meeting, language: TranscriptionLanguage, signal?: AbortSignal) {
+  throwIfAborted(signal);
   if (!meeting.filename) throw new Error('This meeting has no saved recording.');
   const recording = audioFile(meeting.filename);
   if (!recording.exists || !recording.size) throw new Error('The saved recording could not be found.');
   await downloadOfflineModels();
+  throwIfAborted(signal);
   if (!recording.exists || !recording.size) throw new Error('The saved recording is missing after installing speech models. Your other meetings are unchanged; try restoring the audio file or contact support.');
   if (!modelFilesReady()) throw new Error('Offline speech pack is not installed. Open Speech & processing and install the included pack.');
   const baseEncoderFile = new File(whisperRoot, 'base-encoder.int8.onnx');
   const baseDecoderFile = new File(whisperRoot, 'base-decoder.int8.onnx');
   const baseTokensFile = new File(whisperRoot, 'base-tokens.txt');
   const found = await detectSttModel(pathForNative(whisperRoot.uri));
+  throwIfAborted(signal);
   if (found.type !== 'whisper' || !baseEncoderFile.exists || !baseDecoderFile.exists || !baseTokensFile.exists) throw new Error('The bundled multilingual speech model is incomplete. Reinstall Afterword or rebuild the offline model pack.');
   // expo-sherpa-onnx returns relative model paths from its iOS directory walk.
   // Resolve known pack filenames through expo-file-system so native Sherpa always
@@ -331,11 +341,13 @@ export async function processMeetingOffline(meeting: Meeting, language: Transcri
   let readableRecording: Awaited<ReturnType<typeof decryptAudioToCache>> | undefined;
   try {
     readableRecording = await decryptAudioToCache(recording, `afterword-decrypted-process-${meeting.id}-${Date.now()}.m4a`);
+    throwIfAborted(signal);
     let detectedLanguage: string | undefined;
     // A bounded sample supports short and long clips without decoding the full
     // recording before the recognizer is selected.
     if (language === 'auto' && meeting.duration > 10) {
       await Converter.convertToMonoWav(readableRecording.file.uri, languageSampleWav.uri, 16000, 20);
+      throwIfAborted(signal);
       try {
         detectedLanguage = Platform.OS === 'android'
           ? await Converter.identifyLanguageFromMonoWav(pathForNative(languageSampleWav.uri), baseEncoder, baseDecoder)
@@ -347,9 +359,11 @@ export async function processMeetingOffline(meeting: Meeting, language: Transcri
         languageIdentifier = undefined;
         if (languageSampleWav.exists) languageSampleWav.delete();
       }
+      throwIfAborted(signal);
     }
     try {
       await Converter.convertToMonoWav(readableRecording.file.uri, wav.uri, 16000);
+      throwIfAborted(signal);
     } catch (issue) {
       if (await isOfflineSmokeRequested()) {
         const cause = issue instanceof Error ? issue.message : String(issue);
@@ -372,6 +386,7 @@ export async function processMeetingOffline(meeting: Meeting, language: Transcri
     const selectedTokensFile = useShortEnglishModel
       ? new File(whisperEnglishRoot, 'base.en-tokens.txt') : baseTokensFile;
     const useShruti = useHindiModel && Platform.OS === 'android' && await Converter.isShrutiSupported();
+    throwIfAborted(signal);
     const useShrutiMoonshine = useHindiModel && Platform.OS === 'ios';
     const maxTokensPerSecond = useHindiModel ? 10 : 6;
     if (!useShruti) {
@@ -419,6 +434,7 @@ export async function processMeetingOffline(meeting: Meeting, language: Transcri
         });
       }
     }
+    throwIfAborted(signal);
     const segmentationFile = new File(segmentationRoot, 'model.int8.onnx');
     const embeddingFile = new File(modelRoot, 'afterword-speaker-embedding/3dspeaker_speech_eres2net_base_sv_zh-cn_3dspeaker_16k.onnx');
     if (!segmentationFile.exists || !embeddingFile.exists) throw new Error('Speaker model files are missing. Reinstall Afterword or rebuild the offline model pack.');
@@ -430,7 +446,9 @@ export async function processMeetingOffline(meeting: Meeting, language: Transcri
       clustering: { numClusters: meeting.participants?.length ? meeting.participants.length : -1, threshold: 0.5 },
       minDurationOn: 0.2, minDurationOff: 0.5,
     });
+    throwIfAborted(signal);
     const diarization = await diarizer.processFile(wavPath);
+    throwIfAborted(signal);
     // Decode in overlapping sentence-sized windows, then attribute aligned
     // words to the diarizer. Very long windows can let one speaker's voice and
     // vocabulary contaminate the next turn; very short fragments lose context.
@@ -441,6 +459,7 @@ export async function processMeetingOffline(meeting: Meeting, language: Transcri
       languageCandidates: useHindiModel ? 'hi,en' : detectedLanguage === 'en' || language === 'en' ? 'en' : undefined,
       maxTokensPerSecond,
     });
+    throwIfAborted(signal);
     let shrutiWindows: ShrutiWindow[] = [];
     const recognizedWords = useShruti
       ? (shrutiWindows = JSON.parse(await Converter.transcribeShruti(pathForNative(shrutiFile.uri), wavPath, 'hi')) as ShrutiWindow[])
@@ -456,6 +475,7 @@ export async function processMeetingOffline(meeting: Meeting, language: Transcri
         ...word,
         reviewReason: word.needsReview ? 'decoder-limit' as const : undefined,
       }));
+    throwIfAborted(signal);
     const spokenWords = recognizedWords.map(word => ({
       ...word,
       speaker: speakerAt(word.start, diarization, meeting.participants?.length ?? 0),

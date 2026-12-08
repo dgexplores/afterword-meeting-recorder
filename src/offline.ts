@@ -10,6 +10,7 @@ import { audioFile } from './storage';
 import { actionId, type Meeting, type TranscriptionLanguage, type Turn } from './model';
 import { decryptAudioToCache } from './secureAudio';
 import { summarize } from './summarize';
+import { throwIfAborted } from './offlineCancellation.mjs';
 
 const modelId = 'afterword_offline_model_pack';
 const modelRoot = new Directory(Paths.document, 'AfterwordOfflineModels');
@@ -162,13 +163,6 @@ async function installBundledModels() {
 function pathForNative(uri: string) {
   if (uri.startsWith('file://')) return decodeURIComponent(uri.slice('file://'.length));
   return uri;
-}
-
-function throwIfAborted(signal?: AbortSignal) {
-  if (!signal?.aborted) return;
-  const error = new Error('Processing was stopped. Your recording is still saved.');
-  error.name = 'AbortError';
-  throw error;
 }
 
 function flagUnclear(text: string) {

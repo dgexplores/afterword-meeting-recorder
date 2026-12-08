@@ -1,17 +1,23 @@
-# Accessibility review · 3 December 2026
+# Accessibility review
+
+## Scope and status
+
+Reviewed the recording desk, primary buttons, transcript controls, common color tokens, motion support, and the iOS home screen at the largest supported Simulator Dynamic Type category available for this check. This is a focused engineering review, not a WCAG 2.2 AA conformance claim. VoiceOver and TalkBack were not manually exercised; focus order, modal focus restoration, switch-control use, Android font scaling, and physical-device behavior still need assistive-technology testing.
 
 ## Checks completed
 
-- Corrected the recording-card note contrast from muted text on dark purple (2.43:1) to lavender on dark purple (10.66:1), exceeding WCAG 2.2 AA's 4.5:1 minimum for normal text (WCAG 1.4.3).
-- Reviewed Android 16/API 36 at 200% system font scale. Home and lock screens remain readable and scrollable without overlapping controls.
-- Enabled Android TalkBack and inspected the accessibility hierarchy. Primary actions and meeting items expose readable labels; decorative Ionicons are excluded from the accessibility tree, removing private glyphs from button names.
+- Shared controls use native React Native `Pressable` elements with button roles and disabled state. The main buttons and text inputs have minimum 48-point heights; icon buttons use 46-point hit areas with explicit accessible labels.
+- Decorative icons hide from accessibility services. Recording state uses a polite live region; recording phase changes are announced on iOS. Error messages use alert role.
+- Reduce Motion state follows the operating-system setting and updates when it changes. Press and transition animations are skipped when Reduce Motion is enabled.
+- WCAG contrast ratio calculations for primary palette pairs exceed 4.5:1 for normal text: ink on paper 15.31:1; muted on paper 5.81:1; purple on white 8.04:1; purple on pale 6.76:1; hero on lavender 10.66:1; green on mint 6.54:1; red on rose 4.94:1. These calculations cover the listed token pairs, not every rendered combination or transparency overlay.
+- iOS Simulator visual checks were captured at accessibility-extra-extra-large text. The original screenshot showed the brand row clipping the profile/settings actions. The row now wraps; the follow-up screenshot confirms both actions remain visible. Evidence is in `dist/afterword-v1.2.16-engineering-candidate/evidence/accessibility/`.
 
-## Scope and limits
+## Remaining checks before accessibility sign-off
 
-This is a focused engineering review, not a full WCAG conformance audit. The hierarchy and visual focus were inspected with TalkBack enabled, but spoken traversal was not fully evaluated. VoiceOver and physical-device accessibility checks remain outstanding. Validate focus order, action feedback, dynamic text, contrast in every state, and reduced-motion behavior on representative devices before institute-wide use.
+- Manually complete recording, stop/save, transcript navigation, editing, and follow-up completion with VoiceOver and TalkBack.
+- Verify focus placement/return for every sheet and system dialog; confirm live status and cancellation announcements with screen readers.
+- Check large text on Android and at the smallest supported screen width, then inspect transcript cards, long participant names, action owners, and button labels for truncation.
+- Measure contrast for every state, disabled control, divider, recording indicator, waveform, and dimmed/modal overlay on actual devices.
+- Confirm touch targets and all flows with Switch Control and Voice Control where supported.
 
-## Source audit update · 6 December 2026
-
-- Added programmatic accessible names to the setup and profile name fields. Their visible labels were previously adjacent text only (WCAG 2.2 SC 4.1.2, Name, Role, Value; SC 3.3.2, Labels or Instructions).
-- Exposed the selected language, expanded model-source disclosure, and checked state of the Voice Clips and Full Audio controls through native accessibility state (SC 4.1.2).
-- TypeScript and Expo configuration checks pass after these source changes. This update was reviewed in code only; TalkBack, VoiceOver, focus order, spoken labels, and toggle announcements were not re-tested because no phone is visible over USB and no Simulator was launched. Do not treat this as WCAG conformance evidence.
+Do not treat the automated/source checks or simulator screenshots as proof of full accessibility conformance.

@@ -616,8 +616,8 @@ function Workspace() {
         openTurn={openTurn} removeLink={reference => unlink(current, reference)} onError={setError} /> :
       <>
         <ScrollView style={s.fill} contentContainerStyle={s.content}>
-          <View style={s.row}>
-            <View style={s.inline}><View style={styles.brand}><Icon name="pulse" size={24} tint={color.lavender} /></View>
+          <View style={[s.row, styles.brandRow]}>
+            <View style={[s.inline, styles.brandLockup]}><View style={styles.brand}><Icon name="pulse" size={24} tint={color.lavender} /></View>
               <Text style={styles.brandText}>Afterword</Text></View>
             {!capturing && <View style={s.inline}>
               <IconButton icon="person-circle-outline" label="Profile and privacy settings" action={openProfile} />
@@ -978,7 +978,9 @@ function Workspace() {
 
 const styles = StyleSheet.create({
   brand: { width: 43, height: 43, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: color.hero },
-  brandText: { color: color.ink, fontWeight: '800', fontSize: 20, letterSpacing: -0.5 },
+  brandRow: { flexWrap: 'wrap' },
+  brandLockup: { flexShrink: 1 },
+  brandText: { color: color.ink, fontWeight: '800', fontSize: 20, letterSpacing: -0.5, flexShrink: 1 },
   hero: { backgroundColor: color.hero, padding: 17, borderRadius: 25, gap: 12 },
   heroNote: { color: color.lavender, fontSize: 12, lineHeight: 17 },
   heroLabel: { flexDirection: 'row', alignItems: 'center', gap: 7, alignSelf: 'flex-start',

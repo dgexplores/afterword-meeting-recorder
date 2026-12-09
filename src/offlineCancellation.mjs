@@ -4,3 +4,15 @@ export function throwIfAborted(signal) {
   error.name = 'AbortError';
   throw error;
 }
+
+export async function runCleanupSteps(steps) {
+  const failures = [];
+  for (const step of steps) {
+    try {
+      await step();
+    } catch (error) {
+      failures.push(error);
+    }
+  }
+  return failures;
+}

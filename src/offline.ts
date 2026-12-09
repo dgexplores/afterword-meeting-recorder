@@ -10,7 +10,7 @@ import { audioFile } from './storage';
 import { actionId, type Meeting, type TranscriptionLanguage, type Turn } from './model';
 import { decryptAudioToCache } from './secureAudio';
 import { summarize } from './summarize';
-import { throwIfAborted } from './offlineCancellation.mjs';
+import { runCleanupSteps, throwIfAborted } from './offlineCancellation.mjs';
 
 const modelId = 'afterword_offline_model_pack';
 const modelRoot = new Directory(Paths.document, 'AfterwordOfflineModels');
@@ -500,11 +500,14 @@ export async function processMeetingOffline(meeting: Meeting, language: Transcri
     if (!turns.length) throw new Error('No speech was recognized. The audio is still saved; check microphone quality or choose another language hint.');
     return { turns, summary: summarize(turns), detectedLanguage };
   } finally {
-    await diarizer?.destroy();
-    await languageIdentifier?.destroy();
-    await asr?.destroy();
-    readableRecording?.release();
-    if (wav.exists) wav.delete();
-    if (languageSampleWav.exists) languageSampleWav.delete();
+    const cleanupFailures = await runCleanupSteps([
+      () => diarizer?.destroy(),
+      () => languageIdentifier?.destroy(),
+      () => asr?.destroy(),
+      () => readableRecording?.release(),
+      () => { if (wav.exists) wav.delete(); },
+      () => { if (languageSampleWav.exists) languageSampleWav.delete(); },
+    ]);
+    for (const failure of cleanupFailures) console.error('[AFTERWORD_PROCESS_CLEANUP_FAILED]', failure);
   }
 }

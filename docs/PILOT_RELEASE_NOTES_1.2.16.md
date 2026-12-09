@@ -4,6 +4,6 @@
 - Kept the original encrypted recording available when processing is cancelled or times out.
 - Ensured teardown failures do not skip later recognizer, decrypted-audio, or temporary-wave cleanup steps.
 - Versioned this source as Android versionCode 29 and iOS build 29. Seven unit tests cover active and aborted checkpoints and cleanup continuation after a simulated teardown failure.
-- Rebuilt Android and iOS Release candidates with Expo SDK 58.1.2 / React Native 0.88.2 and passed the Android API 36 emulator and iPhone 18 Pro Simulator offline smoke checks.
+- Rebuilt Android and iOS Release candidates with Expo SDK 58.1.2 / React Native 0.88.2 and passed Android API 28/API 36 emulator and iPhone 18 Pro Simulator offline smoke checks.
 
 This is an engineering candidate, not an approved institute pilot. Physical-device validation, hosted CI, and institute governance approval are still required. Cancellation remains cooperative: an active native processing call may finish before the stop takes effect.

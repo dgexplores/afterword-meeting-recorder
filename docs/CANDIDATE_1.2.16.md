@@ -13,4 +13,4 @@ This is an engineering candidate built with Expo SDK 58.1.2 and React Native 0.8
 - Institute privacy, consent, retention, model rights, and deployment approval are outstanding.
 - The cancellation-specific path has not been directly exercised on either platform. iPhone distribution still requires Apple signing and an approved install route.
 
-See [verification](VERIFICATION.md), [Android distribution](ANDROID_DISTRIBUTION.md), and [release procedure](RELEASING.md) for current status and required gates.
+See [verification](VERIFICATION.md), [production readiness gates](PRODUCTION_READINESS.md), [Android distribution](ANDROID_DISTRIBUTION.md), and [release procedure](RELEASING.md) for current status and required gates.

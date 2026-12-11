@@ -6,7 +6,7 @@
 
 > **Engineering preview · 10 December 2026.** Afterword turns a meeting recording into a source-linked brief, a speaker-labelled transcript, and trackable follow-ups. It runs speech processing on the device and stores meeting data locally. Use the bundled synthetic samples for demos. Real meetings require participant consent and institute approval for recording, retention, deletion, and device access.
 >
-> **Current source: v1.2.16 engineering candidate, build 29.** Cooperative cancellation stops between native processing stages and preserves the encrypted recording. The Android APK is signed with the established pilot certificate and requests no Internet permission. Android API 28/API 36 and iPhone 18 Pro/iOS 27.2 Simulator offline speech and encrypted-storage smoke checks passed. Cancellation-specific runtime coverage and physical-device checks remain outstanding. ADB and the Mac's USB device inventory showed no connected Android phone; no physical iPhone was available. Institute approval and hosted CI remain outstanding. See [v1.2.16 candidate notes](docs/CANDIDATE_1.2.16.md), [current verification](docs/VERIFICATION.md), [production readiness gates](docs/PRODUCTION_READINESS.md), and local candidate artifacts.
+> **Current source: v1.2.16 engineering candidate, build 29.** Cooperative cancellation stops between native processing stages and preserves the encrypted recording. The Android APK is signed with the established pilot certificate and requests no Internet permission. Android API 28/API 36 and the ad hoc signed iPhone 18 Pro/iOS 27.2 Simulator offline speech and encrypted-storage smoke checks passed. Cancellation-specific runtime coverage and physical-device checks remain outstanding. ADB and the Mac's USB device inventory showed no connected Android phone; no physical iPhone was available. Institute approval and hosted CI remain outstanding. See [v1.2.16 candidate notes](docs/CANDIDATE_1.2.16.md), [current verification](docs/VERIFICATION.md), [production readiness gates](docs/PRODUCTION_READINESS.md), and local candidate artifacts.
 >
 > The candidate includes offline English transcription. Android uses Shruti/Cactus for Hindi/Hinglish; iOS uses Shruti Sherpa ONNX Moonshine. The Moonshine route scored 18.1% micro-WER on 20 pinned FLEURS Hindi read-speech clips, and the former Whisper Base fallback scored 100.6%; neither result measures institute conversation or Hinglish. Hindi/Hinglish acceptance, physical-device validation, institute privacy and model review, iPhone signing, and hosted CI remain open. Do not use this candidate for real institute meetings.
 
@@ -32,7 +32,7 @@ Model source, licence, and training-data review: [model governance](docs/MODEL_G
 
 <p>
   <img src="docs/screenshots/android-chat.png" alt="Android meeting chat, words-only mode" height="520" />
-  <img src="docs/screenshots/android-profile-privacy.png" alt="Android profile, microphone permissions and optional biometric lock" height="520" />
+  <img src="docs/screenshots/ios-current-home.png" alt="Afterword meeting desk with one-tap recording and synthetic meeting samples" height="520" />
 </p>
 
 ### Repository map

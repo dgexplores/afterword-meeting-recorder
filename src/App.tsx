@@ -585,7 +585,7 @@ function Workspace() {
     (!filter.trim() || (turn.text + ' ' + clock(turn.start)).toLowerCase().includes(filter.toLowerCase().trim()))) : [];
 
   return <SafeAreaView style={s.body}>
-    {error ? <View accessibilityRole="alert" style={styles.error}>
+    {error ? <View accessibilityRole="alert" accessibilityLiveRegion="assertive" style={styles.error}>
       <Text style={[s.bodyText, s.fill, { color: color.red }]}>{error}</Text>
       <IconButton icon="close" label="Dismiss message" action={() => setError('')} />
     </View> : null}

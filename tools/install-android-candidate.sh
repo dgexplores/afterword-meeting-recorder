@@ -6,7 +6,7 @@ candidate_dir="$repo_root/dist/afterword-v1.2.16-engineering-candidate"
 apk="$candidate_dir/Afterword-Android-1.2.16.apk"
 manifest="$candidate_dir/SHA256SUMS.txt"
 expected_version_code='29'
-apk_sha256='5a7f27757eae2360496487e1ba7dfb800cf2f0d680d8fd30d5ad9e3fd02dc113'
+apk_sha256='4abbf00733ce27fa321dbfa35249b57bdcff29665a7fc1aeaa25f4b316bd212f'
 
 if ! command -v adb >/dev/null 2>&1; then
   echo 'Android Platform Tools (adb) are required. Install Android Studio Platform Tools and retry.' >&2

@@ -227,7 +227,7 @@ export function Detail(props: Props) {
     </View>}
     {meeting.turns === undefined ? <View style={s.card}>
       <Text style={s.sectionTitle}>{processing ? 'Preparing your notes' : 'Ready to process'}</Text>
-      <Text style={s.muted}>{processing ? cancellationPending
+      <Text accessibilityLiveRegion="polite" style={s.muted}>{processing ? cancellationPending
         ? 'Stopping after the current on-device analysis step. Longer steps may take time to finish; your recording remains saved.'
         : 'Afterword is transcribing the saved audio and separating speaker turns on this phone.'
         : 'Create a speaker-by-speaker transcript and concise meeting notes on this phone. Review the words before sharing.'}</Text>

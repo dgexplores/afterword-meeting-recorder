@@ -3,6 +3,7 @@
 - Added cooperative cancellation for offline meeting processing, with progress messaging while an active native step winds down.
 - Kept the original encrypted recording available when processing is cancelled or times out.
 - Ensured teardown failures do not skip later recognizer, decrypted-audio, or temporary-wave cleanup steps.
+- Added Android accessibility live announcements for errors, processing, and cancellation status.
 - Versioned this source as Android versionCode 29 and iOS build 29. Seven unit tests cover active and aborted checkpoints and cleanup continuation after a simulated teardown failure.
 - Rebuilt Android and iOS Release candidates with Expo SDK 58.1.2 / React Native 0.88.2 and passed Android API 28/API 36 emulator and iPhone 18 Pro Simulator offline smoke checks.
 

@@ -24,6 +24,7 @@ Follow one meeting from local recording through speaker-labelled transcript, sou
 | Android APK | v1.2.16 is a local engineering candidate at `dist/afterword-v1.2.16-engineering-candidate/Afterword-Android-1.2.16.apk` with a SHA-256 manifest and USB installer (`tools/install-android-candidate.sh`); it is not uploaded. The latest GitHub prerelease is v1.2.11. Physical-device testing and institute approval remain outstanding. |
 | iOS | v1.2.16 includes a Simulator Release build that passed the offline smoke and an unsigned iPhoneOS arm64 engineering build. iPhoneOS signing and physical iPhone validation remain outstanding. |
 | [Silent screen preview](docs/media/Afterword-current-preview.mp4) | Seven app scenes using synthetic sample content. |
+| [Everyday-use product ideas](docs/PRODUCT_IDEAS.md) | Suggested low-pressure progress cues focused on meeting follow-through. |
 | Source and builds | Source is in this private repository. Only the older v1.2.11 build is on GitHub Releases; the v1.2.16 engineering artifacts remain local under gitignored `dist/`. No app-store listing exists. |
 
 [Production readiness gates](docs/PRODUCTION_READINESS.md) · [Android distribution limits](docs/ANDROID_DISTRIBUTION.md) · [Current platform verification](docs/VERIFICATION.md) · [Accessibility notes](docs/ACCESSIBILITY.md) · [Privacy and security boundary](docs/PRIVACY_AND_SECURITY.md) · [Model sources and licence review](docs/MODEL_GOVERNANCE.md)

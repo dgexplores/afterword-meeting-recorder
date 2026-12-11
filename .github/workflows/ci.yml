@@ -123,6 +123,10 @@ jobs:
             echo "The offline Release APK must not request android.permission.INTERNET." >&2
             exit 1
           fi
+          if grep -Fq 'android.permission.SYSTEM_ALERT_WINDOW' <<< "$permissions"; then
+            echo "The Release APK must not request special overlay access." >&2
+            exit 1
+          fi
       - name: Upload Android release APK
         uses: actions/upload-artifact@v6
         with:

@@ -24,6 +24,6 @@ The pilot signing key is backed up outside the repository at `~/Library/Applicat
 
 ## Hosted release workflow
 
-GitHub Actions is the intended check and release path, but the latest v1.2.16 PR run [48864335107](https://github.com/dgexplores/afterword-meeting-recorder/actions/runs/48864335107) failed before any runner started because GitHub reports failed account payments or an Actions spending-limit restriction. No hosted checks or builds ran. The v1.2.16 source branch and local artifact have not been released on GitHub.
+GitHub Actions is the intended check and release path, but v1.2.16 PR run [48864742730](https://github.com/dgexplores/afterword-meeting-recorder/actions/runs/48864742730) failed before any runner started because GitHub reports failed account payments or an Actions spending-limit restriction. No hosted checks or builds ran. The v1.2.16 source branch and local artifact have not been released on GitHub.
 
 The v1.2.16 Simulator app launched successfully, but it is only for Mac testing. The v1.2.16 unsigned arm64 iPhoneOS app targets iOS 16.4 and is not installable until signed; physical installation and runtime behavior remain unverified. iPhone distribution requires Apple team signing and an approved route such as TestFlight or institute device distribution. Physical-device recording, playback, battery, and thermal checks remain outstanding.

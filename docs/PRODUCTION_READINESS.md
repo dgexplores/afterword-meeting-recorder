@@ -7,7 +7,7 @@
 ## Verified in this candidate
 
 - Expo SDK 58.1.2 / React Native 0.88.2 shared application source builds for Android and iOS.
-- Android 1.2.16 (`versionCode` 29) is signed with the established pilot certificate. Its Release manifest has microphone permission and no Internet permission. API 28 and API 36 emulator smoke covered bundled English and Hindi samples, speaker separation, timing, encrypted audio integrity, partial-save recovery, and deletion/cache cleanup.
+- Android 1.2.16 (`versionCode` 29) is signed with the established pilot certificate. Its Release manifest has microphone permission and omits Internet and special overlay access. API 28 and API 36 emulator smoke covered bundled English and Hindi samples, speaker separation, timing, encrypted audio integrity, partial-save recovery, and deletion/cache cleanup.
 - iOS 1.2.16 (`buildNumber` 29) builds for iOS 16.4 and later. The ad hoc signed Simulator app launches with Keychain access and passed the iPhone 18 Pro smoke for offline speech and local storage. The iPhoneOS arm64 package is unsigned and cannot be installed as delivered.
 - `npm test` (7/7), TypeScript checking, Expo Doctor (20/20), and production dependency audit (0 vulnerabilities) passed locally.
 - Meeting audio and the SQLCipher library use separate device-only keys. Transcripts and app preferences stay in the encrypted local database. Processing is offline; sharing text is user-initiated.

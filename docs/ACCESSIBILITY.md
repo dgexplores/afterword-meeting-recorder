@@ -7,6 +7,7 @@ Reviewed the recording desk, primary buttons, transcript controls, common color 
 ## Checks completed
 
 - Shared controls use native React Native `Pressable` elements with button roles and disabled state. The main buttons and text inputs have minimum 48-point heights; icon buttons use 46-point hit areas with explicit accessible labels.
+- The meeting desk and meeting detail navigation expose tab-list containers, selected tab state, and visible tab labels to accessibility services.
 - Decorative icons hide from accessibility services. Recording state uses a polite live region; recording phase changes are announced on iOS. Error messages use the alert role and an assertive Android live region. Processing and cancellation status text uses a polite Android live region.
 - Reduce Motion state follows the operating-system setting and updates when it changes. Press and transition animations are skipped when Reduce Motion is enabled.
 - WCAG contrast ratio calculations for primary palette pairs exceed 4.5:1 for normal text: ink on paper 15.31:1; muted on paper 5.81:1; purple on white 8.04:1; purple on pale 6.76:1; hero on lavender 10.66:1; green on mint 6.54:1; red on rose 4.94:1. These calculations cover the listed token pairs, not every rendered combination or transparency overlay.

@@ -709,7 +709,7 @@ function Workspace() {
             </View>)}
           </>}
         </ScrollView>
-        <View style={styles.navigation}>
+        <View accessibilityRole="tablist" style={styles.navigation}>
           {(['Meetings', 'Actions'] as const).map(item => <Pressable key={item} accessibilityRole="tab"
             accessibilityState={{ selected: item === home }} onPress={() => setHome(item)} style={styles.navItem}>
             <Icon name={item === 'Meetings' ? 'albums-outline' : 'checkbox-outline'}

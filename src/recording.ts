@@ -33,6 +33,7 @@ export function useRecording(onSaved: (meeting: Meeting) => void, onError: (mess
   const started = useRef(0);
   const activeMeetingId = useRef<string | null>(null);
   const activeParticipants = useRef<string[]>([]);
+  const activeNotice = useRef<{ confirmedAt: number; participantNames: string[] } | null>(null);
   const pending = useRef<Pending | null>(null);
   const nativeWasRecording = useRef(false);
   const maximumDurationFinishRequested = useRef(false);
@@ -113,7 +114,7 @@ export function useRecording(onSaved: (meeting: Meeting) => void, onError: (mess
     }
   }
 
-  async function start(participants: string[] = []) {
+  async function start(participants: string[], noticeConfirmedAt: number) {
     await run(async () => {
       if (phase !== 'idle') return;
       // Permissions can temporarily move the app out of the foreground. Mark
@@ -130,6 +131,7 @@ export function useRecording(onSaved: (meeting: Meeting) => void, onError: (mess
       maximumDurationFinishRequested.current = false;
       activeMeetingId.current = meetingId;
       activeParticipants.current = [...new Set(participants.map(name => name.trim()).filter(Boolean))];
+      activeNotice.current = { confirmedAt: noticeConfirmedAt, participantNames: activeParticipants.current };
       let background = true;
       if (Platform.OS === 'android' && Number(Platform.Version) >= 33) {
         const notificationPermission = await requestNotificationPermissionsAsync().then(result => result.granted).catch(() => false);
@@ -161,6 +163,7 @@ export function useRecording(onSaved: (meeting: Meeting) => void, onError: (mess
         await setAudioModeAsync({ allowsRecording: false, allowsBackgroundRecording: false }).catch(() => {});
         activeMeetingId.current = null;
         activeParticipants.current = [];
+        activeNotice.current = null;
         throw new Error('The microphone could not start. Please try again.');
       }
       nativeWasRecording.current = false;
@@ -204,6 +207,7 @@ export function useRecording(onSaved: (meeting: Meeting) => void, onError: (mess
             setPhase('idle');
             activeMeetingId.current = null;
             activeParticipants.current = [];
+            activeNotice.current = null;
             throw new Error('The microphone stopped before it produced a recording.');
           }
         } finally {
@@ -215,12 +219,14 @@ export function useRecording(onSaved: (meeting: Meeting) => void, onError: (mess
           setPhase('idle');
           activeMeetingId.current = null;
           activeParticipants.current = [];
+          activeNotice.current = null;
           throw new Error('No audio was captured. Start a new recording and try again.');
         }
         const id = activeMeetingId.current ?? randomUUID();
         pending.current = { uri, meeting: {
           id, filename: 'meeting-' + id + '.m4a', title: 'Untitled meeting', duration,
           participants: activeParticipants.current,
+          recordingNotice: activeNotice.current ?? undefined,
           createdAt: started.current || Date.now(), speakerNames: {}, completed: [], references: [],
         } };
         setElapsed(duration * 1000);
@@ -243,6 +249,7 @@ export function useRecording(onSaved: (meeting: Meeting) => void, onError: (mess
       if (Platform.OS === 'ios') await Notifications.cancelScheduledNotificationAsync('afterword-recording-controls').catch(() => {});
       activeMeetingId.current = null;
       activeParticipants.current = [];
+      activeNotice.current = null;
       maximumDurationFinishRequested.current = false;
       setPhase('idle');
       feedback.saved();

@@ -230,6 +230,7 @@ export function Detail(props: Props) {
       <Text accessibilityRole="header" style={s.title}>{meeting.title}</Text>
       <Text style={s.muted}>{new Date(meeting.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })} · {clock(duration)}{meeting.turns?.length ? ' · ' + new Set(meeting.turns.filter(turn => turn.speaker !== 'unknown').map(turn => turn.speaker)).size + ' speakers' : ''}</Text>
       {!!meeting.participants?.length && <Text style={s.small}>Planned participants · {meeting.participants.join(', ')}</Text>}
+      {meeting.recordingNotice && <Text style={s.small}>Recorder notice confirmed · {new Date(meeting.recordingNotice.confirmedAt).toLocaleString()}</Text>}
     </View>
     {tab === 'Chat' && showAudio && <View style={detail.playerDock} onLayout={({ nativeEvent }) => { playerHeight.current = nativeEvent.layout.height; }}>
     <View style={detail.player}>

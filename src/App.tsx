@@ -928,14 +928,14 @@ function Workspace() {
           <Button label={`Done · ${participants.length} selected`} action={() => setDialog(undefined)} />
         </>}
         {dialog.type === 'consent' && <>
-          <Text style={s.muted}>Tell everyone before recording starts. While recording or paused, audio is in a temporary file in Afterword's private storage and isn't encrypted yet. Afterword encrypts it when you stop and the save finishes. Notes and transcripts are stored in an encrypted local database. Playback and processing temporarily decrypt audio into the app cache. Confirm your institute's rules for recording, retention, and deletion before using Afterword for a real meeting.</Text>
+          <Text style={s.muted}>Tell everyone before recording starts. Your confirmation is saved with this meeting as a local timestamp. It records the recorder's acknowledgment, not each participant's consent or a signed consent record. Keep the participant list current and follow your institute's rules. While recording or paused, audio is in a temporary file in Afterword's private storage and isn't encrypted yet. Afterword encrypts it when you stop and the save finishes. Notes and transcripts are stored in an encrypted local database. Playback and processing temporarily decrypt audio into the app cache. Confirm your institute's rules for recording, retention, and deletion before using Afterword for a real meeting.</Text>
           <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: recordingConsentConfirmed }}
             onPress={() => setRecordingConsentConfirmed(value => !value)} style={[s.card, s.row]}>
             <Icon name={recordingConsentConfirmed ? 'checkbox' : 'square-outline'} tint={recordingConsentConfirmed ? color.green : color.muted} />
             <Text style={[s.bodyText, s.fill]}>I've informed everyone and have permission to record this meeting.</Text>
           </Pressable>
           <Button label="Start recording" icon="mic" disabled={!recordingConsentConfirmed || recording.busy}
-            action={() => { if (!recordingConsentConfirmed) return; setDialog(undefined); void recording.start(participants).finally(() => void refreshMicrophonePermission()); }} />
+            action={() => { if (!recordingConsentConfirmed) return; setDialog(undefined); void recording.start(participants, Date.now()).finally(() => void refreshMicrophonePermission()); }} />
         </>}
         {dialog.type === 'share' && <>
           <Text style={s.muted}>Choose exactly what to send. Your phone’s share sheet lets you select an app and recipient. Audio is never attached; the receiving app may retain exported notes.</Text>

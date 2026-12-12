@@ -23,6 +23,8 @@ export type Meeting = {
   filename?: string;
   sample?: true;
   participants?: string[];
+  /** Local recorder attestation recorded at capture start; not participant consent evidence. */
+  recordingNotice?: { confirmedAt: number; participantNames: string[] };
   turns?: Turn[];
   summary?: Summary;
   /** Explicit local assignment of follow-up highlights; the source speaker is not assumed to be the owner. */

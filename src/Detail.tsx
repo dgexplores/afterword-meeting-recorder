@@ -228,6 +228,10 @@ export function Detail(props: Props) {
     </View>
     <View style={{ gap: 6 }}>
       <Text accessibilityRole="header" style={s.title}>{meeting.title}</Text>
+      {meeting.recoveredAfterInterruption && <View accessibilityRole="alert" style={detail.recoveryNotice}>
+        <Tag>Review recovery</Tag>
+        <Text style={s.bodyText}>Afterword recovered this audio after an unexpected close. The capture may be incomplete; listen and review it before sharing.</Text>
+      </View>}
       <Text style={s.muted}>{new Date(meeting.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })} · {clock(duration)}{meeting.turns?.length ? ' · ' + new Set(meeting.turns.filter(turn => turn.speaker !== 'unknown').map(turn => turn.speaker)).size + ' speakers' : ''}</Text>
       {!!meeting.participants?.length && <Text style={s.small}>Planned participants · {meeting.participants.join(', ')}</Text>}
       {meeting.recordingNotice && <Text style={s.small}>Recorder notice confirmed · {new Date(meeting.recordingNotice.confirmedAt).toLocaleString()}</Text>}
@@ -487,6 +491,7 @@ const detail = StyleSheet.create({
   tab: { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 7, borderRadius: 11 },
   selectedTab: { backgroundColor: color.white },
   topic: { padding: 17, borderRadius: 20, backgroundColor: color.pale, gap: 7 },
+  recoveryNotice: { padding: 13, borderRadius: 15, borderWidth: 1, borderColor: color.red, backgroundColor: color.rose, gap: 7 },
   topicText: { color: color.hero, fontWeight: '800', fontSize: 23, lineHeight: 29, letterSpacing: -0.5 },
   actionRow: { flexDirection: 'row', gap: 8, paddingVertical: 7, alignItems: 'center' },
   minuteSection: { gap: 9, paddingTop: 13, borderTopWidth: 1, borderColor: color.line },

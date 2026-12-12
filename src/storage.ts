@@ -327,6 +327,7 @@ async function recoverRecordingsOnce(): Promise<string | undefined> {
     }
   }
   let recoveryIssue: unknown;
+  let recoveredAfterInterruption = 0;
   for (const candidate of candidates) {
     if (!candidate.exists || !candidate.size) continue;
     const candidateId = candidate.name.match(/^meeting-([a-f0-9-]+)\.m4a(?:\.enc)?$/i)?.[1];
@@ -359,10 +360,11 @@ async function recoverRecordingsOnce(): Promise<string | undefined> {
         const id = candidate.name.match(/^meeting-([a-f0-9-]+)\.m4a(?:\.enc)?$/i)?.[1];
         if (!id) continue;
         const recovered: Meeting = {
-          id, filename: encryptedName, title: 'Recovered recording',
+          id, filename: encryptedName, title: 'Recovered recording', recoveredAfterInterruption: true,
           createdAt: target.creationTime || Date.now(), duration: 0, speakerNames: {}, completed: [], references: [],
         };
         saveMeeting(recovered);
+        recoveredAfterInterruption += 1;
         meetingsByFilename.set(encryptedName, recovered);
       }
       const plaintext = audioFile(plaintextName);
@@ -373,6 +375,9 @@ async function recoverRecordingsOnce(): Promise<string | undefined> {
     }
   }
   const notices: string[] = [];
+  if (recoveredAfterInterruption) {
+    notices.push(`Recovered ${recoveredAfterInterruption} recording${recoveredAfterInterruption === 1 ? '' : 's'} after Afterword closed unexpectedly. The capture may be incomplete; review it before sharing.`);
+  }
   if (pendingDeletions.length) {
     notices.push(`Audio cleanup is still pending for ${pendingDeletions.length} deleted ${pendingDeletions.length === 1 ? 'meeting' : 'meetings'}. The library entries remain removed; Afterword will retry.`);
   }

@@ -768,7 +768,7 @@ function Workspace() {
                 (pressed || capturing || recording.busy) && { opacity: 0.61 }]}>
               <View style={styles.meetingIcon}><Icon name="mic-outline" tint={color.purple} /></View>
               <View style={[s.fill, { gap: 4 }]}>
-                <Text style={styles.meetingTitle}>{meeting.title}</Text>
+                <View style={s.row}><Text style={[styles.meetingTitle, s.fill]}>{meeting.title}</Text>{meeting.recoveredAfterInterruption && <Tag>Review recovery</Tag>}</View>
                 <Text style={s.small}>{new Date(meeting.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
                   {' · ' + clock(meeting.duration)}{processing === meeting.id ? ' · Processing' : meeting.turns === undefined ? ' · Audio saved' : ' · Brief ready'}</Text>
               </View>

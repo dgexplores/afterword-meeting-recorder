@@ -2,7 +2,7 @@
 
 ## Scope and status
 
-For source version 1.2.29, reviewed the recording desk, primary buttons, transcript controls, common color tokens, motion support, and selected state labels. The iOS home-screen Dynamic Type screenshot evidence below is from the earlier v1.2.16 simulator review, not a v1.2.29 visual check. This is a focused engineering review, not a WCAG 2.2 AA conformance claim. VoiceOver and TalkBack were not manually exercised; focus order, modal focus restoration, switch-control use, Android font scaling, and current physical-device behavior still need assistive-technology testing.
+For source version 1.2.29, reviewed the recording desk, primary buttons, transcript controls, common color tokens, motion support, and selected state labels. The iOS home-screen Dynamic Type screenshot evidence below is from the earlier v1.2.16 simulator review, not a v1.2.30 visual check. The v1.2.30 persistent recovery warning was added after this source-level review and needs its own screen-reader and large-text check. This is a focused engineering review, not a WCAG 2.2 AA conformance claim. VoiceOver and TalkBack were not manually exercised; focus order, modal focus restoration, switch-control use, Android font scaling, and current physical-device behavior still need assistive-technology testing.
 
 ## Checks completed
 
@@ -26,4 +26,4 @@ Do not treat the automated/source checks or simulator screenshots as proof of fu
 
 ## Current source review boundary
 
-The v1.2.29 source review confirms native button and checkbox roles, selected-state exposure for the primary tab lists, accessible names on the inspected text inputs and icon buttons, reduced-motion handling for press and transition animation, and primary-palette contrast ratios listed above. It did not inspect every screen/state, all system text-size settings, rendered contrast over every background, actual keyboard/switch operation, or spoken output. No current-build accessibility sign-off is available.
+The v1.2.29 source review confirms native button and checkbox roles, selected-state exposure for the primary tab lists, accessible names on the inspected text inputs and icon buttons, reduced-motion handling for press and transition animation, and primary-palette contrast ratios listed above. It did not inspect every screen/state, all system text-size settings, rendered contrast over every background, actual keyboard/switch operation, or spoken output. The v1.2.30 recovery-warning UI was not assessed for focus, reading order, or text scaling. No current-build accessibility sign-off is available.

@@ -16,6 +16,6 @@ Future APKs must use the same application ID and signing key with a higher `vers
 
 ## Hosted release workflow
 
-GitHub Actions is the planned release path. PR run [48977342927](https://github.com/dgexplores/afterword-meeting-recorder/actions/runs/48977342927) failed before a runner started because GitHub reported account payment/spending-limit restrictions. No hosted checks or builds ran for that attempt. The current APK is local and not uploaded to GitHub; v1.2.18 is not merged, tagged, or released.
+GitHub Actions is the planned release path. Current PR run [48989020048](https://github.com/dgexplores/afterword-meeting-recorder/actions/runs/48989020048) failed before job steps began; no hosted checks or builds ran. The current APK is local and not uploaded to GitHub; v1.2.18 is not merged, tagged, or released.
 
 The iOS Simulator app was built from the same lockfile and launches on iPhone 17 Simulator. It is for Mac demonstrations. iPhone distribution needs an Apple team identity and an approved route such as TestFlight or institute device distribution. Physical Android/iPhone recording, playback, battery, and thermal checks remain outstanding.

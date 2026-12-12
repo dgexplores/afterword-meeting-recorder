@@ -22,7 +22,7 @@ Use synthetic samples for demonstrations and supervised technical evaluation. Re
 
 1. Institute sponsor approves the pilot scope, recording notice/consent, retention and deletion period, participant access, incident contact, device-management expectations, and supported deployment route.
 2. Physical Android and iPhone checks cover recording, playback, interruptions, lock/background behavior, recovery, storage pressure, battery/thermal impact, accessibility, and update preservation.
-3. Hosted CI is restored and passes, or the institute approves a repeatable alternative. The last known PR run was blocked before runner startup by GitHub account billing/spending restrictions.
+3. Hosted CI is restored and passes, or the institute approves a repeatable alternative. Current PR run [48989020048](https://github.com/dgexplores/afterword-meeting-recorder/actions/runs/48989020048) failed before job steps began; GitHub provided no runner output.
 4. Confirm that device-only records meet the institute workflow. If shared access is needed, approve identity, authorization, key custody, backup/restore, audit, hosting, and processing controls before implementation.
 5. Confirm Android signing-key ownership and encrypted escrow; obtain Apple team signing and an institute-approved iOS install route if iPhone distribution is needed.
 6. Evaluate consented representative English, Hindi, and Hinglish meeting audio with institute users. Current speech evidence is synthetic English and a Hindi read-speech fixture only.

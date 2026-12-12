@@ -9,6 +9,7 @@ Version 1.2.31 (Android versionCode 44 / iOS build 44) adds a persistent review 
 - APK saved to `~/Downloads/Afterword-Android-1.2.31.apk`. Static APK verification checks checksum, signature, alignment, package/version, permissions, and required bundle copy. No Android emulator was launched. There is no physical Android device connected, so no install or phone runtime validation has occurred.
 - iOS Simulator Release archive built and signed; it has not been installed or launched. Bundle `com.afterword.meetings`, version 1.2.31/build 44. ZIP SHA-256: `f26e07db6c381b004d960a63b8934db01e6cdeab75fd49de0e319b21197cd3dc`. It is at `~/Downloads/Afterword-iOS-Simulator-1.2.31.zip` and is for a Mac Simulator only.
 - iPhoneOS arm64 Release target compiled with code signing disabled, minimum iOS 16.4. This does not produce an installable iPhone app. No Apple team identity or provisioning profile is configured.
+- CI workflow parses and passes actionlint 1.7.12 when suppressing that linter build's stale unknown-label warning for `xcode-27`; GitHub documents `xcode-27` as a supported hosted runner label. The workflow compiles/packages the iOS simulator-target app without booting a simulator.
 - Manifest and verifier: `dist/afterword-v1.2.31-engineering-candidate/SHA256SUMS.txt` and `tools/verify-v1.2.31-artifacts.sh`. Run the verifier before transferring either artifact.
 - Build provenance is in [BUILD_PROVENANCE_1.2.31.md](BUILD_PROVENANCE_1.2.31.md). Source revision is recorded there.
 

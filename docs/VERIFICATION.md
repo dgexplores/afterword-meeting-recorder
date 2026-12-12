@@ -1,23 +1,24 @@
 # Verification status
 
-## Current source: v1.2.19
+## Current source: v1.2.20
 
-Version 1.2.19 (Android versionCode 32 / iOS build 32) adds an explicit compact team handoff export for selected decisions and follow-ups. It includes source time/speaker and current local owner/status; it excludes audio and the full transcript by default. It is a one-way user-controlled disclosure, not a shared org workspace.
+Version 1.2.20 (Android versionCode 33 / iOS build 33) clarifies in the recording consent and privacy screens that active/paused capture remains a plaintext file in app-private storage until the recording is finalized and save encryption completes. This is a disclosure improvement; the active capture architecture itself remains unchanged.
 
 - `npm run typecheck` passed.
-- `npm test` passed (9/9), including tests that verify source attribution, action owner/status, and exclusion of the full transcript/audio and unrelated highlights.
+- `npm test` passed (9/9).
 - `npx expo-doctor` passed 20/20 and `npm audit --omit=dev` reported 0 vulnerabilities.
-- Android Release APK built successfully from the regenerated Expo config, signed with pilot certificate SHA-256 `abd1d014fcaa16027475109368b15e4821deb93ad8b67eac9bea7be563e6d411`, package `com.afterword.meetings`, versionName 1.2.19, versionCode 32. `apksigner` verification and `zipalign` passed. Release permissions omit `INTERNET`, `SYSTEM_ALERT_WINDOW`, and external-storage access; they include `RECORD_AUDIO` and `POST_NOTIFICATIONS`. APK SHA-256: `f49603546e8edb598374bba99490b33a84093a6fada8bd5bf36efae3c9ed8d0c`.
-- Android emulator and device runtime checks for v1.2.19 were not run per the project owner's instruction. v1.2.18 API 28 results are historical and do not verify this revision.
-- iOS Simulator Release app built and was ad hoc signed for simulator architectures. `codesign --verify --deep --strict` passed; bundle ID `com.afterword.meetings`, version 1.2.19, build 32. Archive SHA-256: `35bcf90511df4d31b9c507036052c0cff2b592fd9046756556b799669c81f949`. Simulator was not launched.
-- The iPhoneOS Release target also compiled on Xcode 27.2 with code signing disabled. The output binary is arm64; bundle ID `com.afterword.meetings`, version 1.2.19/build 32, minimum iOS 16.4. This is compile evidence only: signing, installation, and physical iPhone runtime checks remain outstanding.
+- `tools/verify-v1.2.20-artifacts.sh` passed on both local candidate artifacts. It checks checksums, Android signature/certificate/alignment/version/permissions and consent copy, plus the iOS archive signature/version/consent copy. It launches no device or simulator.
+- Android Release APK built from regenerated Expo config and signed with pilot certificate SHA-256 `abd1d014fcaa16027475109368b15e4821deb93ad8b67eac9bea7be563e6d411`, package `com.afterword.meetings`, versionName 1.2.20, versionCode 33. `apksigner` and `zipalign` passed. Release permissions omit `INTERNET`, `SYSTEM_ALERT_WINDOW`, and external-storage access; they include `RECORD_AUDIO` and `POST_NOTIFICATIONS`. APK SHA-256: `76d135bfe1b2ab61766909f9703170bfe304435ea1baa4b619df3f54745998d3`.
+- No Android emulator or physical-device runtime checks were run for v1.2.20. The owner instructed not to launch an emulator, and ADB currently lists no connected device. v1.2.18 runtime results are historical and do not verify this revision.
+- iOS Simulator Release archive built and was ad hoc signed. `codesign --verify --deep --strict` passed; bundle `com.afterword.meetings`, version 1.2.20, build 33. Archive SHA-256: `76b9bfd0d536ef995d1806a4db6c1c0038ec4a9a3fd0b786720b574b0188c402`. Simulator was not launched.
+- The iPhoneOS Release target compiled on Xcode 27.2 with code signing disabled. The output binary is arm64; bundle `com.afterword.meetings`, version 1.2.20/build 33, minimum iOS 16.4. This is compile evidence only: no signing identity/profile is installed, so installation and physical iPhone runtime checks remain outstanding.
 - The live [PR checks](https://github.com/dgexplores/afterword-meeting-recorder/pull/1) currently show the required `checks` and `offline-model-pack` jobs failing with empty step lists; native build/smoke jobs are skipped. This is not a code-level CI result. Hosted verification remains blocked.
 
 ## Organization gates
 
 | Gate | Current state | Evidence needed to close it |
 | --- | --- | --- |
-| Android runtime | APK signed and statically verified; runtime not checked in v1.2.19. | Owner-approved emulator/device validation, then managed physical Android validation. Emulator was not launched per owner's instruction. |
+| Android runtime | v1.2.20 APK signed and statically verified; runtime not checked. | Managed physical Android validation. Emulator was not launched per owner's instruction. |
 | iPhone hardware | Ad hoc signed Simulator archive built; no physical iPhone or Apple team signing identity is available. Simulator not launched. | Configure approved signing/distribution, build, install and check capture/playback, Keychain, lock/background, interruptions, deletion, accessibility, and update preservation. |
 | Hosted CI | Live PR checks currently show required jobs failing before any steps run. | Restore hosted runner and pass checks on this candidate, or approve a repeatable institute-run alternative. |
 | Institute policy | Consent, retention, model/source rights, device access, and distribution are not approved. | Written institute approval for device-only storage, consent, deletion/backup boundaries, models, incident path, and distribution. |

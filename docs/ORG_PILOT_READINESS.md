@@ -4,7 +4,7 @@
 
 ## What the current app can support
 
-Afterword 1.2.19 is one Android/iOS app codebase. It records on a phone, processes speech offline, and stores meetings in an encrypted, device-local library. It includes a local closeout that prompts a reviewer to check the brief, confirm action owners, and revisit earlier linked actions, plus an explicit team-handoff export for selected decisions and follow-ups. This remains an engineering candidate for synthetic-data demonstrations; the gates below must close before real-meeting evaluation.
+Afterword 1.2.20 is one Android/iOS app codebase. It records on a phone, processes speech offline, and stores finalized meetings in an encrypted, device-local library. Active and paused audio is temporarily plaintext in app-private storage until recording is finalized and save encryption completes. It includes a local closeout that prompts a reviewer to check the brief, confirm action owners, and revisit earlier linked actions, plus an explicit team-handoff export for selected decisions and follow-ups. This remains an engineering candidate for synthetic-data demonstrations; the gates below must close before real-meeting evaluation.
 
 The current app does **not** provide institute sign-in, verified user identity, organization or team workspaces, server-side roles, shared meeting access, cross-device sync, central deletion, backup/restore, remote revocation, or fleet policy enforcement. A local profile name and optional biometric lock do not provide these controls. Private GitHub access protects the source and build downloads; it does not control meeting data on phones.
 
@@ -41,7 +41,7 @@ One person may hold multiple roles in a small evaluation, but the sponsor and pr
 Record an owner, decision, date, and evidence link for every item. An unchecked item means **no-go for real recordings**.
 
 - [ ] Sponsor defines the intended meetings, users, locations, languages, evaluation duration, and measurable success criteria.
-- [ ] Privacy reviewer approves the notice and consent method, permitted purpose, participant rights, special-category/confidential content exclusions, retention period, deletion process, and escalation contact.
+- [ ] Privacy reviewer approves the notice and consent method, permitted purpose, participant rights, special-category/confidential content exclusions, retention period, deletion process, escalation contact, and the transient plaintext capture file that exists until post-recording encryption completes.
 - [ ] IT confirms devices are individually assigned and managed; shared or family devices are excluded. OS version, passcode/biometric policy, screen lock, storage capacity, and update ownership are recorded.
 - [ ] Privacy and IT explicitly accept the device-only recovery boundary: a lost, reset, or replaced phone can make meetings unrecoverable; there is no central wipe, restore, or sync. No alternative backup is improvised.
 - [ ] Privacy reviewer and institute counsel (as applicable) review model provenance/licences, offline processing claims, third-party SDKs, and the accuracy limitations for English, Hindi, Hinglish, accents, and noisy speech.

@@ -5,7 +5,8 @@
 Version 1.2.21 (Android versionCode 34 / iOS build 34) makes the idle meeting-desk badge reflect the microphone permission returned by the OS, refreshes it after recording permission requests and return from Settings, and reports offline speech-pack readiness rather than implying that processing is already set up.
 
 - `npm run typecheck` passed on v1.2.21.
-- The full automated test suite, Expo Doctor, and dependency audit were not rerun on v1.2.21. The v1.2.20 results are historical and do not verify this change.
+- Expo Doctor passed all 20 checks, and `npm audit --omit=dev` reported 0 vulnerabilities on v1.2.21.
+- The full automated test suite was not run on v1.2.21. The v1.2.20 test results are historical and do not verify this change.
 - `tools/verify-v1.2.21-artifacts.sh` passed. It checks artifact checksums, Android signing certificate/alignment/package/version/permissions and UI copy, plus iOS Simulator archive signature/bundle/version and UI copy. It starts no emulator or simulator.
 - Android Release APK is signed with pilot certificate SHA-256 `abd1d014fcaa16027475109368b15e4821deb93ad8b67eac9bea7be563e6d411`, package `com.afterword.meetings`, versionName 1.2.21, versionCode 34. The manifest omits Internet, overlay, and external-storage permissions; it includes microphone and notification permissions. APK SHA-256: `8800230c6a166065861ee64ded72f0eb4fdf07c338cd3dc22c2069d06771746f`.
 - The Android APK is saved in `~/Downloads/Afterword-Android-1.2.21.apk`. ADB currently lists no connected phone, so permission transitions, recording, save, interruption recovery, playback, and performance have not been checked on physical hardware. No emulator was launched.

@@ -22,7 +22,7 @@ Both artifacts and `SHA256SUMS.txt` are in `dist/afterword-v1.2.21-engineering-c
 
 ## Scope limits
 
-- `npm run typecheck` passed. The full automated test suite, Expo Doctor, and dependency audit were not rerun for this revision.
+- `npm run typecheck` passed. Expo Doctor passed all 20 checks and `npm audit --omit=dev` reported 0 vulnerabilities. The full automated test suite was not run for this revision.
 - The iPhoneOS Release target compiled for arm64 with signing disabled and minimum iOS 16.4. No Apple signing identity/profile is configured; this is not an installable iPhone build.
 - No Android emulator, iOS Simulator, or physical device was used to run v1.2.21.
 - The latest GitHub Actions run for the candidate failed before any job steps ran; hosted verification did not execute.

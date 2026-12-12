@@ -2,7 +2,7 @@
 
 ## Decision
 
-**Current state: engineering candidate for synthetic-data demonstration and supervised technical review. Not cleared for real institute recordings or production use.** Version 1.2.21 now reports the OS microphone permission state and offline speech-pack readiness on the meeting desk. `npm run typecheck` and pinned static verification of the signed Android APK and ad hoc signed iOS Simulator archive passed. The full automated tests, Expo Doctor, and dependency audit were not rerun on v1.2.21. Neither platform was installed or launched. The iPhoneOS arm64 target compiled unsigned; iPhone signing and runtime checks remain outstanding. Physical-device evidence, hosted CI, institute policy approval, and Apple signing/distribution remain open. Keep the repository private and the pull request in draft.
+**Current state: engineering candidate for synthetic-data demonstration and supervised technical review. Not cleared for real institute recordings or production use.** Version 1.2.21 now reports the OS microphone permission state and offline speech-pack readiness on the meeting desk. Typecheck, Expo Doctor (20/20), production dependency audit (0 vulnerabilities), and pinned static verification of the signed Android APK and ad hoc signed iOS Simulator archive passed. The full automated test suite was not run on v1.2.21. Neither platform was installed or launched. The iPhoneOS arm64 target compiled unsigned; iPhone signing and runtime checks remain outstanding. Physical-device evidence, hosted CI, institute policy approval, and Apple signing/distribution remain open. Keep the repository private and the pull request in draft.
 
 ## What is ready
 
@@ -11,7 +11,7 @@
 - The v1.2.21 iOS Simulator Release archive built and passed ad hoc code-signature verification; it was not launched. The iPhoneOS arm64 Release target compiles unsigned. The prior v1.2.18 iOS Simulator build passed synthetic offline smoke on iPhone 17 Simulator/iOS 27.2, but that evidence predates current source. Its Hindi result had one review window without word-level alignment.
 - Local meetings remain on-device. SQLCipher encrypts the meeting database and finalized app-managed audio. Active/paused capture remains plaintext in the app-private Documents area until recording finalization and save encryption finish. Playback and processing use temporary decrypted cache files. Offline speech and user-initiated sharing do not need a hosted processing service.
 - The meeting desk supports recording, sample meetings, speaker-labelled transcript review, playback/source navigation, summaries, action follow-ups, links to earlier discussion, a one-minute closeout review, and an explicit one-way team handoff text export.
-- On v1.2.20, `npm run typecheck`, all nine automated tests, Expo Doctor (20/20 after SDK patch alignment), production dependency audit (0 vulnerabilities), and `git diff --check` passed. Only typecheck and the pinned artifact verifier were rerun for v1.2.21.
+- On v1.2.21, `npm run typecheck`, Expo Doctor (20/20), production dependency audit (0 vulnerabilities), and the pinned artifact verifier passed. The full automated test suite was not run for this revision. On v1.2.20, all nine automated tests and `git diff --check` also passed; those results are historical.
 
 ## Organization release gates
 

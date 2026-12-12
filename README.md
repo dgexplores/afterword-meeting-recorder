@@ -27,7 +27,7 @@ Follow one meeting from local recording through speaker-labelled transcript, sou
 | [Everyday-use product ideas](docs/PRODUCT_IDEAS.md) | Suggested low-pressure progress cues focused on meeting follow-through. |
 | Source and builds | Source is in this private repository. Only the older v1.2.11 build is on GitHub Releases; the v1.2.16 engineering artifacts remain local under gitignored `dist/`. No app-store listing exists. |
 
-[Production readiness gates](docs/PRODUCTION_READINESS.md) · [Android distribution limits](docs/ANDROID_DISTRIBUTION.md) · [Current platform verification](docs/VERIFICATION.md) · [Accessibility notes](docs/ACCESSIBILITY.md) · [Privacy and security boundary](docs/PRIVACY_AND_SECURITY.md) · [Model sources and licence review](docs/MODEL_GOVERNANCE.md)
+[Institute pilot readiness pack](docs/ORG_PILOT_READINESS.md) · [Production readiness gates](docs/PRODUCTION_READINESS.md) · [Android distribution limits](docs/ANDROID_DISTRIBUTION.md) · [Current platform verification](docs/VERIFICATION.md) · [Accessibility notes](docs/ACCESSIBILITY.md) · [Privacy and security boundary](docs/PRIVACY_AND_SECURITY.md) · [Model sources and licence review](docs/MODEL_GOVERNANCE.md)
 
 Model source, licence, and training-data review: [model governance](docs/MODEL_GOVERNANCE.md). The earlier Whisper Hinglish fine-tune was removed. The current Shruti model’s Hindi/Hinglish accuracy and training-source terms still need institute review.
 

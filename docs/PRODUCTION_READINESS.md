@@ -28,3 +28,5 @@ See [verification evidence](VERIFICATION.md), [candidate details](CANDIDATE_1.2.
 ## Use until gates close
 
 Use the local APK and simulator app for synthetic-data demonstration and engineering review only. Do not tag a release, distribute the APK to real meeting participants, or describe this candidate as production-ready. Device-only storage was selected for this pilot; there is no backup, restore, account recovery, remote deletion, central retention enforcement, or cross-device sync.
+
+For a concrete institute-side owner checklist, supervised device-only pilot procedure, user quick start, and incident stop procedure, use the [institute pilot readiness pack](ORG_PILOT_READINESS.md). It does not change the current go/no-go decision; institute approval and physical-device evidence are still required.

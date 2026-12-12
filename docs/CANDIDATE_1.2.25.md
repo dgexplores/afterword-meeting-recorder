@@ -11,8 +11,13 @@
 ## Build and verification evidence
 
 - Source version: 1.2.25; Android versionCode 38; iOS build 38.
-- `tools/build-local-candidate-v1.2.25.sh` runs dependency installation, Expo Doctor, TypeScript typecheck, production dependency audit, Android Release build, iOS Simulator Release build, unsigned iPhoneOS arm64 compile, and static artifact verification.
-- Automated test suite is not run by the local build script. No Android emulator or iOS Simulator is launched.
+- `npm ci`, Expo Doctor (20/20), `npm run typecheck`, and `npm audit --omit=dev` (zero production dependency vulnerabilities) passed in the local build script.
+- The Android Release APK is signed with the established pilot certificate `abd1d014fcaa16027475109368b15e4821deb93ad8b67eac9bea7be563e6d411`; signature, alignment, package/version, permissions, bundle copy, and pinned checksum verification passed.
+- The iOS Simulator Release archive passed static signature, bundle/version, bundle copy, and pinned checksum verification. The iPhoneOS arm64 Release target compiled unsigned for minimum iOS 16.4.
+- Automated test suite was not run. Neither app was installed or launched; no emulator or simulator was launched and no physical phone was connected.
+- Android APK SHA-256: `b8b259311ec33164e641f60bf8a893dfb1f1d230082a186e0239cb875d05f867`.
+- iOS Simulator ZIP SHA-256: `f9ce0ecbce4043c646a1abf2eb774d4f2b10e20959863ae3792dfee46839e81e`.
+- Artifacts are in `dist/afterword-v1.2.25-engineering-candidate/` and `~/Downloads/`; run `tools/verify-v1.2.25-artifacts.sh` before transfer. Build provenance is in [BUILD_PROVENANCE_1.2.25.md](BUILD_PROVENANCE_1.2.25.md).
 
 ## Open organization gates
 

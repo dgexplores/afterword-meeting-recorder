@@ -18,6 +18,6 @@ Future APKs must use the same application ID and signing key with a higher `vers
 
 ## Hosted release workflow
 
-GitHub Actions is the planned release path. Prior PR run [48989298114](https://github.com/dgexplores/afterword-meeting-recorder/actions/runs/48989298114) failed before job steps began; no hosted checks or builds ran. This APK is local and not uploaded to GitHub; v1.2.19 is not merged, tagged, or released.
+GitHub Actions is the planned release path. Latest PR run [48993313277](https://github.com/dgexplores/afterword-meeting-recorder/actions/runs/48993313277) failed before any job steps ran; no hosted checks or builds ran. This APK is local and not uploaded to GitHub; v1.2.19 is not merged, tagged, or released.
 
 An ad hoc signed v1.2.19 iOS Simulator archive is at `dist/afterword-v1.2.19-engineering-candidate/Afterword-iOS-Simulator-1.2.19.zip`; it was code-signature verified but not launched. It is not installable on a physical iPhone. iPhone distribution needs an Apple team identity and an approved route such as TestFlight or institute device distribution. Physical Android/iPhone recording, playback, battery, and thermal checks remain outstanding.

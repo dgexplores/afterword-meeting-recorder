@@ -1,6 +1,6 @@
 # Afterword 1.2.24 pilot candidate notes
 
-This is an engineering preview for synthetic-data evaluation. It is not approved for real institute meetings, general distribution, or production use.
+This is an engineering preview for synthetic-data evaluation. It is not approved for real institute meetings, general distribution, or production use. The matching Android APK and iOS Simulator archive built locally and passed pinned static verification; neither was launched.
 
 ## What's new
 

@@ -8,7 +8,7 @@
 
 - One Expo/React Native TypeScript application targets Android and iOS.
 - The local meeting flow supports recording, sample meetings, speaker-labelled transcript review, playback/source navigation, summaries, follow-up tracking, links to earlier discussion, closeout review, and selective one-way text handoff.
-- Version 1.2.24 stores the recorder's confirmation timestamp and expected participant roster on a meeting. It is a local self-attestation only, not evidence that each participant consented, and it is not included in exports.
+- Version 1.2.23+ stores the recorder's confirmation timestamp and expected participant roster on a meeting. It is a local self-attestation only, not evidence that each participant consented, and it is not included in exports.
 - Android v1.2.24 is a signed Release APK with package `com.afterword.meetings`, versionCode 37, and the established pilot key. Static checks confirm signature, alignment, package/version, permissions, and required UI copy. Runtime installation was not run.
 - The v1.2.24 iOS Simulator Release archive built and passed static signature/version verification; it was not launched. The iPhoneOS arm64 target compiles unsigned for iOS 16.4. Neither is an installable signed iPhone build.
 - Meeting data is device-only. SQLCipher encrypts the local meeting database; finalized app-managed audio is AES-GCM encrypted. Active and paused capture remains plaintext at the app layer until save encryption finishes. iOS sets an OS file-protection class before capture; Android relies on app sandboxing and device file-based encryption. Playback/transcription use temporary decrypted cache files.

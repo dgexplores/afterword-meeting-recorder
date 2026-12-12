@@ -10,8 +10,8 @@ if [[ "$verification_mode" != 'pinned' && "$verification_mode" != '--verify-rebu
 fi
 apk="$candidate_dir/Afterword-Android-1.2.24.apk"
 simulator_zip="$candidate_dir/Afterword-iOS-Simulator-1.2.24.zip"
-expected_apk_sha='PENDING_BUILD_SHA256'
-expected_ios_sha='PENDING_BUILD_SHA256'
+expected_apk_sha='299e6ba1491fb62e48e01036a771d72bafea217dd2732f62cdd9d4dba42a8dad'
+expected_ios_sha='03a74ebcb7cef6687607f9dc8c596aaa8314b1a6f5a5230a683e6fb4b9e446fb'
 expected_cert_sha='abd1d014fcaa16027475109368b15e4821deb93ad8b67eac9bea7be563e6d411'
 sdk_root="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/Library/Android/sdk}}"
 build_tools="$(find "$sdk_root/build-tools" -mindepth 1 -maxdepth 1 -type d -print 2>/dev/null | sort -V | tail -n 1)"
@@ -53,7 +53,7 @@ let data = Buffer.alloc(0);
 process.stdin.on("data", chunk => { data = Buffer.concat([data, chunk]); });
 process.stdin.on("end", () => {
   const source = data.toString("utf8") + data.toString("utf16le");
-  for (const phrase of ["Microphone permission needed", "offline speech installs on first use"]) {
+  for (const phrase of ["Microphone permission needed", "offline speech installs on first use", "Both copies were kept so no meeting data is overwritten"]) {
     if (!source.includes(phrase)) throw new Error(`Android bundle is missing: ${phrase}`);
   }
 });
@@ -72,7 +72,7 @@ codesign --verify --deep --strict "$simulator_app"
 node - "$simulator_app/main.jsbundle" <<'NODE'
 const fs = require('node:fs');
 const source = fs.readFileSync(process.argv[2]).toString('utf8');
-for (const phrase of ['Microphone permission needed', 'offline speech installs on first use']) {
+for (const phrase of ['Microphone permission needed', 'offline speech installs on first use', 'Both copies were kept so no meeting data is overwritten']) {
   if (!source.includes(phrase)) throw new Error(`iOS Simulator bundle is missing: ${phrase}`);
 }
 NODE

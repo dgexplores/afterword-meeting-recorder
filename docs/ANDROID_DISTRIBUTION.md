@@ -2,7 +2,7 @@
 
 ## Current candidate
 
-The v1.2.24 engineering APK is at `~/Downloads/Afterword-Android-1.2.24.apk` and `dist/afterword-v1.2.24-engineering-candidate/Afterword-Android-1.2.24.apk`. SHA-256: `5d1aa80b93069928e0ebc96588a508e80fc14f1d5816dc145118f0d11c9c2540`. It uses package ID `com.afterword.meetings`, versionCode 37, and the established pilot signing certificate (SHA-256 `abd1d014fcaa16027475109368b15e4821deb93ad8b67eac9bea7be563e6d411`). The manifest requests microphone and notification permissions and omits Internet, external-storage, and overlay access.
+The v1.2.24 engineering APK is at `~/Downloads/Afterword-Android-1.2.24.apk` and `dist/afterword-v1.2.24-engineering-candidate/Afterword-Android-1.2.24.apk`. SHA-256: `299e6ba1491fb62e48e01036a771d72bafea217dd2732f62cdd9d4dba42a8dad`. It uses package ID `com.afterword.meetings`, versionCode 37, and the established pilot signing certificate (SHA-256 `abd1d014fcaa16027475109368b15e4821deb93ad8b67eac9bea7be563e6d411`). The manifest requests microphone and notification permissions and omits Internet, external-storage, and overlay access.
 
 The APK has not been installed on an emulator or physical device. Per the project owner's instruction, do not launch an emulator. No physical Android phone is currently connected. Prior revisions do not verify this source revision's runtime behavior.
 

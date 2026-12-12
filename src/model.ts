@@ -25,6 +25,8 @@ export type Meeting = {
   participants?: string[];
   /** This orphaned recording was recovered after an unexpected app/process close and may be incomplete. */
   recoveredAfterInterruption?: true;
+  /** The user acknowledged reviewing an audio file recovered after interruption. */
+  recoveryReviewedAt?: number;
   /** Local recorder attestation recorded at capture start; not participant consent evidence. */
   recordingNotice?: { confirmedAt: number; participantNames: string[] };
   turns?: Turn[];

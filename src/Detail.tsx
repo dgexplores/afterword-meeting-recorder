@@ -16,7 +16,7 @@ type Props = {
   setTab: (tab: DetailTab) => void; goBack: () => void; edit: () => void; share: () => void; process: () => void; cancel: () => void;
   toggleAction: (highlight: Highlight) => void; assignAction: (highlight: Highlight) => void;
   toggleActionReview: (highlight: Highlight) => void; toggleRelatedActionReview: (meeting: Meeting, highlight: Highlight) => void;
-  toggleBriefReview: () => void; editTurn: (turn: Turn) => void;
+  toggleBriefReview: () => void; markRecoveryReviewed: () => void; editTurn: (turn: Turn) => void;
   openTurn: (meetingId: string, turnId: string) => void; removeLink: (reference: Reference) => void;
   onError: (message: string) => void;
 };
@@ -228,9 +228,11 @@ export function Detail(props: Props) {
     </View>
     <View style={{ gap: 6 }}>
       <Text accessibilityRole="header" style={s.title}>{meeting.title}</Text>
-      {meeting.recoveredAfterInterruption && <View accessibilityRole="alert" style={detail.recoveryNotice}>
-        <Tag>Review recovery</Tag>
-        <Text style={s.bodyText}>Afterword recovered this audio after an unexpected close. The capture may be incomplete; listen and review it before sharing.</Text>
+      {meeting.recoveredAfterInterruption && <View accessibilityRole={meeting.recoveryReviewedAt ? undefined : "alert"} style={detail.recoveryNotice}>
+        <Tag green={!!meeting.recoveryReviewedAt}>{meeting.recoveryReviewedAt ? "Recovery reviewed" : "Review recovery"}</Tag>
+        <Text style={s.bodyText}>Afterword recovered this audio after an unexpected close. The capture may be incomplete; listen and review the transcript before sharing.</Text>
+        {!meeting.recoveryReviewedAt && <Button label="I’ve reviewed this recovery" icon="checkmark-circle-outline" variant="outline" action={props.markRecoveryReviewed} />}
+        {!!meeting.recoveryReviewedAt && <Text style={s.small}>Reviewed {new Date(meeting.recoveryReviewedAt).toLocaleString()}</Text>}
       </View>}
       <Text style={s.muted}>{new Date(meeting.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })} · {clock(duration)}{meeting.turns?.length ? ' · ' + new Set(meeting.turns.filter(turn => turn.speaker !== 'unknown').map(turn => turn.speaker)).size + ' speakers' : ''}</Text>
       {!!meeting.participants?.length && <Text style={s.small}>Planned participants · {meeting.participants.join(', ')}</Text>}

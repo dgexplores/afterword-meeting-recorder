@@ -6,7 +6,7 @@
 
 > **Engineering preview · 13 December 2026.** Afterword turns a meeting recording into a source-linked brief, a speaker-labelled transcript, and trackable follow-ups. It runs speech processing on the device and stores meeting data locally. Use the bundled synthetic samples for demos. Real meetings require participant consent and institute approval for recording, retention, deletion, and device access.
 >
-> **Current source: v1.2.30 engineering candidate, build 43.** Interrupted recordings recovered at startup now carry a persistent review warning, since the saved audio may be incomplete. Startup cleanup removes abandoned team-handoff exports as well as briefs and transcripts. Meeting deletion records a durable marker so interrupted audio cleanup retries without restoring deleted audio; the app reports when file cleanup remains pending. Android and iOS candidate builds passed static verification; neither was launched. Physical-device checks, institute approval, hosted CI, and Apple signing remain outstanding. See [v1.2.30 candidate notes](docs/CANDIDATE_1.2.30.md) and [verification status](docs/VERIFICATION.md).
+> **Current source: v1.2.31 engineering candidate, build 44.** Interrupted recordings recovered at startup carry a persistent review warning; text exports stay blocked until the user acknowledges reviewing the audio and transcript. Startup cleanup removes abandoned team-handoff exports as well as briefs and transcripts. Meeting deletion records a durable marker so interrupted audio cleanup retries without restoring deleted audio; the app reports when file cleanup remains pending. Android and iOS candidate builds passed static verification; neither was launched. Physical-device checks, institute approval, hosted CI, and Apple signing remain outstanding. See [v1.2.31 candidate notes](docs/CANDIDATE_1.2.31.md) and [verification status](docs/VERIFICATION.md).
 >
 > The candidate includes offline English transcription. Android uses Shruti/Cactus for Hindi/Hinglish; iOS uses Shruti Sherpa ONNX Moonshine. The Moonshine route scored 18.1% micro-WER on 20 pinned FLEURS Hindi read-speech clips, and the former Whisper Base fallback scored 100.6%; neither result measures institute conversation or Hinglish. Hindi/Hinglish acceptance, physical-device validation, institute privacy and model review, iPhone signing, and hosted CI remain open. Do not use this candidate for real institute meetings.
 
@@ -21,14 +21,14 @@ Follow one meeting from local recording through speaker-labelled transcript, sou
 
 | Download | What it is |
 | --- | --- |
-| Android APK | v1.2.30 is in `~/Downloads/Afterword-Android-1.2.30.apk` and `dist/afterword-v1.2.30-engineering-candidate/Afterword-Android-1.2.30.apk`; SHA-256 and USB installer (`tools/install-android-candidate.sh`) are provided. It is not uploaded. Phone runtime testing and institute approval remain outstanding. |
-| iOS Simulator | v1.2.30 archive is at `~/Downloads/Afterword-iOS-Simulator-1.2.30.zip`; it is build-verified but not run. It is for a Mac Simulator, not an iPhone install. |
-| iPhone | v1.2.30 ARM64 target compiles unsigned. An installable iPhone build still needs Apple team signing and physical iPhone validation. |
+| Android APK | v1.2.31 is in `~/Downloads/Afterword-Android-1.2.31.apk` and `dist/afterword-v1.2.31-engineering-candidate/Afterword-Android-1.2.31.apk`; SHA-256 and USB installer (`tools/install-android-candidate.sh`) are provided. It is not uploaded. Phone runtime testing and institute approval remain outstanding. |
+| iOS Simulator | v1.2.31 archive is at `~/Downloads/Afterword-iOS-Simulator-1.2.31.zip`; it is build-verified but not run. It is for a Mac Simulator, not an iPhone install. |
+| iPhone | v1.2.31 ARM64 target compiles unsigned. An installable iPhone build still needs Apple team signing and physical iPhone validation. |
 | [Silent screen preview](docs/media/Afterword-current-preview.mp4) | Seven app scenes using synthetic sample content. |
 | [Everyday-use product ideas](docs/PRODUCT_IDEAS.md) | Suggested low-pressure progress cues focused on meeting follow-through. |
 | Source and builds | Source is in this private repository. Only the older v1.2.11 build is on GitHub Releases; current candidate artifacts stay local under gitignored `dist/`. No app-store listing exists. |
 
-[Institute pilot readiness pack](docs/ORG_PILOT_READINESS.md) · [Production readiness gates](docs/PRODUCTION_READINESS.md) · [UI design contract and finish gate](docs/UI_DESIGN_CONTRACT.md) · [v1.2.30 candidate notes](docs/CANDIDATE_1.2.30.md) · [v1.2.30 release notes](docs/PILOT_RELEASE_NOTES_1.2.30.md) · [v1.2.30 build provenance](docs/BUILD_PROVENANCE_1.2.30.md) · [Android distribution limits](docs/ANDROID_DISTRIBUTION.md) · [Current platform verification](docs/VERIFICATION.md) · [Accessibility notes](docs/ACCESSIBILITY.md) · [Privacy and security boundary](docs/PRIVACY_AND_SECURITY.md) · [Model sources and licence review](docs/MODEL_GOVERNANCE.md)
+[Institute pilot readiness pack](docs/ORG_PILOT_READINESS.md) · [Production readiness gates](docs/PRODUCTION_READINESS.md) · [UI design contract and finish gate](docs/UI_DESIGN_CONTRACT.md) · [v1.2.31 candidate notes](docs/CANDIDATE_1.2.31.md) · [v1.2.31 release notes](docs/PILOT_RELEASE_NOTES_1.2.31.md) · [v1.2.31 build provenance](docs/BUILD_PROVENANCE_1.2.31.md) · [Android distribution limits](docs/ANDROID_DISTRIBUTION.md) · [Current platform verification](docs/VERIFICATION.md) · [Accessibility notes](docs/ACCESSIBILITY.md) · [Privacy and security boundary](docs/PRIVACY_AND_SECURITY.md) · [Model sources and licence review](docs/MODEL_GOVERNANCE.md)
 
 Model source, licence, and training-data review: [model governance](docs/MODEL_GOVERNANCE.md). The earlier Whisper Hinglish fine-tune was removed. The current Shruti model’s Hindi/Hinglish accuracy and training-source terms still need institute review.
 
@@ -138,7 +138,7 @@ For a physical iPhone, connect it, enable Developer Mode when prompted, then ope
 
 #### Historical local candidate evidence · v1.2.12
 
-Earlier v1.2.12 Android and iOS artifacts were superseded when v1.2.14 introduced the iOS Sherpa ONNX route and restored unsigned iPhoneOS compilation at iOS 16.4. The current candidate is v1.2.30; its verification limits and build evidence are in [current candidate notes](docs/CANDIDATE_1.2.30.md) and [verification evidence](docs/VERIFICATION.md).
+Earlier v1.2.12 Android and iOS artifacts were superseded when v1.2.14 introduced the iOS Sherpa ONNX route and restored unsigned iPhoneOS compilation at iOS 16.4. The current candidate is v1.2.31; its verification limits and build evidence are in [current candidate notes](docs/CANDIDATE_1.2.31.md) and [verification evidence](docs/VERIFICATION.md).
 
 Chat is the complete timestamped turn-by-turn transcript; audio is opt-in, and individual clip playback ends at the selected turn. Brief is a shorter source-linked view: it keeps recognizable decision, follow-up, question, risk, and disagreement cues plus selected key points, rather than repeating every spoken turn. It preserves the full source turn when labeling an action or decision so a stated owner, deadline, or qualification is not cut off. Cue detection can miss or misclassify meaning; use the timestamp links and Chat as the record, and review the brief before sharing. No owner or deadline is invented.
 
@@ -166,13 +166,13 @@ Long Adaptive recordings use on-device language identification on a bounded samp
 
 ## Verify and prepare the private pilot
 
-To reproduce the current v1.2.30 candidate on the designated macOS build host, run:
+To reproduce the current v1.2.31 candidate on the designated macOS build host, run:
 
 ```sh
-bash tools/build-local-candidate-v1.2.30.sh
+bash tools/build-local-candidate-v1.2.31.sh
 ```
 
-The script installs locked Node dependencies, runs Expo Doctor, typecheck, and a production dependency audit, builds the signed Android APK with the established pilot key, builds an iOS Simulator archive, compiles an unsigned iPhoneOS target, verifies the artifacts, and writes checksums under `dist/afterword-v1.2.30-engineering-candidate/`. It does **not** install or launch either app or start an emulator or simulator, and it does not produce an installable iPhone package. Automated tests were not run for this candidate. Prerequisites include Xcode command-line tools, Android SDK, Python 3, the locally held Android signing key/password, and the required offline model assets (or network access to prepare them). Keep signing credentials outside the repository and share artifact hashes through the institute's approved channel. See [current verification status](docs/VERIFICATION.md) and [build provenance](docs/BUILD_PROVENANCE_1.2.30.md).
+The script installs locked Node dependencies, runs Expo Doctor, typecheck, and a production dependency audit, builds the signed Android APK with the established pilot key, builds an iOS Simulator archive, compiles an unsigned iPhoneOS target, verifies the artifacts, and writes checksums under `dist/afterword-v1.2.31-engineering-candidate/`. It does **not** install or launch either app or start an emulator or simulator, and it does not produce an installable iPhone package. Automated tests were not run for this candidate. Prerequisites include Xcode command-line tools, Android SDK, Python 3, the locally held Android signing key/password, and the required offline model assets (or network access to prepare them). Keep signing credentials outside the repository and share artifact hashes through the institute's approved channel. See [current verification status](docs/VERIFICATION.md) and [build provenance](docs/BUILD_PROVENANCE_1.2.31.md).
 
 ```sh
 npx expo-doctor  # From a clean checkout before prebuild creates ignored native directories

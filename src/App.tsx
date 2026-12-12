@@ -353,6 +353,10 @@ function Workspace() {
   }
 
   async function shareMeeting(meeting: Meeting, mode: 'brief' | 'transcript' | 'actions' | 'handoff') {
+    if (meeting.recoveredAfterInterruption && !meeting.recoveryReviewedAt) {
+      Alert.alert('Review the recovered recording first', 'Listen to the recovered audio and check the transcript before sharing any notes.');
+      return;
+    }
     const turns = meeting.turns ?? [];
     const highlights = meeting.summary?.highlights ?? [];
     const labels: Record<Highlight['kind'], string> = {
@@ -577,6 +581,12 @@ function Workspace() {
     }
   }
 
+  function markRecoveryReviewed(meeting: Meeting) {
+    if (meeting.recoveredAfterInterruption && !meeting.recoveryReviewedAt) {
+      patch(meeting.id, old => ({ ...old, recoveryReviewedAt: Date.now() }));
+    }
+  }
+
   function toggleBriefReview(meeting: Meeting) {
     if (meeting.sample) return;
     if (patch(meeting.id, old => ({ ...old, closeout: {
@@ -710,6 +720,7 @@ function Workspace() {
         toggleAction={item => toggleAction(current, item)}
         assignAction={item => assignAction(current, item)}
         toggleBriefReview={() => toggleBriefReview(current)}
+        markRecoveryReviewed={() => markRecoveryReviewed(current)}
         toggleActionReview={item => toggleActionReview(current, item)}
         toggleRelatedActionReview={(target, item) => toggleRelatedActionReview(current, target, item)}
         editTurn={turn => { setTurnText(turn.text); setTurnSelection({ start: 0, end: 0 }); setReviewRanges(turn.unclearWords ?? []); setDialog({ type: 'turn', meeting: current, turn }); }}
@@ -938,14 +949,15 @@ function Workspace() {
             action={() => { if (!recordingConsentConfirmed) return; setDialog(undefined); void recording.start(participants, Date.now()).finally(() => void refreshMicrophonePermission()); }} />
         </>}
         {dialog.type === 'share' && <>
+          {dialog.meeting.recoveredAfterInterruption && !dialog.meeting.recoveryReviewedAt && <View style={s.card}><Text style={s.fieldLabel}>Review required before sharing</Text><Text style={s.muted}>This recording was recovered after an unexpected close. Listen to the audio and check the transcript, then mark the recovery reviewed in the meeting details.</Text></View>}
           <Text style={s.muted}>Choose exactly what to send. Your phone’s share sheet lets you select an app and recipient. Audio is never attached; the receiving app may retain exported notes.</Text>
-          <Button label="Share minute-by-minute brief" icon="sparkles-outline" disabled={!dialog.meeting.summary?.highlights.length}
+          <Button label="Share minute-by-minute brief" icon="sparkles-outline" disabled={!dialog.meeting.recoveryReviewedAt && !!dialog.meeting.recoveredAfterInterruption || !dialog.meeting.summary?.highlights.length}
             action={() => void shareMeeting(dialog.meeting, 'brief')} />
-          <Button label="Share team handoff" icon="people-outline" disabled={!dialog.meeting.summary?.highlights.some(item => item.kind === 'action' || item.kind === 'decision')}
+          <Button label="Share team handoff" icon="people-outline" disabled={!dialog.meeting.recoveryReviewedAt && !!dialog.meeting.recoveredAfterInterruption || !dialog.meeting.summary?.highlights.some(item => item.kind === 'action' || item.kind === 'decision')}
             variant="outline" action={() => void shareMeeting(dialog.meeting, 'handoff')} />
-          <Button label="Share decisions & follow-ups" icon="checkbox-outline" disabled={!dialog.meeting.summary?.highlights.some(item => item.kind === 'action' || item.kind === 'decision')}
+          <Button label="Share decisions & follow-ups" icon="checkbox-outline" disabled={!dialog.meeting.recoveryReviewedAt && !!dialog.meeting.recoveredAfterInterruption || !dialog.meeting.summary?.highlights.some(item => item.kind === 'action' || item.kind === 'decision')}
             variant="outline" action={() => void shareMeeting(dialog.meeting, 'actions')} />
-          <Button label="Share full transcript" icon="document-text-outline" disabled={!dialog.meeting.turns?.length}
+          <Button label="Share full transcript" icon="document-text-outline" disabled={!dialog.meeting.recoveryReviewedAt && !!dialog.meeting.recoveredAfterInterruption || !dialog.meeting.turns?.length}
             variant="outline" action={() => void shareMeeting(dialog.meeting, 'transcript')} />
         </>}
         {dialog.type === 'assignment' && <>

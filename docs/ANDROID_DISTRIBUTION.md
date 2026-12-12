@@ -6,6 +6,8 @@ The v1.2.19 engineering APK is at `dist/afterword-v1.2.19-engineering-candidate/
 
 The APK has not been installed on an emulator or physical device in this update. Per the project owner's instruction, do not launch an emulator for this candidate. Prior v1.2.18 emulator results do not verify this source revision.
 
+On the build Mac, run `tools/verify-v1.2.19-artifacts.sh` to verify both local platform artifacts before sharing them. It checks signatures, versions, checksums, Android release permissions, and archive contents without launching a simulator or emulator.
+
 For an institute Android phone, connect a data-capable USB cable, enable **Developer options → USB debugging**, and approve this Mac. Run `tools/install-android-candidate.sh`. It verifies the pinned checksum and requires exactly one authorized physical USB phone. It rejects Wi-Fi-paired devices and emulators, and uses `adb install -r`; it never uninstalls the app. Alternatively, transfer the APK with an institute-approved method, verify its SHA-256, and open it from Files/Downloads.
 
 Use synthetic sample meetings for the first walkthrough. Real recordings require institute approval for participant consent, retention/deletion, model/source rights, and device access, plus physical-device checks.

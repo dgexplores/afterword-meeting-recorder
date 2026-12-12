@@ -2,7 +2,7 @@
 
 ## Scope and status
 
-Reviewed the recording desk, primary buttons, transcript controls, common color tokens, motion support, and the iOS home screen at the largest supported Simulator Dynamic Type category available for this check. This is a focused engineering review, not a WCAG 2.2 AA conformance claim. VoiceOver and TalkBack were not manually exercised; focus order, modal focus restoration, switch-control use, Android font scaling, and physical-device behavior still need assistive-technology testing.
+For source version 1.2.29, reviewed the recording desk, primary buttons, transcript controls, common color tokens, motion support, and selected state labels. The iOS home-screen Dynamic Type screenshot evidence below is from the earlier v1.2.16 simulator review, not a v1.2.29 visual check. This is a focused engineering review, not a WCAG 2.2 AA conformance claim. VoiceOver and TalkBack were not manually exercised; focus order, modal focus restoration, switch-control use, Android font scaling, and current physical-device behavior still need assistive-technology testing.
 
 ## Checks completed
 
@@ -11,7 +11,7 @@ Reviewed the recording desk, primary buttons, transcript controls, common color 
 - Decorative icons hide from accessibility services. Recording state uses a polite live region; recording phase changes are announced on iOS. Error messages use the alert role and an assertive Android live region. Processing and cancellation status text uses a polite Android live region.
 - Reduce Motion state follows the operating-system setting and updates when it changes. Press and transition animations are skipped when Reduce Motion is enabled.
 - WCAG contrast ratio calculations for primary palette pairs exceed 4.5:1 for normal text: ink on paper 15.31:1; muted on paper 5.81:1; purple on white 8.04:1; purple on pale 6.76:1; hero on lavender 10.66:1; green on mint 6.54:1; red on rose 4.94:1. These calculations cover the listed token pairs, not every rendered combination or transparency overlay.
-- iOS Simulator visual checks were captured at accessibility-extra-extra-large text. The original screenshot showed the brand row clipping the profile/settings actions. The row now wraps; the follow-up screenshot confirms both actions remain visible. Evidence is in `dist/afterword-v1.2.16-engineering-candidate/evidence/accessibility/`.
+- Earlier iOS Simulator visual checks at accessibility-extra-extra-large text showed the brand row clipping profile/settings actions. The row was changed to wrap, and the follow-up screenshot confirmed both actions remained visible. This historical evidence is in `dist/afterword-v1.2.16-engineering-candidate/evidence/accessibility/`; it does not verify the current build.
 
 ## Remaining checks before accessibility sign-off
 
@@ -23,3 +23,7 @@ Reviewed the recording desk, primary buttons, transcript controls, common color 
 - Recheck the resized icon, transcript, minute, follow-up, and closeout controls on compact Android and iPhone screens so larger touch areas do not obscure content or create accidental adjacent actions.
 
 Do not treat the automated/source checks or simulator screenshots as proof of full accessibility conformance.
+
+## Current source review boundary
+
+The v1.2.29 source review confirms native button and checkbox roles, selected-state exposure for the primary tab lists, accessible names on the inspected text inputs and icon buttons, reduced-motion handling for press and transition animation, and primary-palette contrast ratios listed above. It did not inspect every screen/state, all system text-size settings, rendered contrast over every background, actual keyboard/switch operation, or spoken output. No current-build accessibility sign-off is available.

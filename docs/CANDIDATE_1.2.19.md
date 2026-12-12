@@ -1,0 +1,17 @@
+# Afterword 1.2.19 engineering candidate
+
+Version 1.2.19 / Android versionCode 32 / iOS build 32 adds an explicit team-handoff export. It includes selected decisions and follow-ups, their source time and speaker, and the locally recorded owner/open/done state. It excludes audio and the full transcript by default. The share sheet warns that the receiving app or recipient may retain exported notes. This is a one-way text export, not an organization account, shared workspace, or centrally managed task register.
+
+## Verification
+
+- `npm run typecheck` passed.
+- `npm test` passed (9/9), including handoff source attribution, action owner/status, and exclusion of audio, transcript turns, and unrelated highlights.
+- `npx expo-doctor` passed 20/20; `npm audit --omit=dev` found 0 vulnerabilities.
+- Android Release APK: `dist/afterword-v1.2.19-engineering-candidate/Afterword-Android-1.2.19.apk`; package `com.afterword.meetings`, versionName 1.2.19, versionCode 32, established pilot signing certificate, SHA-256 `f49603546e8edb598374bba99490b33a84093a6fada8bd5bf36efae3c9ed8d0c`, verified against `SHA256SUMS.txt`.
+- Android emulator installation and runtime checks were intentionally not run in this update per the project owner's instruction. No physical Android install was made.
+- iOS Simulator/device build and runtime checks have not yet been run for this source revision.
+- GitHub CI has not been confirmed green. The prior PR run failed before job steps started; the current candidate needs a fresh hosted run after push.
+
+## Organization-use boundary
+
+This build remains an engineering candidate for synthetic-data review. It has no institute sign-in, verified account lifecycle, team workspace, server authorization, centrally enforced retention/deletion, remote revocation, cross-device sync, or approved backup/restore. The device-only workflow and one-way text handoff do not satisfy an institute requirement for centralized administration or shared records. Institute policy approval, signing/distribution custody, platform device validation, representative speech evaluation, and successful CI or an approved equivalent remain required before real-meeting use.

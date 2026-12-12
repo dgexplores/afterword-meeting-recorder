@@ -4,9 +4,11 @@
 
 ## What the current app can support
 
-Afterword 1.2.18 is one Android/iOS app codebase. It records on a phone, processes speech offline, and stores meetings in an encrypted, device-local library. It includes a local closeout that prompts a reviewer to check the brief, confirm action owners, and revisit earlier linked actions. This remains an engineering candidate for synthetic-data demonstrations; the gates below must close before real-meeting evaluation.
+Afterword 1.2.19 is one Android/iOS app codebase. It records on a phone, processes speech offline, and stores meetings in an encrypted, device-local library. It includes a local closeout that prompts a reviewer to check the brief, confirm action owners, and revisit earlier linked actions, plus an explicit team-handoff export for selected decisions and follow-ups. This remains an engineering candidate for synthetic-data demonstrations; the gates below must close before real-meeting evaluation.
 
 The current app does **not** provide institute sign-in, verified user identity, organization or team workspaces, server-side roles, shared meeting access, cross-device sync, central deletion, backup/restore, remote revocation, or fleet policy enforcement. A local profile name and optional biometric lock do not provide these controls. Private GitHub access protects the source and build downloads; it does not control meeting data on phones.
+
+The team-handoff export is a user-selected, one-way text disclosure. It includes source speaker/time, selected decisions and follow-ups, and current locally recorded owner/status. It excludes audio and the full transcript by default. Once shared, the receiving app or recipient may retain it; changes in Afterword do not update or revoke that copy. It is not a shared workspace or central action register.
 
 Therefore, the current app is not ready for shared-device use or an organization-wide rollout. If institute policy requires central identity, shared notes, remote deletion, central retention, or recovery, stop and build/approve that service before recording real meetings. Do not represent local-only data as centrally managed.
 

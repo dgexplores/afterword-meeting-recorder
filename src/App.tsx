@@ -14,6 +14,7 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { ActionRow, Detail, type DetailTab, type Jump } from './Detail';
 import { actionId, clock, speakerName, type Highlight, type Meeting, type Reference, type TranscriptionLanguage, type Turn } from './model';
 import { summarize } from './summarize';
+import { createTeamHandoff } from './handoff.mjs';
 import { feedback, ReduceMotion, useSystemReduceMotion, useTransition } from './motion';
 import { processMeetingOffline, offlineModelStates, watchOfflineModels, downloadOfflineModels, isOfflineSmokeRequested } from './offline';
 import { useRecording } from './recording';
@@ -320,7 +321,7 @@ function Workspace() {
     } catch (issue) { Alert.alert('Participant', errorMessage(issue)); }
   }
 
-  async function shareMeeting(meeting: Meeting, mode: 'brief' | 'transcript' | 'actions') {
+  async function shareMeeting(meeting: Meeting, mode: 'brief' | 'transcript' | 'actions' | 'handoff') {
     const turns = meeting.turns ?? [];
     const highlights = meeting.summary?.highlights ?? [];
     const labels: Record<Highlight['kind'], string> = {
@@ -329,7 +330,9 @@ function Workspace() {
     };
     const heading = `Afterword · ${meeting.title}`;
     let lines: string[];
-    if (mode === 'transcript') {
+    if (mode === 'handoff') {
+      lines = [createTeamHandoff(meeting)];
+    } else if (mode === 'transcript') {
       lines = [heading, '', 'Full timestamped transcript', ...turns.map(turn =>
         `[${clock(turn.start)}] ${speakerName(meeting, turn.speaker)}: ${turn.text}`)];
     } else {
@@ -904,9 +907,11 @@ function Workspace() {
             action={() => { if (!recordingConsentConfirmed) return; setDialog(undefined); void recording.start(participants); }} />
         </>}
         {dialog.type === 'share' && <>
-          <Text style={s.muted}>Choose exactly what to send. Your phone’s share sheet lets you select WhatsApp or another app and recipient. Audio is never attached.</Text>
+          <Text style={s.muted}>Choose exactly what to send. Your phone’s share sheet lets you select an app and recipient. Audio is never attached; the receiving app may retain exported notes.</Text>
           <Button label="Share minute-by-minute brief" icon="sparkles-outline" disabled={!dialog.meeting.summary?.highlights.length}
             action={() => void shareMeeting(dialog.meeting, 'brief')} />
+          <Button label="Share team handoff" icon="people-outline" disabled={!dialog.meeting.summary?.highlights.some(item => item.kind === 'action' || item.kind === 'decision')}
+            variant="outline" action={() => void shareMeeting(dialog.meeting, 'handoff')} />
           <Button label="Share decisions & follow-ups" icon="checkbox-outline" disabled={!dialog.meeting.summary?.highlights.some(item => item.kind === 'action' || item.kind === 'decision')}
             variant="outline" action={() => void shareMeeting(dialog.meeting, 'actions')} />
           <Button label="Share full transcript" icon="document-text-outline" disabled={!dialog.meeting.turns?.length}

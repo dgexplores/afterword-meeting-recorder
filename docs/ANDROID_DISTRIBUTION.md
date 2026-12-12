@@ -2,9 +2,9 @@
 
 ## Current candidate
 
-The v1.2.18 engineering APK is at `dist/afterword-v1.2.18-engineering-candidate/Afterword-Android-1.2.18.apk`. SHA-256: `6c2dc93e45664c9cce3e001bbfdd88f281435aeb7755feb95e71e940fb36b958`. It uses package ID `com.afterword.meetings`, versionCode 31, and the established pilot signing certificate. `apksigner` and `zipalign` passed. Release permissions include microphone and notifications; they omit Internet, external-storage, and overlay access.
+The v1.2.19 engineering APK is at `dist/afterword-v1.2.19-engineering-candidate/Afterword-Android-1.2.19.apk`. SHA-256: `f49603546e8edb598374bba99490b33a84093a6fada8bd5bf36efae3c9ed8d0c`. It uses package ID `com.afterword.meetings`, versionCode 32, and the established pilot signing certificate. `apksigner` and `zipalign` passed. Release permissions include microphone and notifications; they omit Internet, external-storage, and overlay access.
 
-It updated v1.2.17 in place on the API 28 emulator, preserving the original install timestamp. The bundled synthetic English/Hindi speech workflow, two-speaker diarization, timed words, encrypted audio round-trip, interrupted-work recovery, and deletion/cache cleanup passed. See [verification](VERIFICATION.md) for scores and limits.
+The APK has not been installed on an emulator or physical device in this update. Per the project owner's instruction, do not launch an emulator for this candidate. Prior v1.2.18 emulator results do not verify this source revision.
 
 For an institute Android phone, connect a data-capable USB cable, enable **Developer options → USB debugging**, and approve this Mac. Run `tools/install-android-candidate.sh`. It verifies the pinned checksum and requires exactly one authorized physical USB phone. It rejects Wi-Fi-paired devices and emulators, and uses `adb install -r`; it never uninstalls the app. Alternatively, transfer the APK with an institute-approved method, verify its SHA-256, and open it from Files/Downloads.
 
@@ -12,10 +12,10 @@ Use synthetic sample meetings for the first walkthrough. Real recordings require
 
 ## Updates and signing
 
-Future APKs must use the same application ID and signing key with a higher `versionCode`. v1.2.18 uses versionCode 31. Do not uninstall an older-key build until its meeting data is handled under institute policy. The key backup is outside the repository at `~/Library/Application Support/Afterword/Signing/afterword-pilot-upload.p12`; its password is in macOS Keychain. Confirm institute key ownership and create an approved second encrypted escrow before broader use.
+Future APKs must use the same application ID and signing key with a higher `versionCode`. v1.2.19 uses versionCode 32. Do not uninstall an older-key build until its meeting data is handled under institute policy. The key backup is outside the repository at `~/Library/Application Support/Afterword/Signing/afterword-pilot-upload.p12`; its password is in macOS Keychain. Confirm institute key ownership and create an approved second encrypted escrow before broader use.
 
 ## Hosted release workflow
 
-GitHub Actions is the planned release path. Current PR run [48989164348](https://github.com/dgexplores/afterword-meeting-recorder/actions/runs/48989164348) failed before job steps began; no hosted checks or builds ran. The current APK is local and not uploaded to GitHub; v1.2.18 is not merged, tagged, or released.
+GitHub Actions is the planned release path. Prior PR run [48989298114](https://github.com/dgexplores/afterword-meeting-recorder/actions/runs/48989298114) failed before job steps began; no hosted checks or builds ran. This APK is local and not uploaded to GitHub; v1.2.19 is not merged, tagged, or released.
 
-The iOS Simulator app was built from the same lockfile and launches on iPhone 17 Simulator. It is for Mac demonstrations. iPhone distribution needs an Apple team identity and an approved route such as TestFlight or institute device distribution. Physical Android/iPhone recording, playback, battery, and thermal checks remain outstanding.
+The iOS Simulator app and physical iPhone build for v1.2.19 are not yet produced. iPhone distribution needs an Apple team identity and an approved route such as TestFlight or institute device distribution. Physical Android/iPhone recording, playback, battery, and thermal checks remain outstanding.

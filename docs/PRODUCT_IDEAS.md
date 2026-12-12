@@ -14,6 +14,12 @@ Progress is stored inside the encrypted local meeting record. Transcript or spea
 
 The brief remains heuristic and can miss or misclassify meaning. Users still need to check important wording and recipients before sharing. This flow does not add accounts, synchronization, or analytics.
 
+## Implemented: explicit team handoff export
+
+The meeting share sheet offers a compact team handoff containing the meeting date/topic, source timestamp and speaker for each selected decision or follow-up, and the locally assigned owner and open/done state for follow-ups. It excludes recording audio and the full transcript. The user explicitly picks the destination in the system share sheet. The receiving app or recipient may keep a copy outside Afterword; this is a one-way handoff, not a shared workspace or centrally managed action register.
+
+Review the generated handoff before forwarding it. Automated notes may be incomplete or wrong, and the exported status stops reflecting later edits made in Afterword.
+
 ## Optional progress cues for a later phase
 
 - **Follow-through recap:** show how many actions the user marked done and how many remain open. Keep the view private on the device and let the user dismiss it.

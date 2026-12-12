@@ -9,7 +9,7 @@ Version 1.2.18 (Android versionCode 31 / iOS build 31) carries forward the one-m
 - iOS Release Simulator build from the current Expo 58.1.3 lock succeeded with local ad hoc signing and launched on iPhone 17 Simulator/iOS 27.2 to the meeting desk. Synthetic offline smoke passed: two-speaker English (15% WER, 128 timed words), short English (9% WER, 11 timed words), Hindi (23% WER, 1 review window), encrypted audio round-trip, abandoned partial recovery, and deletion/cache cleanup. The Hindi result currently has no word-level timestamps; the transcript is retained as one review window. Screenshot and result text are in `dist/afterword-v1.2.18-engineering-candidate/ios-simulator/`.
 - Unsigned iPhoneOS arm64 Release compilation succeeded. It is not an installable iPhone app. Physical recording/playback, Apple team signing, and iPhone update/recovery checks remain outstanding.
 - `npm run typecheck` and `npm test` passed (7/7). `bash -n` passed for the USB installer and Android smoke workflow. APK checksum manifest verified. `git diff --check` passed. Expo Doctor passed 20/20 and `npm audit --omit=dev` reported 0 vulnerabilities after SDK patch alignment.
-- Current PR Actions run [48989020048](https://github.com/dgexplores/afterword-meeting-recorder/actions/runs/48989020048) failed before job steps began; the checks and offline-model-pack jobs have no steps or runner output. Hosted CI is still an open release gate.
+- Current PR Actions run [48989164348](https://github.com/dgexplores/afterword-meeting-recorder/actions/runs/48989164348) failed before job steps began; the checks and offline-model-pack jobs have no steps or runner output. Hosted CI is still an open release gate.
 
 ## Organization gates
 

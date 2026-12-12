@@ -138,7 +138,7 @@ For a physical iPhone, connect it, enable Developer Mode when prompted, then ope
 
 #### Historical local candidate evidence · v1.2.12
 
-The v1.2.12 Android Release APK and Simulator app are superseded by the current v1.2.14 candidate. At that time, iPhone device compilation was blocked by the bundled Cactus object minimum. v1.2.14 replaces that iOS route with Sherpa ONNX and compiles an unsigned iPhoneOS build at iOS 16.4. See [current candidate notes](docs/CANDIDATE_1.2.12.md) and [verification evidence](docs/VERIFICATION.md).
+Earlier v1.2.12 Android and iOS artifacts were superseded when v1.2.14 introduced the iOS Sherpa ONNX route and restored unsigned iPhoneOS compilation at iOS 16.4. The current candidate is v1.2.26; its verification limits and build evidence are in [current candidate notes](docs/CANDIDATE_1.2.26.md) and [verification evidence](docs/VERIFICATION.md).
 
 Chat is the complete timestamped turn-by-turn transcript; audio is opt-in, and individual clip playback ends at the selected turn. Brief is a shorter source-linked view: it keeps recognizable decision, follow-up, question, risk, and disagreement cues plus selected key points, rather than repeating every spoken turn. It preserves the full source turn when labeling an action or decision so a stated owner, deadline, or qualification is not cut off. Cue detection can miss or misclassify meaning; use the timestamp links and Chat as the record, and review the brief before sharing. No owner or deadline is invented.
 

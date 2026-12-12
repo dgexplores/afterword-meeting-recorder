@@ -56,42 +56,66 @@ function assertCipherSupport(key: string) {
   }
 }
 
+function assertDatabaseCopiesMatch(
+  oldMeetings: Array<{ id: string; data: string }>,
+  oldPreferences: Array<{ key: string; value: string }>,
+  oldContacts: Array<{ name: string }>,
+  encrypted: ReturnType<typeof openDatabaseSync>,
+) {
+  const tables = encrypted.getFirstSync<{ count: number }>(
+    "SELECT count(*) AS count FROM sqlite_master WHERE type = 'table' AND name IN ('meetings', 'preferences', 'local_contacts')",
+  );
+  if (!tables || tables.count !== 3) throw new Error('The encrypted meeting library could not be verified.');
+  const newMeetings = encrypted.getAllSync<{ id: string; data: string }>('SELECT id, data FROM meetings ORDER BY id');
+  const newPreferences = encrypted.getAllSync<{ key: string; value: string }>('SELECT key, value FROM preferences ORDER BY key');
+  const newContacts = encrypted.getAllSync<{ name: string }>('SELECT name FROM local_contacts ORDER BY name COLLATE NOCASE');
+  if (JSON.stringify(oldMeetings) !== JSON.stringify(newMeetings) ||
+      JSON.stringify(oldPreferences) !== JSON.stringify(newPreferences) ||
+      JSON.stringify(oldContacts) !== JSON.stringify(newContacts)) {
+    throw new Error('The encrypted and older meeting libraries do not match. Both copies were kept so no meeting data is overwritten. Contact support before continuing.');
+  }
+}
+
 function migratePlaintextDatabase(key: string) {
   const sqliteDirectory = new Directory(Paths.document, 'SQLite');
   const legacy = new File(sqliteDirectory, plaintextDatabaseName);
   if (!legacy.exists) return;
   const targetFile = new File(sqliteDirectory, encryptedDatabaseName);
+  const encryptedAlreadyExists = targetFile.exists;
   const targetPath = targetFile.uri.replace(/^file:\/\//, '').replace(/'/g, "''");
   const source = openDatabaseSync(plaintextDatabaseName);
   let encrypted: ReturnType<typeof openDatabaseSync> | undefined;
+  let migrationCreatedEncryptedFile = false;
   try {
     source.execSync('PRAGMA wal_checkpoint(TRUNCATE);');
     const oldMeetings = source.getAllSync<{ id: string; data: string }>('SELECT id, data FROM meetings ORDER BY id');
     const oldPreferences = source.getAllSync<{ key: string; value: string }>('SELECT key, value FROM preferences ORDER BY key');
     const oldContacts = source.getAllSync<{ name: string }>('SELECT name FROM local_contacts ORDER BY name COLLATE NOCASE');
-    if (targetFile.exists) targetFile.delete();
+    if (encryptedAlreadyExists) {
+      // A prior launch may have been interrupted after SQLCipher export but
+      // before the plaintext database was removed. Validate both copies and
+      // keep the encrypted copy intact; never replace an existing database.
+      encrypted = encryptedDatabase(key);
+      assertDatabaseCopiesMatch(oldMeetings, oldPreferences, oldContacts, encrypted);
+      encrypted.closeSync();
+      encrypted = undefined;
+      source.closeSync();
+      removeDatabaseFiles(plaintextDatabaseName);
+      return;
+    }
+
+    migrationCreatedEncryptedFile = true;
     source.execSync(`ATTACH DATABASE '${targetPath}' AS encrypted KEY ${sqlLiteral(key)}; SELECT sqlcipher_export('encrypted'); DETACH DATABASE encrypted;`);
     source.closeSync();
     encrypted = encryptedDatabase(key);
-    const tables = encrypted.getFirstSync<{ count: number }>(
-      "SELECT count(*) AS count FROM sqlite_master WHERE type = 'table' AND name IN ('meetings', 'preferences', 'local_contacts')",
-    );
-    if (!tables || tables.count !== 3) throw new Error('The encrypted meeting library could not be verified.');
-    const newMeetings = encrypted.getAllSync<{ id: string; data: string }>('SELECT id, data FROM meetings ORDER BY id');
-    const newPreferences = encrypted.getAllSync<{ key: string; value: string }>('SELECT key, value FROM preferences ORDER BY key');
-    const newContacts = encrypted.getAllSync<{ name: string }>('SELECT name FROM local_contacts ORDER BY name COLLATE NOCASE');
-    if (JSON.stringify(oldMeetings) !== JSON.stringify(newMeetings) ||
-        JSON.stringify(oldPreferences) !== JSON.stringify(newPreferences) ||
-        JSON.stringify(oldContacts) !== JSON.stringify(newContacts)) {
-      throw new Error('The encrypted meeting library did not preserve all meetings, settings, and contacts.');
-    }
+    assertDatabaseCopiesMatch(oldMeetings, oldPreferences, oldContacts, encrypted);
     encrypted.closeSync();
     encrypted = undefined;
     removeDatabaseFiles(plaintextDatabaseName);
   } catch (error) {
     try { source.closeSync(); } catch { /* Source may already be closed. */ }
     try { encrypted?.closeSync(); } catch { /* Preserve the original migration error. */ }
-    removeDatabaseFiles(encryptedDatabaseName);
+    if (migrationCreatedEncryptedFile) removeDatabaseFiles(encryptedDatabaseName);
     throw error;
   }
 }

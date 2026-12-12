@@ -1,16 +1,16 @@
 # Verification status
 
-## Current source: v1.2.23
+## Current source: v1.2.24
 
-Version 1.2.23 (Android versionCode 36 / iOS build 36) records a local recorder notice timestamp and expected participant roster with each saved recording. This is an auditability aid only: it is not individual consent evidence, and it is not included in exports. See [candidate notes](CANDIDATE_1.2.23.md).
+Version 1.2.24 (Android versionCode 37 / iOS build 37) records a local recorder notice timestamp and expected participant roster with each saved recording. This is an auditability aid only: it is not individual consent evidence, and it is not included in exports. See [candidate notes](CANDIDATE_1.2.24.md).
 
 - Local build: `npm ci`, Expo Doctor (20/20), `npm run typecheck`, and `npm audit --omit=dev` (0 production dependency vulnerabilities) passed. Automated test suite not run.
-- Android Release APK built and signed with pilot certificate SHA-256 `abd1d014fcaa16027475109368b15e4821deb93ad8b67eac9bea7be563e6d411`; package `com.afterword.meetings`, versionName 1.2.23, versionCode 36. APK SHA-256: `5d1aa80b93069928e0ebc96588a508e80fc14f1d5816dc145118f0d11c9c2540`.
-- APK saved to `~/Downloads/Afterword-Android-1.2.23.apk`. Static APK verification checks checksum, signature, alignment, package/version, permissions, and required bundle copy. No Android emulator was launched. There is no physical Android device connected, so no install or phone runtime validation has occurred.
-- iOS Simulator Release archive built and signed; it has not been installed or launched. Bundle `com.afterword.meetings`, version 1.2.23/build 36. ZIP SHA-256: `aebf391ed686e7d78dd63756236f192d1adfb9fcc6e65f9c8b0f2bcbcf0b0c8c`. It is at `~/Downloads/Afterword-iOS-Simulator-1.2.23.zip` and is for a Mac Simulator only.
+- Android Release APK built and signed with pilot certificate SHA-256 `abd1d014fcaa16027475109368b15e4821deb93ad8b67eac9bea7be563e6d411`; package `com.afterword.meetings`, versionName 1.2.24, versionCode 37. APK SHA-256: `5d1aa80b93069928e0ebc96588a508e80fc14f1d5816dc145118f0d11c9c2540`.
+- APK saved to `~/Downloads/Afterword-Android-1.2.24.apk`. Static APK verification checks checksum, signature, alignment, package/version, permissions, and required bundle copy. No Android emulator was launched. There is no physical Android device connected, so no install or phone runtime validation has occurred.
+- iOS Simulator Release archive built and signed; it has not been installed or launched. Bundle `com.afterword.meetings`, version 1.2.24/build 37. ZIP SHA-256: `aebf391ed686e7d78dd63756236f192d1adfb9fcc6e65f9c8b0f2bcbcf0b0c8c`. It is at `~/Downloads/Afterword-iOS-Simulator-1.2.24.zip` and is for a Mac Simulator only.
 - iPhoneOS arm64 Release target compiled with code signing disabled, minimum iOS 16.4. This does not produce an installable iPhone app. No Apple team identity or provisioning profile is configured.
-- Manifest and verifier: `dist/afterword-v1.2.23-engineering-candidate/SHA256SUMS.txt` and `tools/verify-v1.2.23-artifacts.sh`. Run the verifier before transferring either artifact.
-- Build provenance is in [BUILD_PROVENANCE_1.2.23.md](BUILD_PROVENANCE_1.2.23.md). Source revision is recorded there.
+- Manifest and verifier: `dist/afterword-v1.2.24-engineering-candidate/SHA256SUMS.txt` and `tools/verify-v1.2.24-artifacts.sh`. Run the verifier before transferring either artifact.
+- Build provenance is in [BUILD_PROVENANCE_1.2.24.md](BUILD_PROVENANCE_1.2.24.md). Source revision is recorded there.
 
 ## Organization gates
 

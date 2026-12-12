@@ -14,3 +14,5 @@ Version 1.2.21 (Android versionCode 34 / iOS build 34) updates the meeting desk 
 - Hosted GitHub Actions is still failing before job steps begin. The PR remains draft.
 
 This is an engineering candidate for synthetic-data review. It is not approved for real institute meetings. Active/paused capture remains plaintext in app-private storage until stop/save encryption completes. Organization approval, current-device runtime checks, institute distribution/signing, and successful CI or approved equivalent remain required.
+
+See [build provenance](BUILD_PROVENANCE_1.2.21.md) for the source revision, build environment, and both artifact hashes.

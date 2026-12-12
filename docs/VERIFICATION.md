@@ -11,6 +11,7 @@ Version 1.2.21 (Android versionCode 34 / iOS build 34) makes the idle meeting-de
 - The Android APK is saved in `~/Downloads/Afterword-Android-1.2.21.apk`. ADB currently lists no connected phone, so permission transitions, recording, save, interruption recovery, playback, and performance have not been checked on physical hardware. No emulator was launched.
 - The iOS Simulator Release archive built and passed ad hoc signature verification. Bundle `com.afterword.meetings`, version 1.2.21/build 34. Archive SHA-256: `2859b47746b482511f74483f3e5f618df64ee62a87fccf7184721c96bf68e12c`. It is saved as `~/Downloads/Afterword-iOS-Simulator-1.2.21.zip`; the Simulator was not launched.
 - The iPhoneOS Release target compiled for arm64 with code signing disabled, minimum iOS 16.4. This is compile evidence only: there is no signing identity/profile installed, so the build cannot be installed on an iPhone.
+- [Build provenance](BUILD_PROVENANCE_1.2.21.md) records the source revision, build host/toolchain, signing certificate fingerprint, and artifact hashes.
 - Permission changes, VoiceOver/TalkBack, dynamic text, update-in-place, and real-meeting speech quality need physical-device evaluation.
 
 ## Organization gates

@@ -37,13 +37,13 @@ These are interaction lessons, not visual templates to copy.
 
 ### Decision: HOLD for production UI sign-off
 
-The home screen has a product-specific hierarchy: the meeting desk and recording action lead, while follow-ups and sample meetings support the job. However, checked-in screenshots do not prove the current v1.2.20 layout on current Android and iOS releases, and accessibility source checks are not a substitute for VoiceOver/TalkBack operation on hardware.
+The home screen has a product-specific hierarchy: the meeting desk and recording action lead, while follow-ups and sample meetings support the job. However, checked-in screenshots do not prove the current v1.2.21 layout on current Android and iOS releases, and accessibility source checks are not a substitute for VoiceOver/TalkBack operation on hardware.
 
 Required before a production UI pass:
 
-1. Change the idle status text from **“Microphone ready”** to wording that does not imply the OS permission is already granted. Verify first launch, permission denied, permission granted, and permission revoked states.
-2. Capture current Android and iOS screens for first-run setup, empty library, active recording, interrupted recording, save retry, transcript review, and follow-up completion. Do not launch a simulator as part of this review unless explicitly requested; physical-device evidence is preferred for the production gate.
+1. The idle badge now reports the permission state (“Microphone permission needed,” “Microphone access allowed,” or a blocked/unavailable state) and refreshes after permission prompts and return from Settings. Verify first launch, permission denied, permission granted, and permission revoked states on hardware.
+2. Capture current Android and iOS screens for first-run setup, empty library, active recording, interrupted recording, save retry, transcript review, and follow-up completion. The idle note now distinguishes a ready offline pack from the first-use install state. Do not launch a simulator as part of this review unless explicitly requested; physical-device evidence is preferred for the production gate.
 3. Complete VoiceOver and TalkBack checks for recording controls, transcript seeking, action ownership, modal focus/return, and recording/save announcements; check large text and narrow screens on both platforms.
 4. Verify the record/stop path remains immediate and usable with Reduce Motion on and with haptics unavailable.
 
-Until those checks are complete, describe the UI as an engineering candidate rather than production-signed-off.
+Until those checks are complete, describe the UI as an engineering candidate rather than production-signed-off. The permission and offline-readiness copy change is in source v1.2.21; its device states are not yet runtime-verified.

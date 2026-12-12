@@ -36,6 +36,21 @@ function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : 'Something went wrong. Try again.';
 }
 
+function microphoneStatusLabel(permission: string) {
+  if (permission === 'Allowed') return 'Microphone access allowed';
+  if (permission === 'Not granted') return 'Microphone permission needed';
+  if (permission === 'Blocked in device settings') return 'Microphone blocked in settings';
+  if (permission === 'Status unavailable') return 'Microphone status unavailable';
+  return 'Checking microphone access';
+}
+
+function offlineReadinessLabel(status: string) {
+  if (status === 'READY') return 'offline speech ready';
+  if (status === 'DOWNLOADING' || status === 'EXTRACTING') return 'offline speech is installing';
+  if (status === 'ERROR') return 'offline speech setup needs attention';
+  return 'offline speech installs on first use';
+}
+
 function englishWordErrorRate(reference: string, hypothesis: string) {
   const words = (value: string) => value.toLowerCase().match(/[a-z]+(?:'[a-z]+)?/g) ?? [];
   const expected = words(reference);
@@ -80,7 +95,7 @@ function Workspace() {
   const [profile, setProfile] = useState<LocalProfile>();
   const [deviceLock, setDeviceLock] = useState(false);
   const [unlocked, setUnlocked] = useState(true);
-  const [micPermission, setMicPermission] = useState('Check when opened');
+  const [micPermission, setMicPermission] = useState('Checking microphone access');
   const [home, setHome] = useState<'Meetings' | 'Actions'>('Meetings');
   const [route, setRoute] = useState<Route>();
   const [trail, setTrail] = useState<Route[]>([]);
@@ -113,6 +128,23 @@ function Workspace() {
   const recording = useRecording(openMeeting, setError);
   const recordingActions = useRef(recording);
   recordingActions.current = recording;
+
+  async function refreshMicrophonePermission() {
+    try {
+      const permission = await getRecordingPermissionsAsync();
+      setMicPermission(permission.granted ? 'Allowed' : permission.canAskAgain ? 'Not granted' : 'Blocked in device settings');
+    } catch {
+      setMicPermission('Status unavailable');
+    }
+  }
+
+  useEffect(() => {
+    void refreshMicrophonePermission();
+    const subscription = AppState.addEventListener('change', state => {
+      if (state === 'active') void refreshMicrophonePermission();
+    });
+    return () => subscription.remove();
+  }, []);
   const current = meetings.find(item => item.id === route?.meetingId);
   const capturing = recording.phase !== 'idle';
   const captureTransition = useTransition(capturing, 210);
@@ -262,8 +294,7 @@ function Workspace() {
   function openProfile() {
     setNameInput(profile?.name ?? '');
     setDialog({ type: 'profile' });
-    void getRecordingPermissionsAsync().then(permission => setMicPermission(permission.granted ? 'Allowed' : permission.canAskAgain ? 'Not granted' : 'Blocked in device settings'))
-      .catch(() => setMicPermission('Status unavailable'));
+    void refreshMicrophonePermission();
   }
 
   function saveProfile() {
@@ -701,7 +732,7 @@ function Workspace() {
             <View style={s.row}>
               <View style={styles.heroLabel}><View style={[styles.dot, capturing && { backgroundColor: '#FF819A' }]} />
                 <Text accessibilityLiveRegion="polite" style={styles.heroStatus}>{({
-                  idle: 'Microphone ready', recording: 'Recording', paused: 'Paused', interrupted: 'Interrupted', saving: 'Save pending',
+                  idle: microphoneStatusLabel(micPermission), recording: 'Recording', paused: 'Paused', interrupted: 'Interrupted', saving: 'Save pending',
                 })[recording.phase]}</Text></View>
               {capturing && <Text accessibilityLabel={'Elapsed ' + clock(recording.seconds)} style={styles.timer}>{clock(recording.seconds)}</Text>}
             </View>
@@ -710,7 +741,7 @@ function Workspace() {
                 style={[styles.bar, { height: 5 + level * 46,
                   backgroundColor: i % 3 === 0 ? '#D1BFFF' : '#9F83E5', opacity: i < 3 || i > 20 ? 0.45 : 0.9 }]} />)}
             </Animated.View>
-            {!capturing && <Text style={styles.heroNote}>Up to 60 minutes · saved on this device · transcribed offline</Text>}
+            {!capturing && <Text style={styles.heroNote}>Up to 60 minutes · saved on this device · {offlineReadinessLabel(offlineStates[0]?.state.status ?? 'MISSING')}</Text>}
             {capturing ? <View style={s.inline}>
               {(recording.phase === 'recording' || recording.phase === 'paused') && <View style={s.fill}>
                 <Button label={recording.phase === 'paused' ? 'Resume' : 'Pause'} icon={recording.phase === 'paused' ? 'play' : 'pause'}
@@ -904,7 +935,7 @@ function Workspace() {
             <Text style={[s.bodyText, s.fill]}>I've informed everyone and have permission to record this meeting.</Text>
           </Pressable>
           <Button label="Start recording" icon="mic" disabled={!recordingConsentConfirmed || recording.busy}
-            action={() => { if (!recordingConsentConfirmed) return; setDialog(undefined); void recording.start(participants); }} />
+            action={() => { if (!recordingConsentConfirmed) return; setDialog(undefined); void recording.start(participants).finally(() => void refreshMicrophonePermission()); }} />
         </>}
         {dialog.type === 'share' && <>
           <Text style={s.muted}>Choose exactly what to send. Your phone’s share sheet lets you select an app and recipient. Audio is never attached; the receiving app may retain exported notes.</Text>

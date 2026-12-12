@@ -188,6 +188,7 @@ function db() {
     CREATE TABLE IF NOT EXISTS meetings (id TEXT PRIMARY KEY, data TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS preferences (key TEXT PRIMARY KEY, value TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS local_contacts (name TEXT PRIMARY KEY COLLATE NOCASE);
+    CREATE TABLE IF NOT EXISTS pending_deletions (id TEXT PRIMARY KEY, requested_at INTEGER NOT NULL);
   `);
   // Remove legacy cross-meeting voice embeddings. This pilot does not collect
   // or retain voice profiles; deleting the table drops the sensitive records.
@@ -259,10 +260,43 @@ function purgeAbandonedTemporaryArtifacts() {
   } catch { /* Cache cleanup is best effort and must not block opening the library. */ }
 }
 
+function meetingAudioFiles(meetingId: string) {
+  if (!/^[a-f0-9-]{16,64}$/i.test(meetingId)) return [];
+  const base = `meeting-${meetingId}.m4a`;
+  const names = [base, `${base}.enc`, `${base}.enc.partial`, `${base}.partial`];
+  const locations = [
+    Paths.document,
+    new Directory(Paths.document, 'Audio'),
+    new Directory(Paths.document, 'ExpoAudio'),
+  ];
+  return locations.flatMap(location => names.map(name => new File(location, name)));
+}
+
+function finishPendingMeetingDeletions() {
+  const connection = db();
+  const pending = connection.getAllSync<{ id: string }>('SELECT id FROM pending_deletions');
+  for (const { id } of pending) {
+    const files = meetingAudioFiles(id);
+    let removed = true;
+    for (const file of files) {
+      try {
+        if (file.exists) file.delete();
+      } catch {
+        removed = false;
+      }
+      if (file.exists) removed = false;
+    }
+    removeDecryptedAudioCache(id);
+    if (removed) connection.runSync('DELETE FROM pending_deletions WHERE id = ?', id);
+  }
+}
+
 async function recoverRecordingsOnce(): Promise<string | undefined> {
   purgeAbandonedTemporaryArtifacts();
+  finishPendingMeetingDeletions();
   const meetingsByFilename = new Map(listMeetings().filter(meeting => meeting.filename)
     .map(meeting => [meeting.filename!, meeting]));
+  const pendingDeletionIds = new Set(db().getAllSync<{ id: string }>('SELECT id FROM pending_deletions').map(row => row.id.toLowerCase()));
   const locations = [
     Paths.document,
     new Directory(Paths.document, 'Audio'),
@@ -292,6 +326,8 @@ async function recoverRecordingsOnce(): Promise<string | undefined> {
   let recoveryIssue: unknown;
   for (const candidate of candidates) {
     if (!candidate.exists || !candidate.size) continue;
+    const candidateId = candidate.name.match(/^meeting-([a-f0-9-]+)\.m4a(?:\.enc)?$/i)?.[1];
+    if (candidateId && pendingDeletionIds.has(candidateId.toLowerCase())) continue;
     try {
       const encrypted = candidate.name.endsWith('.enc');
       const plaintextName = encrypted ? candidate.name.slice(0, -4) : candidate.name;
@@ -348,18 +384,13 @@ export function recoverRecordings() {
 }
 
 export function removeMeeting(meeting: Meeting) {
-  if (meeting.filename) {
-    const filenames = new Set([meeting.filename, meeting.filename.endsWith('.m4a.enc')
-      ? meeting.filename.slice(0, -4) : `${meeting.filename}.enc`]);
-    for (const filename of filenames) {
-      const file = audioFile(filename);
-      if (file.exists) file.delete();
-      const partial = new File(file.uri + '.partial');
-      if (partial.exists) partial.delete();
-    }
-  }
-  removeDecryptedAudioCache(meeting.id);
-  db().runSync('DELETE FROM meetings WHERE id = ?', meeting.id);
+  const connection = db();
+  connection.withTransactionSync(() => {
+    connection.runSync('INSERT OR IGNORE INTO pending_deletions (id, requested_at) VALUES (?, ?)', meeting.id, Date.now());
+    connection.runSync('DELETE FROM meetings WHERE id = ?', meeting.id);
+  });
+  finishPendingMeetingDeletions();
+  return !connection.getFirstSync('SELECT id FROM pending_deletions WHERE id = ?', meeting.id);
 }
 
 export function getTranscriptionLanguage(): import('./model').TranscriptionLanguage {

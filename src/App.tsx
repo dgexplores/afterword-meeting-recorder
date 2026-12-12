@@ -977,7 +977,7 @@ function Workspace() {
               [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: () => {
                 if (mutate(items => {
                   const selected = items.find(item => item.id === dialog.meeting.id);
-                  if (selected) removeMeeting(selected);
+                  if (selected && !removeMeeting(selected)) setError('The meeting is removed from your library. Some audio files could not be deleted yet; Afterword will retry when it opens again.');
                 })) { setDialog(undefined); back(); }
               } }])} />}
         </>}

@@ -1,16 +1,16 @@
 # Verification status
 
-## Current source: v1.2.27
+## Current source: v1.2.28
 
-Version 1.2.27 (Android versionCode 40 / iOS build 40) reports unresolved meeting-audio cleanup after startup retries. Deletion removes the SQLCipher row transactionally, keeps a durable tombstone, retries interrupted audio cleanup at startup, and prevents pending deletions from being re-imported by orphan recovery. Earlier SQLite sidecar and migration recovery protections remain. See [candidate notes](CANDIDATE_1.2.27.md).
+Version 1.2.28 (Android versionCode 41 / iOS build 41) increases undersized interactive targets to at least 48 points for icon controls, follow-up checkboxes, source-time links, inline actions, and minute navigation. It also reports unresolved meeting-audio cleanup after startup retries. Deletion removes the SQLCipher row transactionally, keeps a durable tombstone, retries interrupted audio cleanup at startup, and prevents pending deletions from being re-imported by orphan recovery. Earlier SQLite sidecar and migration recovery protections remain. See [candidate notes](CANDIDATE_1.2.28.md).
 
 - Local build: `npm ci`, Expo Doctor (20/20), `npm run typecheck`, and `npm audit --omit=dev` (0 production dependency vulnerabilities) passed. Automated test suite not run.
-- Android Release APK built and signed with pilot certificate SHA-256 `abd1d014fcaa16027475109368b15e4821deb93ad8b67eac9bea7be563e6d411`; package `com.afterword.meetings`, versionName 1.2.27, versionCode 40. APK SHA-256: `6fc10f9f5c08c55fe42b9f57580932cc81d6e379e595721325c70ecc62815b89`.
-- APK saved to `~/Downloads/Afterword-Android-1.2.27.apk`. Static APK verification checks checksum, signature, alignment, package/version, permissions, and required bundle copy. No Android emulator was launched. There is no physical Android device connected, so no install or phone runtime validation has occurred.
-- iOS Simulator Release archive built and signed; it has not been installed or launched. Bundle `com.afterword.meetings`, version 1.2.27/build 40. ZIP SHA-256: `ab2c25cf724353364fc2a3d0f62ac146e04dfa6b56363210721adbb489e967ad`. It is at `~/Downloads/Afterword-iOS-Simulator-1.2.27.zip` and is for a Mac Simulator only.
+- Android Release APK built and signed with pilot certificate SHA-256 `abd1d014fcaa16027475109368b15e4821deb93ad8b67eac9bea7be563e6d411`; package `com.afterword.meetings`, versionName 1.2.28, versionCode 41. APK SHA-256: `7d2c8e5feedeb59134449544d67d8a20069ef5ad0273c577588f0961160c457d`.
+- APK saved to `~/Downloads/Afterword-Android-1.2.28.apk`. Static APK verification checks checksum, signature, alignment, package/version, permissions, and required bundle copy. No Android emulator was launched. There is no physical Android device connected, so no install or phone runtime validation has occurred.
+- iOS Simulator Release archive built and signed; it has not been installed or launched. Bundle `com.afterword.meetings`, version 1.2.28/build 41. ZIP SHA-256: `a1545f70420ca6bae1bdca030119de274aec1af19874d461a621da7b88f0ab0c`. It is at `~/Downloads/Afterword-iOS-Simulator-1.2.28.zip` and is for a Mac Simulator only.
 - iPhoneOS arm64 Release target compiled with code signing disabled, minimum iOS 16.4. This does not produce an installable iPhone app. No Apple team identity or provisioning profile is configured.
-- Manifest and verifier: `dist/afterword-v1.2.27-engineering-candidate/SHA256SUMS.txt` and `tools/verify-v1.2.27-artifacts.sh`. Run the verifier before transferring either artifact.
-- Build provenance is in [BUILD_PROVENANCE_1.2.27.md](BUILD_PROVENANCE_1.2.27.md). Source revision is recorded there.
+- Manifest and verifier: `dist/afterword-v1.2.28-engineering-candidate/SHA256SUMS.txt` and `tools/verify-v1.2.28-artifacts.sh`. Run the verifier before transferring either artifact.
+- Build provenance is in [BUILD_PROVENANCE_1.2.28.md](BUILD_PROVENANCE_1.2.28.md). Source revision is recorded there.
 
 ## Organization gates
 

@@ -6,7 +6,7 @@ Reviewed the recording desk, primary buttons, transcript controls, common color 
 
 ## Checks completed
 
-- Shared controls use native React Native `Pressable` elements with button roles and disabled state. The main buttons and text inputs have minimum 48-point heights; icon buttons use 46-point hit areas with explicit accessible labels.
+- Shared controls use native React Native `Pressable` elements with button roles and disabled state. Main buttons, text inputs, icon buttons, navigation tabs, follow-up checkboxes, source-time chips, and inline action links use at least 48-point touch areas and explicit accessible labels where needed.
 - The meeting desk and meeting detail navigation expose tab-list containers, selected tab state, and visible tab labels to accessibility services.
 - Decorative icons hide from accessibility services. Recording state uses a polite live region; recording phase changes are announced on iOS. Error messages use the alert role and an assertive Android live region. Processing and cancellation status text uses a polite Android live region.
 - Reduce Motion state follows the operating-system setting and updates when it changes. Press and transition animations are skipped when Reduce Motion is enabled.
@@ -20,5 +20,6 @@ Reviewed the recording desk, primary buttons, transcript controls, common color 
 - Check large text on Android and at the smallest supported screen width, then inspect transcript cards, long participant names, action owners, and button labels for truncation.
 - Measure contrast for every state, disabled control, divider, recording indicator, waveform, and dimmed/modal overlay on actual devices.
 - Confirm touch targets and all flows with Switch Control and Voice Control where supported.
+- Recheck the resized icon, transcript, minute, follow-up, and closeout controls on compact Android and iPhone screens so larger touch areas do not obscure content or create accidental adjacent actions.
 
 Do not treat the automated/source checks or simulator screenshots as proof of full accessibility conformance.

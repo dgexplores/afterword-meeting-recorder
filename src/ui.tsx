@@ -82,7 +82,7 @@ export const s = StyleSheet.create({
   button: { minHeight: 48, borderRadius: 15, paddingHorizontal: 14, paddingVertical: 9, flexDirection: 'row', gap: 8,
     alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
   buttonText: { fontSize: 15, fontWeight: '800', textAlign: 'center', flexShrink: 1 },
-  iconButton: { width: 46, height: 46, borderRadius: 15, backgroundColor: color.white, borderWidth: 1,
+  iconButton: { width: 48, height: 48, borderRadius: 15, backgroundColor: color.white, borderWidth: 1,
     borderColor: color.line, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.7 },
   tag: { backgroundColor: color.pale, borderRadius: 40, paddingHorizontal: 10, paddingVertical: 5, alignSelf: 'flex-start' },

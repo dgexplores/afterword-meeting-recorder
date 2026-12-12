@@ -35,10 +35,10 @@ export function ActionRow({ meeting, highlight, toggle, open, assign }: {
     <View style={[s.fill, { gap: 3 }]}>
       <Text style={[s.bodyText, done && detail.done]}>{highlight.text}</Text>
       <View style={s.inline}>
-        <Pressable onPress={open} accessibilityRole="button" hitSlop={6}>
+        <Pressable onPress={open} accessibilityRole="button" hitSlop={6} style={detail.inlineLinkTarget}>
           <Text style={s.link}>{turn ? 'From ' + speakerName(meeting, turn.speaker) + ' · ' + clock(turn.start) : 'Open meeting'}</Text>
         </Pressable>
-        {assign && <Pressable onPress={assign} accessibilityRole="button" accessibilityLabel={meeting.actionOwners?.[actionId(highlight)] ? 'Change follow-up owner' : 'Assign follow-up owner'}>
+        {assign && <Pressable onPress={assign} accessibilityRole="button" accessibilityLabel={meeting.actionOwners?.[actionId(highlight)] ? 'Change follow-up owner' : 'Assign follow-up owner'} style={detail.inlineLinkTarget}>
           <Text style={detail.assignLink}>{meeting.actionOwners?.[actionId(highlight)] ? 'For ' + meeting.actionOwners[actionId(highlight)] : 'Assign person'}</Text>
         </Pressable>}
       </View>
@@ -296,7 +296,7 @@ export function Detail(props: Props) {
               return <View key={key} style={detail.closeoutRow}>
                 <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: confirmed }}
                   accessibilityLabel={`${confirmed ? 'Owner confirmed' : 'Confirm owner'}: ${owner || 'left unassigned'}`}
-                  onPress={() => props.toggleActionReview(item)} style={[s.inline, s.fill]}>
+                  onPress={() => props.toggleActionReview(item)} style={[s.inline, s.fill, detail.closeoutReviewTarget]}>
                   <Icon name={confirmed ? 'checkmark-circle' : 'ellipse-outline'} tint={confirmed ? color.green : color.purple} />
                   <View style={s.fill}>
                     <Text style={s.bodyText}>{owner ? `For ${owner}` : 'Left unassigned'}</Text>
@@ -304,7 +304,7 @@ export function Detail(props: Props) {
                   </View>
                 </Pressable>
                 <Pressable accessibilityRole="button" accessibilityLabel={owner ? 'Change follow-up owner' : 'Choose follow-up owner'}
-                  onPress={() => props.assignAction(item)} hitSlop={8}>
+                  onPress={() => props.assignAction(item)} style={detail.inlineLinkTarget}>
                   <Text style={detail.assignLink}>{owner ? 'Change' : 'Choose'}</Text>
                 </Pressable>
               </View>;
@@ -316,7 +316,7 @@ export function Detail(props: Props) {
               return <View key={key} style={detail.closeoutRelated}>
                 <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: reviewed }}
                   accessibilityLabel={`${reviewed ? 'Reviewed' : 'Review'} open follow-up from ${target.title}`}
-                  onPress={() => props.toggleRelatedActionReview(target, item)} style={[s.inline, s.fill]}>
+                  onPress={() => props.toggleRelatedActionReview(target, item)} style={[s.inline, s.fill, detail.closeoutReviewTarget]}>
                   <Icon name={reviewed ? 'checkmark-circle' : 'ellipse-outline'} tint={reviewed ? color.green : color.purple} />
                   <View style={s.fill}>
                     <Text style={s.bodyText}>{item.text}</Text>
@@ -324,7 +324,7 @@ export function Detail(props: Props) {
                   </View>
                 </Pressable>
                 {source && <Pressable accessibilityRole="button" accessibilityLabel={`Open earlier follow-up at ${clock(source.start)}`}
-                  onPress={() => openTurn(target.id, source.id)} hitSlop={8}>
+                  onPress={() => openTurn(target.id, source.id)} style={detail.inlineLinkTarget}>
                   <Text style={detail.assignLink}>Open</Text>
                 </Pressable>}
               </View>;
@@ -484,14 +484,14 @@ const detail = StyleSheet.create({
   track: { height: 5, borderRadius: 5, backgroundColor: '#514563', overflow: 'hidden' },
   progress: { height: 5, backgroundColor: color.lilac },
   tabs: { flexDirection: 'row', gap: 4, padding: 4, backgroundColor: '#ECE7EF', borderRadius: 14 },
-  tab: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 7, borderRadius: 11 },
+  tab: { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 7, borderRadius: 11 },
   selectedTab: { backgroundColor: color.white },
   topic: { padding: 17, borderRadius: 20, backgroundColor: color.pale, gap: 7 },
   topicText: { color: color.hero, fontWeight: '800', fontSize: 23, lineHeight: 29, letterSpacing: -0.5 },
   actionRow: { flexDirection: 'row', gap: 8, paddingVertical: 7, alignItems: 'center' },
   minuteSection: { gap: 9, paddingTop: 13, borderTopWidth: 1, borderColor: color.line },
   minuteHeading: { color: color.purple, fontSize: 15, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  checkbox: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 13, backgroundColor: color.pale },
+  checkbox: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 13, backgroundColor: color.pale },
   checked: { backgroundColor: color.mint },
   done: { textDecorationLine: 'line-through', color: color.muted },
   note: { borderTopWidth: 1, borderColor: color.line, paddingTop: 9, gap: 5 },
@@ -500,13 +500,15 @@ const detail = StyleSheet.create({
   bubbleLeft: { alignSelf: 'flex-start', backgroundColor: color.white, borderTopLeftRadius: 5 },
   bubbleRight: { alignSelf: 'flex-end', backgroundColor: color.pale, borderTopRightRadius: 5 },
   assignLink: { color: color.purple, fontSize: 12, lineHeight: 18, fontWeight: '800' },
-  closeoutRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 46, paddingVertical: 5 },
+  closeoutRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingVertical: 5 },
   closeoutRelated: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 50, paddingVertical: 5, borderTopWidth: 1, borderTopColor: color.line },
+  closeoutReviewTarget: { minHeight: 48, justifyContent: 'center' },
   closeoutDone: { color: color.green, fontSize: 13, lineHeight: 19, fontWeight: '700' },
-  evidence: { backgroundColor: color.pale, paddingHorizontal: 10, minHeight: 40, borderRadius: 12, flexDirection: 'row',
+  evidence: { backgroundColor: color.pale, paddingHorizontal: 10, minHeight: 48, borderRadius: 12, flexDirection: 'row',
     alignItems: 'center', justifyContent: 'center', gap: 5 },
-  minute: { paddingHorizontal: 14, minHeight: 44, justifyContent: 'center', borderRadius: 11, backgroundColor: color.white,
+  minute: { paddingHorizontal: 14, minHeight: 48, justifyContent: 'center', borderRadius: 11, backgroundColor: color.white,
     borderColor: color.line, borderWidth: 1 },
+  inlineLinkTarget: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 5 },
   clip: { overflow: 'hidden' },
   unclearWord: { color: '#7B4A00', backgroundColor: '#FFE7A8', textDecorationLine: 'underline', fontWeight: '800' },
   timedWord: { textDecorationLine: 'underline', textDecorationColor: '#8D74C7' },

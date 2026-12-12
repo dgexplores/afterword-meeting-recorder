@@ -201,7 +201,7 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
-  iphone-runtime-compatibility:
+  iphoneos-build-compatibility:
     needs: [checks, offline-model-pack]
     runs-on: xcode-27
     timeout-minutes: 45
@@ -242,7 +242,7 @@ jobs:
 
   publish-pilot-release:
     if: startsWith(github.ref, 'refs/tags/pilot-')
-    needs: [checks, android-release, ios-release, iphone-runtime-compatibility]
+    needs: [checks, android-release, ios-release, iphoneos-build-compatibility]
     runs-on: ubuntu-24.04
     permissions:
       contents: write

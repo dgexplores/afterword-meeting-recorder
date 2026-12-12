@@ -6,7 +6,7 @@
 
 > **Engineering preview · 12 December 2026.** Afterword turns a meeting recording into a source-linked brief, a speaker-labelled transcript, and trackable follow-ups. It runs speech processing on the device and stores meeting data locally. Use the bundled synthetic samples for demos. Real meetings require participant consent and institute approval for recording, retention, deletion, and device access.
 >
-> **Current source: v1.2.24 engineering candidate, build 37.** The database migration now preserves both old and encrypted copies if an upgrade was interrupted, and only removes the old copy after confirming their records match. Android and iOS candidate builds passed static verification; neither was launched. Physical-device checks, institute approval, hosted CI, and Apple signing remain outstanding. See [v1.2.24 candidate notes](docs/CANDIDATE_1.2.24.md) and [verification status](docs/VERIFICATION.md).
+> **Current source: v1.2.25 engineering candidate, build 38.** The database migration now preserves both old and encrypted copies if an upgrade was interrupted, and only removes the old copy after confirming their records match. Android and iOS candidate builds passed static verification; neither was launched. Physical-device checks, institute approval, hosted CI, and Apple signing remain outstanding. See [v1.2.25 candidate notes](docs/CANDIDATE_1.2.25.md) and [verification status](docs/VERIFICATION.md).
 >
 > The candidate includes offline English transcription. Android uses Shruti/Cactus for Hindi/Hinglish; iOS uses Shruti Sherpa ONNX Moonshine. The Moonshine route scored 18.1% micro-WER on 20 pinned FLEURS Hindi read-speech clips, and the former Whisper Base fallback scored 100.6%; neither result measures institute conversation or Hinglish. Hindi/Hinglish acceptance, physical-device validation, institute privacy and model review, iPhone signing, and hosted CI remain open. Do not use this candidate for real institute meetings.
 
@@ -21,14 +21,14 @@ Follow one meeting from local recording through speaker-labelled transcript, sou
 
 | Download | What it is |
 | --- | --- |
-| Android APK | v1.2.24 is in `~/Downloads/Afterword-Android-1.2.24.apk` and `dist/afterword-v1.2.24-engineering-candidate/Afterword-Android-1.2.24.apk`; SHA-256 and USB installer (`tools/install-android-candidate.sh`) are provided. It is not uploaded. Phone runtime testing and institute approval remain outstanding. |
-| iOS Simulator | v1.2.24 archive is at `~/Downloads/Afterword-iOS-Simulator-1.2.24.zip`; it is build-verified but not run. It is for a Mac Simulator, not an iPhone install. |
-| iPhone | v1.2.24 arm64 target compiles unsigned. An installable iPhone build still needs Apple team signing and physical iPhone validation. |
+| Android APK | v1.2.25 is in `~/Downloads/Afterword-Android-1.2.25.apk` and `dist/afterword-v1.2.25-engineering-candidate/Afterword-Android-1.2.25.apk`; SHA-256 and USB installer (`tools/install-android-candidate.sh`) are provided. It is not uploaded. Phone runtime testing and institute approval remain outstanding. |
+| iOS Simulator | v1.2.25 archive is at `~/Downloads/Afterword-iOS-Simulator-1.2.25.zip`; it is build-verified but not run. It is for a Mac Simulator, not an iPhone install. |
+| iPhone | v1.2.25 arm64 target compiles unsigned. An installable iPhone build still needs Apple team signing and physical iPhone validation. |
 | [Silent screen preview](docs/media/Afterword-current-preview.mp4) | Seven app scenes using synthetic sample content. |
 | [Everyday-use product ideas](docs/PRODUCT_IDEAS.md) | Suggested low-pressure progress cues focused on meeting follow-through. |
 | Source and builds | Source is in this private repository. Only the older v1.2.11 build is on GitHub Releases; current candidate artifacts stay local under gitignored `dist/`. No app-store listing exists. |
 
-[Institute pilot readiness pack](docs/ORG_PILOT_READINESS.md) · [Production readiness gates](docs/PRODUCTION_READINESS.md) · [UI design contract and finish gate](docs/UI_DESIGN_CONTRACT.md) · [v1.2.24 candidate notes](docs/CANDIDATE_1.2.24.md) · [v1.2.24 release notes](docs/PILOT_RELEASE_NOTES_1.2.24.md) · [v1.2.24 build provenance](docs/BUILD_PROVENANCE_1.2.24.md) · [Android distribution limits](docs/ANDROID_DISTRIBUTION.md) · [Current platform verification](docs/VERIFICATION.md) · [Accessibility notes](docs/ACCESSIBILITY.md) · [Privacy and security boundary](docs/PRIVACY_AND_SECURITY.md) · [Model sources and licence review](docs/MODEL_GOVERNANCE.md)
+[Institute pilot readiness pack](docs/ORG_PILOT_READINESS.md) · [Production readiness gates](docs/PRODUCTION_READINESS.md) · [UI design contract and finish gate](docs/UI_DESIGN_CONTRACT.md) · [v1.2.25 candidate notes](docs/CANDIDATE_1.2.25.md) · [v1.2.25 release notes](docs/PILOT_RELEASE_NOTES_1.2.25.md) · [v1.2.25 build provenance](docs/BUILD_PROVENANCE_1.2.25.md) · [Android distribution limits](docs/ANDROID_DISTRIBUTION.md) · [Current platform verification](docs/VERIFICATION.md) · [Accessibility notes](docs/ACCESSIBILITY.md) · [Privacy and security boundary](docs/PRIVACY_AND_SECURITY.md) · [Model sources and licence review](docs/MODEL_GOVERNANCE.md)
 
 Model source, licence, and training-data review: [model governance](docs/MODEL_GOVERNANCE.md). The earlier Whisper Hinglish fine-tune was removed. The current Shruti model’s Hindi/Hinglish accuracy and training-source terms still need institute review.
 

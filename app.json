@@ -3,12 +3,12 @@
     "name": "Afterword",
     "slug": "afterword-meetings",
     "scheme": "afterword",
-    "version": "1.2.24",
+    "version": "1.2.25",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "ios": {
       "bundleIdentifier": "com.afterword.meetings",
-      "buildNumber": "37",
+      "buildNumber": "38",
       "supportsTablet": true,
       "privacyManifests": {
         "NSPrivacyTracking": false,
@@ -46,7 +46,7 @@
     },
     "android": {
       "package": "com.afterword.meetings",
-      "versionCode": 37,
+      "versionCode": 38,
       "permissions": [
         "android.permission.RECORD_AUDIO"
       ],

@@ -10,16 +10,23 @@ let database: ReturnType<typeof openDatabaseSync> | undefined;
 const databaseKeyStoreKey = 'afterword.database.encryption-key.v1';
 const plaintextDatabaseName = 'afterword.db';
 const encryptedDatabaseName = 'afterword-secure.db';
+const databaseFileSuffixes = ['', '-wal', '-shm', '-journal'];
 
 export type LocalProfile = { name: string };
 let recordingRecovery: Promise<string | undefined> | undefined;
 
 function removeDatabaseFiles(name: string) {
   const directory = new Directory(Paths.document, 'SQLite');
-  for (const suffix of ['', '-wal', '-shm', '-journal']) {
+  for (const suffix of databaseFileSuffixes) {
     const file = new File(directory, `${name}${suffix}`);
     if (file.exists) file.delete();
   }
+}
+
+function databaseFileState(name: string) {
+  const directory = new Directory(Paths.document, 'SQLite');
+  const files = databaseFileSuffixes.map(suffix => new File(directory, `${name}${suffix}`));
+  return { mainExists: files[0].exists, anyExists: files.some(file => file.exists) };
 }
 
 function sqlLiteral(value: string) {
@@ -78,10 +85,17 @@ function assertDatabaseCopiesMatch(
 
 function migratePlaintextDatabase(key: string) {
   const sqliteDirectory = new Directory(Paths.document, 'SQLite');
-  const legacy = new File(sqliteDirectory, plaintextDatabaseName);
-  if (!legacy.exists) return;
+  const legacyState = databaseFileState(plaintextDatabaseName);
+  if (!legacyState.anyExists) return;
+  if (!legacyState.mainExists) {
+    throw new Error('The older meeting database is missing but SQLite recovery files remain. They were kept unchanged; contact support before continuing.');
+  }
   const targetFile = new File(sqliteDirectory, encryptedDatabaseName);
-  const encryptedAlreadyExists = targetFile.exists;
+  const targetState = databaseFileState(encryptedDatabaseName);
+  if (targetState.anyExists && !targetState.mainExists) {
+    throw new Error('The encrypted meeting database is missing but SQLite recovery files remain. Both database copies were kept unchanged; contact support before continuing.');
+  }
+  const encryptedAlreadyExists = targetState.mainExists;
   const targetPath = targetFile.uri.replace(/^file:\/\//, '').replace(/'/g, "''");
   const source = openDatabaseSync(plaintextDatabaseName);
   let encrypted: ReturnType<typeof openDatabaseSync> | undefined;
@@ -124,8 +138,16 @@ function db() {
   if (database) return database;
   const sqliteDirectory = new Directory(Paths.document, 'SQLite');
   const encryptedFile = new File(sqliteDirectory, encryptedDatabaseName);
-  const hasEncryptedDatabase = encryptedFile.exists;
+  const encryptedState = databaseFileState(encryptedDatabaseName);
   const legacyFile = new File(sqliteDirectory, plaintextDatabaseName);
+  const legacyState = databaseFileState(plaintextDatabaseName);
+  if (encryptedState.anyExists && !encryptedState.mainExists) {
+    throw new Error('The encrypted meeting database is missing but SQLite recovery files remain. The files were left unchanged; contact support before continuing.');
+  }
+  if (legacyState.anyExists && !legacyState.mainExists) {
+    throw new Error('The older meeting database is missing but SQLite recovery files remain. The files were left unchanged; contact support before continuing.');
+  }
+  const hasEncryptedDatabase = encryptedFile.exists;
   const hasLegacyDatabase = legacyFile.exists;
   let key = SecureStore.getItem(databaseKeyStoreKey, {
     keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,

@@ -275,6 +275,7 @@ function meetingAudioFiles(meetingId: string) {
 function finishPendingMeetingDeletions() {
   const connection = db();
   const pending = connection.getAllSync<{ id: string }>('SELECT id FROM pending_deletions');
+  const unresolved: string[] = [];
   for (const { id } of pending) {
     const files = meetingAudioFiles(id);
     let removed = true;
@@ -288,12 +289,14 @@ function finishPendingMeetingDeletions() {
     }
     removeDecryptedAudioCache(id);
     if (removed) connection.runSync('DELETE FROM pending_deletions WHERE id = ?', id);
+    else unresolved.push(id);
   }
+  return unresolved;
 }
 
 async function recoverRecordingsOnce(): Promise<string | undefined> {
   purgeAbandonedTemporaryArtifacts();
-  finishPendingMeetingDeletions();
+  const pendingDeletions = finishPendingMeetingDeletions();
   const meetingsByFilename = new Map(listMeetings().filter(meeting => meeting.filename)
     .map(meeting => [meeting.filename!, meeting]));
   const pendingDeletionIds = new Set(db().getAllSync<{ id: string }>('SELECT id FROM pending_deletions').map(row => row.id.toLowerCase()));
@@ -369,11 +372,15 @@ async function recoverRecordingsOnce(): Promise<string | undefined> {
       recoveryIssue ??= error;
     }
   }
+  const notices: string[] = [];
+  if (pendingDeletions.length) {
+    notices.push(`Audio cleanup is still pending for ${pendingDeletions.length} deleted ${pendingDeletions.length === 1 ? 'meeting' : 'meetings'}. The library entries remain removed; Afterword will retry.`);
+  }
   if (recoveryIssue) {
     const reason = recoveryIssue instanceof Error ? ` ${recoveryIssue.message}` : '';
-    return `Some recordings could not be encrypted or verified.${reason} Their original files were kept, and the rest of your meeting library is available.`;
+    notices.push(`Some recordings could not be encrypted or verified.${reason} Their original files were kept, and the rest of your meeting library is available.`);
   }
-  return undefined;
+  return notices.length ? notices.join(' ') : undefined;
 }
 
 export function recoverRecordings() {
@@ -389,8 +396,8 @@ export function removeMeeting(meeting: Meeting) {
     connection.runSync('INSERT OR IGNORE INTO pending_deletions (id, requested_at) VALUES (?, ?)', meeting.id, Date.now());
     connection.runSync('DELETE FROM meetings WHERE id = ?', meeting.id);
   });
-  finishPendingMeetingDeletions();
-  return !connection.getFirstSync('SELECT id FROM pending_deletions WHERE id = ?', meeting.id);
+  const unresolved = finishPendingMeetingDeletions();
+  return !unresolved.includes(meeting.id);
 }
 
 export function getTranscriptionLanguage(): import('./model').TranscriptionLanguage {

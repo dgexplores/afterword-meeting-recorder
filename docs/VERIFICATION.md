@@ -9,7 +9,7 @@ Version 1.2.19 (Android versionCode 32 / iOS build 32) adds an explicit compact 
 - `npx expo-doctor` passed 20/20 and `npm audit --omit=dev` reported 0 vulnerabilities.
 - Android Release APK built successfully from the regenerated Expo config, signed with pilot certificate SHA-256 `abd1d014fcaa16027475109368b15e4821deb93ad8b67eac9bea7be563e6d411`, package `com.afterword.meetings`, versionName 1.2.19, versionCode 32. `apksigner` verification and `zipalign` passed. Release permissions omit `INTERNET`, `SYSTEM_ALERT_WINDOW`, and external-storage access; they include `RECORD_AUDIO` and `POST_NOTIFICATIONS`. APK SHA-256: `f49603546e8edb598374bba99490b33a84093a6fada8bd5bf36efae3c9ed8d0c`.
 - Android emulator and device runtime checks for v1.2.19 were not run per the project owner's instruction. v1.2.18 API 28 results are historical and do not verify this revision.
-- iOS Simulator and physical-device builds/checks for v1.2.19 remain outstanding. v1.2.18 iOS Simulator evidence is historical and does not verify this revision.
+- iOS Simulator Release app built and was ad hoc signed for simulator architectures. `codesign --verify --deep --strict` passed; bundle ID `com.afterword.meetings`, version 1.2.19, build 32. Archive SHA-256: `35bcf90511df4d31b9c507036052c0cff2b592fd9046756556b799669c81f949`. Simulator runtime and physical iPhone build/signing/tests remain outstanding.
 - GitHub CI for this commit has not run yet. The previous PR run [48989298114](https://github.com/dgexplores/afterword-meeting-recorder/actions/runs/48989298114) failed before job steps began; all native build/smoke jobs were skipped.
 
 ## Organization gates
@@ -17,7 +17,7 @@ Version 1.2.19 (Android versionCode 32 / iOS build 32) adds an explicit compact 
 | Gate | Current state | Evidence needed to close it |
 | --- | --- | --- |
 | Android runtime | APK signed and statically verified; runtime not checked in v1.2.19. | Owner-approved emulator/device validation, then managed physical Android validation. Emulator was not launched per owner's instruction. |
-| iPhone hardware | No physical iPhone or Apple team signing identity is available. | Configure approved signing/distribution, build, install and check capture/playback, Keychain, lock/background, interruptions, deletion, accessibility, and update preservation. |
+| iPhone hardware | Ad hoc signed Simulator archive built; no physical iPhone or Apple team signing identity is available. Simulator not launched. | Configure approved signing/distribution, build, install and check capture/playback, Keychain, lock/background, interruptions, deletion, accessibility, and update preservation. |
 | Hosted CI | Prior GitHub Actions run failed before jobs started due the account runner restriction. | Restore hosted runner and pass checks on this candidate, or approve a repeatable institute-run alternative. |
 | Institute policy | Consent, retention, model/source rights, device access, and distribution are not approved. | Written institute approval for device-only storage, consent, deletion/backup boundaries, models, incident path, and distribution. |
 | Speech quality | Synthetic English and one Hindi read-speech fixture only on v1.2.18. | Evaluate consented English, Hindi, and Hinglish on intended hardware and reviewers. |

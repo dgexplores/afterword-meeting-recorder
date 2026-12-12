@@ -2,13 +2,13 @@
 
 ## Decision
 
-**Current state: engineering candidate for synthetic-data demonstration and supervised technical review. Not cleared for real institute recordings or production use.** Version 1.2.19 adds a tested one-way text handoff and builds as a signed Android APK. TypeScript, nine automated tests, Expo Doctor, and production dependency audit passed. Android emulator/device runtime checks and iOS build/runtime checks have not been run for this revision. Physical-device evidence, hosted CI, institute policy approval, and Apple signing/distribution remain open. Keep the repository private and the pull request in draft.
+**Current state: engineering candidate for synthetic-data demonstration and supervised technical review. Not cleared for real institute recordings or production use.** Version 1.2.19 adds a tested one-way text handoff and builds as a signed Android APK. TypeScript, nine automated tests, Expo Doctor, and production dependency audit passed. Android emulator/device runtime checks have not been run for this revision. The iOS Simulator Release archive built and passed code-signature verification, but was not launched; iPhoneOS build/signing and runtime checks remain outstanding. Physical-device evidence, hosted CI, institute policy approval, and Apple signing/distribution remain open. Keep the repository private and the pull request in draft.
 
 ## What is ready
 
 - One Expo/React Native TypeScript application targets Android and iOS.
 - Android v1.2.19/build 32 is signed with the established pilot key. Its local-only Release manifest omits Internet, external-storage, and overlay access. Signature, alignment, package version, and release permissions passed static checks; emulator installation for this revision was not run per owner instruction.
-- The v1.2.18 iOS Simulator build passed a synthetic offline smoke on iPhone 17 Simulator/iOS 27.2; that evidence predates v1.2.19 and does not verify this revision. v1.2.19 iOS build/runtime evidence is outstanding. The prior Hindi result had one review window without word-level alignment.
+- The v1.2.19 iOS Simulator Release archive built and passed ad hoc code-signature verification; runtime evidence is outstanding. The prior v1.2.18 iOS Simulator build passed synthetic offline smoke on iPhone 17 Simulator/iOS 27.2, but that evidence predates v1.2.19. The prior Hindi result had one review window without word-level alignment.
 - Local meetings remain on-device. SQLCipher encrypts the meeting database; app-managed audio is encrypted separately. Offline speech and user-initiated sharing do not need a hosted processing service.
 - The meeting desk supports recording, sample meetings, speaker-labelled transcript review, playback/source navigation, summaries, action follow-ups, links to earlier discussion, a one-minute closeout review, and an explicit one-way team handoff text export.
 - `npm run typecheck`, all seven automated tests, Expo Doctor (20/20 after SDK patch alignment), production dependency audit (0 vulnerabilities), and `git diff --check` passed.
@@ -27,6 +27,6 @@
 
 ## Distribution boundary
 
-Use the local APK for static/source review and controlled synthetic-data evaluation only after an owner-authorized runtime check. The prior iOS Simulator build is historical for v1.2.18; v1.2.19 needs a new iOS build. Do not record real institute meetings, distribute the APK to participants, or call this production-ready until the gates above are closed. There is no cross-device recovery if a phone is lost or the app is removed. See the [institute pilot readiness pack](ORG_PILOT_READINESS.md) for the operator checklist, quick start, and incident stop procedure.
+Use the local APK for static/source review and controlled synthetic-data evaluation only after an owner-authorized runtime check. The v1.2.19 Simulator archive is build-only evidence; do not treat it as a runtime-verified iOS release. Do not record real institute meetings, distribute the APK to participants, or call this production-ready until the gates above are closed. There is no cross-device recovery if a phone is lost or the app is removed. See the [institute pilot readiness pack](ORG_PILOT_READINESS.md) for the operator checklist, quick start, and incident stop procedure.
 
 For versioned build and tag requirements, see [release process](RELEASING.md). Current build evidence and artifact paths are in [verification](VERIFICATION.md) and [v1.2.19 candidate notes](CANDIDATE_1.2.19.md).

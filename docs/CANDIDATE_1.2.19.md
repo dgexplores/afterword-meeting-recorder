@@ -9,7 +9,7 @@ Version 1.2.19 / Android versionCode 32 / iOS build 32 adds an explicit team-han
 - `npx expo-doctor` passed 20/20; `npm audit --omit=dev` found 0 vulnerabilities.
 - Android Release APK: `dist/afterword-v1.2.19-engineering-candidate/Afterword-Android-1.2.19.apk`; package `com.afterword.meetings`, versionName 1.2.19, versionCode 32, established pilot signing certificate, SHA-256 `f49603546e8edb598374bba99490b33a84093a6fada8bd5bf36efae3c9ed8d0c`, verified against `SHA256SUMS.txt`.
 - Android emulator installation and runtime checks were intentionally not run in this update per the project owner's instruction. No physical Android install was made.
-- iOS Simulator/device build and runtime checks have not yet been run for this source revision.
+- iOS Simulator Release build from regenerated Expo config compiled and was ad hoc signed. Bundle `com.afterword.meetings`, version 1.2.19/build 32; `codesign --verify --deep --strict` passed. Archive: `dist/afterword-v1.2.19-engineering-candidate/Afterword-iOS-Simulator-1.2.19.zip`; SHA-256 `35bcf90511df4d31b9c507036052c0cff2b592fd9046756556b799669c81f949`. Simulator was not booted/launched, so runtime checks remain outstanding. Physical iPhone build/signing and device tests remain outstanding.
 - GitHub CI has not been confirmed green. The prior PR run failed before job steps started; the current candidate needs a fresh hosted run after push.
 
 ## Organization-use boundary

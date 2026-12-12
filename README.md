@@ -165,6 +165,14 @@ Long Adaptive recordings use on-device language identification on a bounded samp
 
 ## Verify and prepare the private pilot
 
+To reproduce the current v1.2.20 candidate on the designated macOS build host, run:
+
+```sh
+bash tools/build-local-candidate-v1.2.20.sh
+```
+
+The script installs locked Node dependencies, runs the source checks, builds the signed Android APK with the established pilot key, builds an iOS Simulator archive, compiles an unsigned iPhoneOS target, verifies the artifacts, and writes checksums under `dist/afterword-v1.2.20-engineering-candidate/`. It does **not** install or launch either app, and it does not produce an installable iPhone package. Prerequisites include Xcode command-line tools, Android SDK, Python 3, the locally held Android signing key/password, and the required offline model assets (or network access to prepare them). Keep signing credentials outside the repository and share artifact hashes through the institute's approved channel.
+
 ```sh
 npx expo-doctor  # From a clean checkout before prebuild creates ignored native directories
 npm run typecheck

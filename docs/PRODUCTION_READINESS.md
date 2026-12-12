@@ -11,16 +11,16 @@
 - The v1.2.19 iOS Simulator Release archive built and passed ad hoc code-signature verification; runtime evidence is outstanding. The prior v1.2.18 iOS Simulator build passed synthetic offline smoke on iPhone 17 Simulator/iOS 27.2, but that evidence predates v1.2.19. The prior Hindi result had one review window without word-level alignment.
 - Local meetings remain on-device. SQLCipher encrypts the meeting database; app-managed audio is encrypted separately. Offline speech and user-initiated sharing do not need a hosted processing service.
 - The meeting desk supports recording, sample meetings, speaker-labelled transcript review, playback/source navigation, summaries, action follow-ups, links to earlier discussion, a one-minute closeout review, and an explicit one-way team handoff text export.
-- `npm run typecheck`, all seven automated tests, Expo Doctor (20/20 after SDK patch alignment), production dependency audit (0 vulnerabilities), and `git diff --check` passed.
+- `npm run typecheck`, all nine automated tests, Expo Doctor (20/20 after SDK patch alignment), production dependency audit (0 vulnerabilities), and `git diff --check` passed.
 
 ## Organization release gates
 
 | Gate | Current state | Needed before a pilot |
 | --- | --- | --- |
 | Institute policy | Consent, retention/deletion, model/source rights, incident path, and device access are not approved. | Institute sponsor approves scope, notice/consent, retention and deletion, participant access, incident handling, supported devices, and distribution. |
-| Android devices | API 28 emulator passed. No physical Android phone is connected to ADB now. API 36 not checked. | Test on supported institute phones: permission prompts, capture/playback, interruption recovery, lock/background behavior, storage pressure, battery/thermal impact, updates, deletion. |
+| Android devices | API 28 emulator results are historical for v1.2.18. No v1.2.19 runtime check was run; no physical Android phone is connected to ADB now. | Test on supported institute phones: permission prompts, capture/playback, interruption recovery, lock/background behavior, storage pressure, battery/thermal impact, updates, deletion. |
 | iPhone devices | No physical iPhone or Apple team identity is available. | Configure approved Apple signing/distribution, then test capture/playback, Keychain, lock/background, interruptions, deletion, accessibility, and update preservation on hardware. |
-| Hosted CI | A prior PR run was blocked before a runner started because of GitHub account billing/spending restrictions. | Restore Actions or approve an institute-run, repeatable build and verification process; pass checks on the candidate commit. |
+| Hosted CI | Live PR checks currently fail before any job steps run; the required jobs have empty step lists, and native jobs are skipped. | Restore Actions or approve an institute-run, repeatable build and verification process; pass checks on the candidate commit. |
 | Speech quality | Synthetic English and one Hindi read-speech fixture only. | Evaluate consented representative English, Hindi, and Hinglish meetings with intended devices and institute reviewers. |
 | Organization features | No account/login, roles, central administration, shared library, central retention controls, remote deletion, backup/restore, or cross-device sync. Device-only storage was selected for the pilot. | Confirm that device-only records meet the workflow. If teams need shared access, approve identity/access, key custody, backup, audit, hosting, and data-processing design before adding services. |
 | Signing custody | Android pilot key is on the build Mac; no second escrow copy confirmed. Apple signing is unavailable. | Name key owners, create approved encrypted escrow, and provision Apple signing if iOS deployment is needed. |

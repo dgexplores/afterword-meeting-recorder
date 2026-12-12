@@ -249,7 +249,7 @@ function purgeAbandonedTemporaryArtifacts() {
       if (/^afterword-[a-z0-9-]+-16k\.wav$/i.test(name) ||
           /^afterword-decrypted-[a-z0-9-]+\.m4a$/i.test(name) ||
           /^afterword-encrypt-recovery-[a-z0-9-]+\.m4a$/i.test(name) ||
-          /^Afterword-[a-z0-9_-]+-(?:brief|actions|transcript)\.txt$/i.test(name) ||
+          /^Afterword-[a-z0-9_-]+-(?:brief|actions|transcript|handoff)\.txt$/i.test(name) ||
           /^afterword-offline-smoke-result\.txt$/i.test(name)) {
         try {
           const file = new File(Paths.cache, name);

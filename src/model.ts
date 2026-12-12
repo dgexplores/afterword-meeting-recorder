@@ -27,6 +27,8 @@ export type Meeting = {
   summary?: Summary;
   /** Explicit local assignment of follow-up highlights; the source speaker is not assumed to be the owner. */
   actionOwners?: Record<string, string>;
+  /** Device-local closeout review state; never synced to a service. */
+  closeout?: { briefReviewed: boolean; confirmedActionIds: string[]; reviewedRelatedActionIds: string[] };
   speakerNames: Record<string, string>;
   completed: string[];
   references: Reference[];

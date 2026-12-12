@@ -2,28 +2,20 @@
 
 ## Current candidate
 
-The current v1.2.16 engineering APK is a local artifact at:
+The v1.2.18 engineering APK is at `dist/afterword-v1.2.18-engineering-candidate/Afterword-Android-1.2.18.apk`. SHA-256: `6c2dc93e45664c9cce3e001bbfdd88f281435aeb7755feb95e71e940fb36b958`. It uses package ID `com.afterword.meetings`, versionCode 31, and the established pilot signing certificate. `apksigner` and `zipalign` passed. Release permissions include microphone and notifications; they omit Internet, external-storage, and overlay access.
 
-`dist/afterword-v1.2.16-engineering-candidate/Afterword-Android-1.2.16.apk`
+It updated v1.2.17 in place on the API 28 emulator, preserving the original install timestamp. The bundled synthetic English/Hindi speech workflow, two-speaker diarization, timed words, encrypted audio round-trip, interrupted-work recovery, and deletion/cache cleanup passed. See [verification](VERIFICATION.md) for scores and limits.
 
-Its SHA-256 is recorded in the adjacent `SHA256SUMS.txt`. This React Native 0.88.2 APK is signed with the established pilot key and passed package, signature, alignment, and permission checks. Android API 28 and API 36 emulator smoke passed for offline speech, encrypted audio, recovery, and deletion/cache cleanup; accessibility build evidence is in `android-accessibility-api28-v1.2.16/` and `android-accessibility-api36-v1.2.16/` under `dist/afterword-v1.2.16-engineering-candidate/evidence/`. Both emulators are shut down. A physical Android phone is not currently visible to ADB, so microphone capture, playback, background behavior, and performance on phone hardware remain unverified. The candidate is not uploaded to GitHub; the latest GitHub prerelease is v1.2.11.
+For an institute Android phone, connect a data-capable USB cable, enable **Developer options → USB debugging**, and approve this Mac. Run `tools/install-android-candidate.sh`. It verifies the pinned checksum and requires exactly one authorized physical USB phone. It rejects Wi-Fi-paired devices and emulators, and uses `adb install -r`; it never uninstalls the app. Alternatively, transfer the APK with an institute-approved method, verify its SHA-256, and open it from Files/Downloads.
 
-For the direct USB route, connect the phone with a data-capable cable, enable **Developer options → USB debugging**, and approve this computer on the phone. With the repository and candidate artifacts on the Mac, run `tools/install-android-candidate.sh`. It verifies the APK SHA-256 and requires exactly one authorized USB device. It rejects Wi-Fi paired targets and emulators, then runs `adb install -r`; Android will keep existing app data when the package and signing key match. The helper never uninstalls the app.
-
-Alternatively, copy the APK to the phone over USB or another institute-approved file transfer method, verify its SHA-256 against `SHA256SUMS.txt`, open it from **Files/Downloads**, and approve the install prompt. Open Afterword, create a local device profile, and try the synthetic sample meetings.
-
-Do not install the candidate over an existing Afterword installation unless its signing certificate matches the installed app. Do not uninstall an older-key build if it contains meeting data: uninstalling deletes its device-only library and encryption keys.
-
-There is no Play Store listing, automatic updater, or public download page. Real-meeting use remains gated on physical-device checks and institute approval for recording consent, retention, deletion, sharing, and device access.
+Use synthetic sample meetings for the first walkthrough. Real recordings require institute approval for participant consent, retention/deletion, model/source rights, and device access, plus physical-device checks.
 
 ## Updates and signing
 
-Future APKs must use the same application ID and signing key with a higher `versionCode`. Android can then install the update without removing local data. The v1.2.16 candidate has `versionCode` 29. Do not uninstall an older-key build until its meeting data has been handled under institute policy.
-
-The pilot signing key is backed up outside the repository at `~/Library/Application Support/Afterword/Signing/afterword-pilot-upload.p12`; its password is stored in macOS Keychain. Approve key ownership and custody and arrange a second encrypted escrow copy before broader institute deployment.
+Future APKs must use the same application ID and signing key with a higher `versionCode`. v1.2.18 uses versionCode 31. Do not uninstall an older-key build until its meeting data is handled under institute policy. The key backup is outside the repository at `~/Library/Application Support/Afterword/Signing/afterword-pilot-upload.p12`; its password is in macOS Keychain. Confirm institute key ownership and create an approved second encrypted escrow before broader use.
 
 ## Hosted release workflow
 
-GitHub Actions is the intended check and release path, but v1.2.16 PR run [48864742730](https://github.com/dgexplores/afterword-meeting-recorder/actions/runs/48864742730) failed before any runner started because GitHub reports failed account payments or an Actions spending-limit restriction. No hosted checks or builds ran. The v1.2.16 source branch and local artifact have not been released on GitHub.
+GitHub Actions is the planned release path. PR run [48977342927](https://github.com/dgexplores/afterword-meeting-recorder/actions/runs/48977342927) failed before a runner started because GitHub reported account payment/spending-limit restrictions. No hosted checks or builds ran for that attempt. The current APK is local and not uploaded to GitHub; v1.2.18 is not merged, tagged, or released.
 
-The v1.2.16 Simulator app launched successfully, but it is only for Mac testing. The v1.2.16 unsigned arm64 iPhoneOS app targets iOS 16.4 and is not installable until signed; physical installation and runtime behavior remain unverified. iPhone distribution requires Apple team signing and an approved route such as TestFlight or institute device distribution. Physical-device recording, playback, battery, and thermal checks remain outstanding.
+The iOS Simulator app was built from the same lockfile and launches on iPhone 17 Simulator. It is for Mac demonstrations. iPhone distribution needs an Apple team identity and an approved route such as TestFlight or institute device distribution. Physical Android/iPhone recording, playback, battery, and thermal checks remain outstanding.

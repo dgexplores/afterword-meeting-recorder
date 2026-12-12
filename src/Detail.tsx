@@ -14,7 +14,9 @@ export type Jump = { turnId: string; nonce: number };
 type Props = {
   meeting: Meeting; meetings: Meeting[]; tab: DetailTab; jump?: Jump; processing: boolean; cancellationPending: boolean;
   setTab: (tab: DetailTab) => void; goBack: () => void; edit: () => void; share: () => void; process: () => void; cancel: () => void;
-  toggleAction: (highlight: Highlight) => void; assignAction: (highlight: Highlight) => void; editTurn: (turn: Turn) => void;
+  toggleAction: (highlight: Highlight) => void; assignAction: (highlight: Highlight) => void;
+  toggleActionReview: (highlight: Highlight) => void; toggleRelatedActionReview: (meeting: Meeting, highlight: Highlight) => void;
+  toggleBriefReview: () => void; editTurn: (turn: Turn) => void;
   openTurn: (meetingId: string, turnId: string) => void; removeLink: (reference: Reference) => void;
   onError: (message: string) => void;
 };
@@ -187,6 +189,25 @@ export function Detail(props: Props) {
 
   const notes = meeting.summary;
   const actions = notes?.highlights.filter(item => item.kind === 'action') ?? [];
+  const confirmedActionIds = new Set(meeting.closeout?.confirmedActionIds ?? []);
+  const linkedTurnsByMeeting = new Map<string, Set<string>>();
+  for (const reference of meeting.references) {
+    const linkedTurns = linkedTurnsByMeeting.get(reference.meetingId) ?? new Set<string>();
+    linkedTurns.add(reference.turnId);
+    linkedTurnsByMeeting.set(reference.meetingId, linkedTurns);
+  }
+  const relatedActions = meetings.filter(candidate => !candidate.sample && linkedTurnsByMeeting.has(candidate.id))
+    .flatMap(candidate => (candidate.summary?.highlights ?? []).filter(item => item.kind === 'action' &&
+      item.turnIds.some(id => linkedTurnsByMeeting.get(candidate.id)?.has(id)) &&
+      !candidate.completed.includes(actionId(item))).map(item => ({ meeting: candidate, item })));
+  const reviewedRelatedActionIds = new Set(meeting.closeout?.reviewedRelatedActionIds ?? []);
+  const relatedActionKey = (target: Meeting, item: Highlight) => JSON.stringify([target.id, actionId(item)]);
+  const closeoutComplete = !!meeting.closeout?.briefReviewed &&
+    actions.every(item => confirmedActionIds.has(actionId(item))) &&
+    relatedActions.every(({ meeting: target, item }) => reviewedRelatedActionIds.has(relatedActionKey(target, item)));
+  const closeoutProgress = Number(!!meeting.closeout?.briefReviewed) +
+    actions.filter(item => confirmedActionIds.has(actionId(item))).length +
+    relatedActions.filter(({ meeting: target, item }) => reviewedRelatedActionIds.has(relatedActionKey(target, item))).length;
   const minuteBrief = new Map<number, Highlight[]>();
   for (const item of notes?.highlights ?? []) {
     const source = meeting.turns?.find(turn => turn.id === item.turnIds[0]);
@@ -255,6 +276,62 @@ export function Detail(props: Props) {
             <Text style={detail.topicText}>{notes?.topic || 'No topic found'}</Text>
             <Text style={s.small}>{meeting.sample ? 'Example notes' : 'Local notes drawn from the transcript'}</Text>
           </View>
+          {!meeting.sample && <View style={s.card}>
+            <View style={s.row}>
+              <View style={[s.inline, s.fill]}><Icon name={closeoutComplete ? 'checkmark-circle' : 'checkmark-done-circle-outline'} tint={closeoutComplete ? color.green : color.purple} />
+                <Text style={s.sectionTitle}>One-minute closeout</Text></View>
+              <Tag green={closeoutComplete}>{closeoutProgress}/{1 + actions.length + relatedActions.length}</Tag>
+            </View>
+            <Text style={s.small}>Check the brief against the transcript, confirm each follow-up owner, and revisit open actions from linked earlier meetings.</Text>
+            <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: !!meeting.closeout?.briefReviewed }}
+              onPress={props.toggleBriefReview} style={detail.closeoutRow}>
+              <Icon name={meeting.closeout?.briefReviewed ? 'checkmark-circle' : 'ellipse-outline'} tint={meeting.closeout?.briefReviewed ? color.green : color.purple} />
+              <Text style={[s.bodyText, s.fill]}>I checked the brief against its source turns</Text>
+            </Pressable>
+            {actions.map(item => {
+              const key = actionId(item);
+              const confirmed = confirmedActionIds.has(key);
+              const owner = meeting.actionOwners?.[key];
+              return <View key={key} style={detail.closeoutRow}>
+                <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: confirmed }}
+                  accessibilityLabel={`${confirmed ? 'Owner confirmed' : 'Confirm owner'}: ${owner || 'left unassigned'}`}
+                  onPress={() => props.toggleActionReview(item)} style={[s.inline, s.fill]}>
+                  <Icon name={confirmed ? 'checkmark-circle' : 'ellipse-outline'} tint={confirmed ? color.green : color.purple} />
+                  <View style={s.fill}>
+                    <Text style={s.bodyText}>{owner ? `For ${owner}` : 'Left unassigned'}</Text>
+                    <Text style={s.small}>{confirmed ? 'Owner decision confirmed' : 'Confirm the owner or leave unassigned'}</Text>
+                  </View>
+                </Pressable>
+                <Pressable accessibilityRole="button" accessibilityLabel={owner ? 'Change follow-up owner' : 'Choose follow-up owner'}
+                  onPress={() => props.assignAction(item)} hitSlop={8}>
+                  <Text style={detail.assignLink}>{owner ? 'Change' : 'Choose'}</Text>
+                </Pressable>
+              </View>;
+            })}
+            {relatedActions.map(({ meeting: target, item }) => {
+              const key = relatedActionKey(target, item);
+              const reviewed = reviewedRelatedActionIds.has(key);
+              const source = target.turns?.find(turn => turn.id === item.turnIds[0]);
+              return <View key={key} style={detail.closeoutRelated}>
+                <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: reviewed }}
+                  accessibilityLabel={`${reviewed ? 'Reviewed' : 'Review'} open follow-up from ${target.title}`}
+                  onPress={() => props.toggleRelatedActionReview(target, item)} style={[s.inline, s.fill]}>
+                  <Icon name={reviewed ? 'checkmark-circle' : 'ellipse-outline'} tint={reviewed ? color.green : color.purple} />
+                  <View style={s.fill}>
+                    <Text style={s.bodyText}>{item.text}</Text>
+                    <Text style={s.small}>{target.title}{source ? ` · ${clock(source.start)}` : ''}{target.actionOwners?.[actionId(item)] ? ` · For ${target.actionOwners[actionId(item)]}` : ' · Unassigned'}</Text>
+                  </View>
+                </Pressable>
+                {source && <Pressable accessibilityRole="button" accessibilityLabel={`Open earlier follow-up at ${clock(source.start)}`}
+                  onPress={() => openTurn(target.id, source.id)} hitSlop={8}>
+                  <Text style={detail.assignLink}>Open</Text>
+                </Pressable>}
+              </View>;
+            })}
+            {closeoutComplete && <Text accessibilityLiveRegion="polite" style={detail.closeoutDone}>
+              Closeout complete. Check important wording and recipients once more before sharing.
+            </Text>}
+          </View>}
           {actions.length > 0 && <View style={s.card}>
             <View style={s.row}><Text style={s.sectionTitle}>Action items</Text><Tag green>{meeting.completed.length}/{actions.length} done</Tag></View>
           {actions.map(item => <ActionRow key={actionId(item)} meeting={meeting} highlight={item}
@@ -422,6 +499,9 @@ const detail = StyleSheet.create({
   bubbleLeft: { alignSelf: 'flex-start', backgroundColor: color.white, borderTopLeftRadius: 5 },
   bubbleRight: { alignSelf: 'flex-end', backgroundColor: color.pale, borderTopRightRadius: 5 },
   assignLink: { color: color.purple, fontSize: 12, lineHeight: 18, fontWeight: '800' },
+  closeoutRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 46, paddingVertical: 5 },
+  closeoutRelated: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 50, paddingVertical: 5, borderTopWidth: 1, borderTopColor: color.line },
+  closeoutDone: { color: color.green, fontSize: 13, lineHeight: 19, fontWeight: '700' },
   evidence: { backgroundColor: color.pale, paddingHorizontal: 10, minHeight: 40, borderRadius: 12, flexDirection: 'row',
     alignItems: 'center', justifyContent: 'center', gap: 5 },
   minute: { paddingHorizontal: 14, minHeight: 44, justifyContent: 'center', borderRadius: 11, backgroundColor: color.white,

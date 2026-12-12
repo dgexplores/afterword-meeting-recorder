@@ -13,6 +13,7 @@ import * as Sharing from 'expo-sharing';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { ActionRow, Detail, type DetailTab, type Jump } from './Detail';
 import { actionId, clock, speakerName, type Highlight, type Meeting, type Reference, type TranscriptionLanguage, type Turn } from './model';
+import { summarize } from './summarize';
 import { feedback, ReduceMotion, useSystemReduceMotion, useTransition } from './motion';
 import { processMeetingOffline, offlineModelStates, watchOfflineModels, downloadOfflineModels, isOfflineSmokeRequested } from './offline';
 import { useRecording } from './recording';
@@ -375,7 +376,8 @@ function Workspace() {
     setProcessing(meeting.id);
     try {
       const result = await processMeetingOffline(meeting, transcriptionLanguage, controller.signal);
-      if (!controller.signal.aborted) patch(meeting.id, old => ({ ...old, ...result }));
+      if (!controller.signal.aborted) patch(meeting.id, old => ({ ...old, ...result,
+        completed: [], actionOwners: undefined, closeout: undefined }));
     } catch (issue) {
       if (!controller.signal.aborted) setError(errorMessage(issue));
       else if (controller.signal.reason === 'timeout') setError('Processing timed out. Your audio is still saved.');
@@ -519,10 +521,65 @@ function Workspace() {
     }
   }
 
+  function invalidateRelatedActionReviews(sourceMeetingId: string, key: string) {
+    const relatedKey = JSON.stringify([sourceMeetingId, key]);
+    mutate(items => {
+      for (const item of items) {
+        if (item.id === sourceMeetingId || !item.closeout?.reviewedRelatedActionIds.includes(relatedKey)) continue;
+        saveMeeting({ ...item, closeout: {
+          ...item.closeout,
+          reviewedRelatedActionIds: item.closeout.reviewedRelatedActionIds.filter(value => value !== relatedKey),
+        } });
+      }
+    });
+  }
+
   function toggleAction(meeting: Meeting, item: Highlight) {
     const key = actionId(item);
     if (patch(meeting.id, old => ({ ...old, completed: old.completed.includes(key)
-      ? old.completed.filter(value => value !== key) : [...old.completed, key] }))) feedback.selection();
+      ? old.completed.filter(value => value !== key) : [...old.completed, key] }))) {
+      invalidateRelatedActionReviews(meeting.id, key);
+      feedback.selection();
+    }
+  }
+
+  function toggleBriefReview(meeting: Meeting) {
+    if (meeting.sample) return;
+    if (patch(meeting.id, old => ({ ...old, closeout: {
+      briefReviewed: !old.closeout?.briefReviewed,
+      confirmedActionIds: old.closeout?.confirmedActionIds ?? [],
+      reviewedRelatedActionIds: old.closeout?.reviewedRelatedActionIds ?? [],
+    } }))) feedback.selection();
+  }
+
+  function toggleActionReview(meeting: Meeting, item: Highlight) {
+    if (meeting.sample) return;
+    const key = actionId(item);
+    if (patch(meeting.id, old => {
+      const confirmedActionIds = old.closeout?.confirmedActionIds ?? [];
+      return { ...old, closeout: {
+        briefReviewed: !!old.closeout?.briefReviewed,
+        confirmedActionIds: confirmedActionIds.includes(key)
+          ? confirmedActionIds.filter(value => value !== key)
+          : [...confirmedActionIds, key],
+        reviewedRelatedActionIds: old.closeout?.reviewedRelatedActionIds ?? [],
+      } };
+    })) feedback.selection();
+  }
+
+  function toggleRelatedActionReview(currentMeeting: Meeting, targetMeeting: Meeting, item: Highlight) {
+    if (currentMeeting.sample) return;
+    const key = JSON.stringify([targetMeeting.id, actionId(item)]);
+    if (patch(currentMeeting.id, old => {
+      const reviewedRelatedActionIds = old.closeout?.reviewedRelatedActionIds ?? [];
+      return { ...old, closeout: {
+        briefReviewed: !!old.closeout?.briefReviewed,
+        confirmedActionIds: old.closeout?.confirmedActionIds ?? [],
+        reviewedRelatedActionIds: reviewedRelatedActionIds.includes(key)
+          ? reviewedRelatedActionIds.filter(value => value !== key)
+          : [...reviewedRelatedActionIds, key],
+      } };
+    })) feedback.selection();
   }
 
   function assignAction(meeting: Meeting, item: Highlight) {
@@ -545,8 +602,14 @@ function Workspace() {
       const actionOwners = { ...old.actionOwners };
       if (owner) actionOwners[key] = owner;
       else delete actionOwners[key];
-      return { ...old, actionOwners };
-    })) setDialog(undefined);
+      return { ...old, actionOwners, closeout: old.closeout && {
+        ...old.closeout,
+        confirmedActionIds: old.closeout.confirmedActionIds.filter(value => value !== key),
+      } };
+    })) {
+      invalidateRelatedActionReviews(meeting.id, key);
+      setDialog(undefined);
+    }
   }
 
   function editMeeting(meeting: Meeting) {
@@ -556,14 +619,14 @@ function Workspace() {
 
   function applyLink(source: Meeting, turn: Turn, target: Meeting, targetTurn: Turn) {
     if (patch(source.id, old => ({
-      ...old, references: [...old.references.filter(item => item.sourceTurn !== turn.id ||
+      ...old, closeout: undefined, references: [...old.references.filter(item => item.sourceTurn !== turn.id ||
         item.meetingId !== target.id || item.turnId !== targetTurn.id),
       { sourceTurn: turn.id, meetingId: target.id, turnId: targetTurn.id }],
     }))) setDialog(undefined);
   }
 
   function unlink(meeting: Meeting, reference: Reference) {
-    patch(meeting.id, old => ({ ...old, references: old.references.filter(item => item.sourceTurn !== reference.sourceTurn ||
+    patch(meeting.id, old => ({ ...old, closeout: undefined, references: old.references.filter(item => item.sourceTurn !== reference.sourceTurn ||
       item.meetingId !== reference.meetingId || item.turnId !== reference.turnId) }));
   }
 
@@ -612,6 +675,9 @@ function Workspace() {
         process={() => void process(current)} cancel={cancelProcessing}
         toggleAction={item => toggleAction(current, item)}
         assignAction={item => assignAction(current, item)}
+        toggleBriefReview={() => toggleBriefReview(current)}
+        toggleActionReview={item => toggleActionReview(current, item)}
+        toggleRelatedActionReview={(target, item) => toggleRelatedActionReview(current, target, item)}
         editTurn={turn => { setTurnText(turn.text); setTurnSelection({ start: 0, end: 0 }); setReviewRanges(turn.unclearWords ?? []); setDialog({ type: 'turn', meeting: current, turn }); }}
         openTurn={openTurn} removeLink={reference => unlink(current, reference)} onError={setError} /> :
       <>
@@ -905,10 +971,18 @@ function Workspace() {
           <Button label="Save transcript correction" action={() => {
             const corrected = turnText.trim();
             if (!corrected) return Alert.alert('Transcript words', 'Enter the words you can confirm, or keep the original transcript.');
-            if (patch(dialog.meeting.id, old => ({ ...old, turns: old.turns?.map(turn => turn.id === dialog.turn.id
-              ? { ...turn, text: corrected, words: corrected === dialog.turn.text ? turn.words : undefined,
-                unclearWords: reviewRanges.filter(range => range.from >= 0 && range.to > range.from && range.to <= corrected.length),
-                reviewReason: corrected === dialog.turn.text ? turn.reviewReason : undefined } : turn) }))) setDialog(undefined);
+            if (patch(dialog.meeting.id, old => {
+              const turns = old.turns?.map(turn => turn.id === dialog.turn.id
+                ? { ...turn, text: corrected, words: corrected === dialog.turn.text ? turn.words : undefined,
+                  unclearWords: reviewRanges.filter(range => range.from >= 0 && range.to > range.from && range.to <= corrected.length),
+                  reviewReason: corrected === dialog.turn.text ? turn.reviewReason : undefined } : turn);
+              const summary = summarize(turns ?? []);
+              const currentActionIds = new Set(summary.highlights.filter(item => item.kind === 'action').map(actionId));
+              return { ...old, turns, summary,
+                completed: old.completed.filter(key => currentActionIds.has(key)),
+                actionOwners: Object.fromEntries(Object.entries(old.actionOwners ?? {}).filter(([key]) => currentActionIds.has(key))),
+                closeout: undefined };
+            })) setDialog(undefined);
           }} />
           <Button label="Rename this speaker everywhere" variant="outline" icon="person-outline" action={() => {
             setInput(speakerName(dialog.meeting, dialog.turn.speaker));
@@ -920,7 +994,7 @@ function Workspace() {
             <View style={s.inline}>{dialog.meeting.participants.map(name => <Button key={name} variant="outline"
               label={`${speakerName(dialog.meeting, dialog.turn.speaker) === name ? '✓ ' : ''}${name}`}
               action={() => {
-                if (patch(dialog.meeting.id, old => ({ ...old, speakerNames: { ...old.speakerNames, [dialog.turn.speaker]: name } }))) setDialog(undefined);
+                if (patch(dialog.meeting.id, old => ({ ...old, speakerNames: { ...old.speakerNames, [dialog.turn.speaker]: name }, closeout: undefined }))) setDialog(undefined);
               }} />)}</View>
           </>}
           <Text style={s.fieldLabel}>Assign just this turn to</Text>
@@ -928,14 +1002,14 @@ function Workspace() {
             speaker !== dialog.turn.speaker).map(speaker => <Button key={speaker} variant="outline"
               label={speakerName(dialog.meeting, speaker)} action={() => {
                 if (patch(dialog.meeting.id, old => ({ ...old, turns: old.turns?.map(turn =>
-                  turn.id === dialog.turn.id ? { ...turn, speaker } : turn) }))) setDialog(undefined);
+                  turn.id === dialog.turn.id ? { ...turn, speaker } : turn), closeout: undefined }))) setDialog(undefined);
               }} />)}
             <Button label="New speaker" variant="outline" icon="add" action={() => {
               if (patch(dialog.meeting.id, old => {
                 const nums = old.turns?.map(turn => Number(turn.speaker)).filter(Number.isFinite) ?? [];
                 const used = Object.keys(old.speakerNames).map(Number).filter(Number.isFinite);
                 const speaker = String(Math.max(0, ...nums, ...used) + 1);
-                return { ...old, turns: old.turns?.map(turn => turn.id === dialog.turn.id ? { ...turn, speaker } : turn) };
+                return { ...old, turns: old.turns?.map(turn => turn.id === dialog.turn.id ? { ...turn, speaker } : turn), closeout: undefined };
               })) setDialog(undefined);
             }} /></View>
           <Button label="Link an earlier moment" icon="link-outline" action={() => {
@@ -950,7 +1024,7 @@ function Workspace() {
               setContacts(saveContact(name));
               if (patch(dialog.meeting.id, old => ({ ...old, speakerNames: {
                 ...old.speakerNames, [dialog.turn.speaker]: name,
-              } }))) setDialog(undefined);
+              }, closeout: undefined }))) setDialog(undefined);
             } catch (issue) { Alert.alert('Speaker name', errorMessage(issue)); }
           }} />
         </>}

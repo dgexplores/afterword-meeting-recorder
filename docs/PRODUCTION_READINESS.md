@@ -1,32 +1,32 @@
-# Afterword pilot readiness
+# Afterword organization readiness
 
 ## Decision
 
-**Status: engineering candidate for synthetic-data evaluation. Not approved for real institute meetings or production deployment.** The project has installable Android and iOS build outputs, but device validation, hosted CI, institute policy approval, and iPhone signing remain open. Keep the repository private and the pull request in draft.
+**Current state: engineering candidate for synthetic-data demonstration and supervised technical review. Not cleared for real institute recordings or production use.** Version 1.2.18 builds as a signed Android APK and an ad hoc signed iOS Simulator app. Android API 28 and iOS Simulator offline workflows passed for synthetic speech, encryption, interrupted-work recovery, and deletion. Unsigned iPhoneOS arm64 compilation also passed. Physical-device evidence, hosted CI, institute policy approval, and Apple signing/distribution remain open. Keep the repository private and the pull request in draft.
 
-## Verified in this candidate
+## What is ready
 
-- Expo SDK 58.1.2 / React Native 0.88.2 shared application source builds for Android and iOS.
-- Android 1.2.16 (`versionCode` 29) is signed with the established pilot certificate. Its Release manifest has microphone permission and omits Internet and special overlay access. API 28 and API 36 emulator smoke covered bundled English and Hindi samples, speaker separation, timing, encrypted audio integrity, partial-save recovery, and deletion/cache cleanup.
-- iOS 1.2.16 (`buildNumber` 29) builds for iOS 16.4 and later. The ad hoc signed Simulator app launches with Keychain access and passed the iPhone 18 Pro smoke for offline speech and local storage. The iPhoneOS arm64 package is unsigned and cannot be installed as delivered.
-- `npm test` (7/7), TypeScript checking, Expo Doctor (20/20), and production dependency audit (0 vulnerabilities) passed locally.
-- Meeting audio and the SQLCipher library use separate device-only keys. Transcripts and app preferences stay in the encrypted local database. Processing is offline; sharing text is user-initiated.
+- One Expo/React Native TypeScript application targets Android and iOS.
+- Android v1.2.18/build 31 is signed with the established pilot key. Its local-only Release manifest omits Internet, external-storage, and overlay access. A v1.2.17 install updated in place on the API 28 emulator.
+- The iOS Simulator build from the current Expo 58.1.3 lock launched and passed synthetic offline smoke on iPhone 17 Simulator/iOS 27.2. Hindi speech returned one review window without word-level alignment. Unsigned iPhoneOS arm64 compilation passed. The Simulator build is for Mac demonstrations; it is not installable on an iPhone.
+- Local meetings remain on-device. SQLCipher encrypts the meeting database; app-managed audio is encrypted separately. Offline speech and user-initiated sharing do not need a hosted processing service.
+- The meeting desk supports recording, sample meetings, speaker-labelled transcript review, playback/source navigation, summaries, action follow-ups, links to earlier discussion, and a one-minute closeout review.
+- `npm run typecheck`, all seven automated tests, Expo Doctor (20/20 after SDK patch alignment), production dependency audit (0 vulnerabilities), and `git diff --check` passed.
 
-See [verification evidence](VERIFICATION.md), [candidate details](CANDIDATE_1.2.16.md), and the local, gitignored artifact folder `dist/afterword-v1.2.16-engineering-candidate/`.
+## Organization release gates
 
-## Release gates
-
-| Gate | Current state | Evidence needed to close it |
+| Gate | Current state | Needed before a pilot |
 | --- | --- | --- |
-| Android hardware | No physical USB device is visible to ADB. | Install the signed APK in place on an institute Android phone. Verify permission prompts, capture, pause/resume, interruption recovery, locked-screen/background behavior, playback, storage, update preservation, and deletion. |
-| iPhone hardware | No physical iPhone or Apple signing identity is available. | Build with an approved team or managed-device profile; install on a physical iPhone; verify capture, playback, backup exclusion, Keychain behavior, interruption recovery, deletion, accessibility, and update preservation. |
-| Hosted CI and provenance | GitHub Actions cannot start jobs because of the account's payment/spending restriction. Local builds and checks pass. | Restore an approved runner path and produce green checks from the candidate commit, or document and approve the institute's repeatable alternative. |
-| Institute policy | Privacy, consent, retention, model rights, device access, and deployment approval are outstanding. | Obtain written institute approval for the device-only storage policy, recording notice/consent, data deletion and backup boundaries, model/source notices, and supported deployment route. |
-| Real speech quality | Only synthetic English and one Hindi read-speech fixture have been exercised in the app smoke. | Evaluate consented representative English, Hindi, and Hinglish meetings on intended devices; review transcript, diarization, timing, battery, heat, and memory with institute users. |
-| Signing and key custody | Android pilot key exists on the build Mac; iOS device signing is unavailable. | Confirm Android key ownership and encrypted escrow; obtain an institute-approved iOS signing and installation route before broader use. |
+| Institute policy | Consent, retention/deletion, model/source rights, incident path, and device access are not approved. | Institute sponsor approves scope, notice/consent, retention and deletion, participant access, incident handling, supported devices, and distribution. |
+| Android devices | API 28 emulator passed. No physical Android phone is connected to ADB now. API 36 not checked. | Test on supported institute phones: permission prompts, capture/playback, interruption recovery, lock/background behavior, storage pressure, battery/thermal impact, updates, deletion. |
+| iPhone devices | No physical iPhone or Apple team identity is available. | Configure approved Apple signing/distribution, then test capture/playback, Keychain, lock/background, interruptions, deletion, accessibility, and update preservation on hardware. |
+| Hosted CI | A prior PR run was blocked before a runner started because of GitHub account billing/spending restrictions. | Restore Actions or approve an institute-run, repeatable build and verification process; pass checks on the candidate commit. |
+| Speech quality | Synthetic English and one Hindi read-speech fixture only. | Evaluate consented representative English, Hindi, and Hinglish meetings with intended devices and institute reviewers. |
+| Organization features | No account/login, roles, central administration, shared library, central retention controls, remote deletion, backup/restore, or cross-device sync. Device-only storage was selected for the pilot. | Confirm that device-only records meet the workflow. If teams need shared access, approve identity/access, key custody, backup, audit, hosting, and data-processing design before adding services. |
+| Signing custody | Android pilot key is on the build Mac; no second escrow copy confirmed. Apple signing is unavailable. | Name key owners, create approved encrypted escrow, and provision Apple signing if iOS deployment is needed. |
 
-## Use until gates close
+## Distribution boundary
 
-Use the local APK and simulator app for synthetic-data demonstration and engineering review only. Do not tag a release, distribute the APK to real meeting participants, or describe this candidate as production-ready. Device-only storage was selected for this pilot; there is no backup, restore, account recovery, remote deletion, central retention enforcement, or cross-device sync.
+Use the local APK and iOS Simulator build for synthetic-data demonstrations and engineering review. Do not record real institute meetings, distribute the APK to participants, or call this production-ready until the gates above are closed. There is no cross-device recovery if a phone is lost or the app is removed. See the [institute pilot readiness pack](ORG_PILOT_READINESS.md) for the operator checklist, quick start, and incident stop procedure.
 
-For a concrete institute-side owner checklist, supervised device-only pilot procedure, user quick start, and incident stop procedure, use the [institute pilot readiness pack](ORG_PILOT_READINESS.md). It does not change the current go/no-go decision; institute approval and physical-device evidence are still required.
+For versioned build and tag requirements, see [release process](RELEASING.md). Current build evidence and artifact paths are in [verification](VERIFICATION.md) and [v1.2.18 candidate notes](CANDIDATE_1.2.18.md).

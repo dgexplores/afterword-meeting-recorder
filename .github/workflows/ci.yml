@@ -72,6 +72,9 @@ jobs:
           path: assets/generated
       - run: npx expo prebuild --clean --platform android
       - name: Configure stable Android pilot signing
+        # Pull request code is untrusted even when its branch is in this repo.
+        # Never expose the long-lived signing key to a PR's Gradle/plugin code.
+        if: github.event_name != 'pull_request'
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}

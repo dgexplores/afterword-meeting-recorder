@@ -15,7 +15,7 @@
 
 - Source version: 1.2.33; Android versionCode 46; iOS build 46.
 - TypeScript typecheck, Expo public-config validation, Expo Doctor (20/20), production dependency audit (0 vulnerabilities), native builds, and static artifact verification passed.
-- The v1.2.33 Android and iOS Simulator artifacts contain the bulk-delete feature. No emulator or simulator was launched. Automated tests were not run.
+- The v1.2.33 Android and iOS Simulator artifacts contain the bulk-delete feature. No emulator or simulator was launched. After the source snapshot was built, all 9 existing automated tests passed.
 - Artifacts are in `dist/afterword-v1.2.33-engineering-candidate/` and `~/Downloads/`. Run `tools/verify-v1.2.33-artifacts.sh` before transfer.
 
 ## Open organization gates

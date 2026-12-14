@@ -8,7 +8,7 @@
 - `npm ci`, Expo Doctor (20/20), `npm run typecheck`, and `npm audit --omit=dev` (0 vulnerabilities) passed. Expo public-config validation confirmed version 1.2.33, Android versionCode 46, and iOS build 46. Shell syntax and diff checks passed.
 - Signed Android Release APK and signed iOS Simulator-target Release ZIP built locally on 14 December 2026. The unsigned iPhoneOS arm64 Release target compiled with minimum iOS 16.4.
 - The pinned verifier passed checksums, Android signature/certificate, alignment, package/version, permissions, ABI contents, required app copy, iOS ZIP signature, bundle version, and required UI copy. No emulator or simulator was started.
-- Automated tests were not run. Neither app was installed or launched; no physical-device or assistive-technology checks were performed.
+- After the source snapshot was built, `npm test` passed all 9 existing tests. `npm run typecheck` and `npm audit --omit=dev` also passed on the same source snapshot. Neither app was installed or launched; no physical-device or assistive-technology checks were performed.
 - GitHub Actions could not start because of the account payment/spending-limit restriction.
 
 ## Artifact hashes

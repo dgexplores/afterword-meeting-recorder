@@ -32,3 +32,7 @@ The v1.2.33 candidate is on `codex/candidate-v1.2.11` for draft review in [PR #1
 The Android pilot signing key is not a Play Store upload key unless the institute explicitly adopts it through its signing policy. No App Store or Play Store upload is performed by this workflow.
 
 The v1.2.33 candidate source is on `codex/candidate-v1.2.11`; its local artifacts and SHA-256 manifest are under `dist/afterword-v1.2.33-engineering-candidate/`. Run `tools/verify-v1.2.33-artifacts.sh` before sharing these local files. Build products are intentionally gitignored and were not uploaded. Do not tag or publish until hosted CI, platform runtime checks, and institute gates pass.
+
+## Source governance limitation
+
+The repository is private, and the current `main` branch has no enforced branch protection. The GitHub API rejected ruleset access with a plan restriction; GitHub documents protection rules and rulesets for private repositories as paid-plan features ([branch protections](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches), [rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets)). PR #1 provides a review surface, but it is a draft and direct pushes to `main` are not technically blocked. Keep source review as a release gate. Do not make the repository public just to obtain free branch protection.

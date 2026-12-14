@@ -19,7 +19,7 @@ import { feedback, ReduceMotion, useSystemReduceMotion, useTransition } from './
 import { processMeetingOffline, offlineModelStates, watchOfflineModels, downloadOfflineModels, isOfflineSmokeRequested } from './offline';
 import { useRecording } from './recording';
 import { sample, sampleAudio } from './sample';
-import { getLocalProfile, getTranscriptionLanguage, isDeviceLockEnabled, listContacts, listMeetings, recoverRecordings, removeMeeting, saveContact, saveLocalProfile, saveMeeting, saveTranscriptionLanguage, setDeviceLockEnabled, type LocalProfile } from './storage';
+import { getLocalProfile, getTranscriptionLanguage, isDeviceLockEnabled, listContacts, listMeetings, recoverRecordings, removeAllMeetings, removeMeeting, saveContact, saveLocalProfile, saveMeeting, saveTranscriptionLanguage, setDeviceLockEnabled, type LocalProfile } from './storage';
 import { Button, color, Icon, IconButton, s, Sheet, Tag } from './ui';
 
 type Route = { meetingId: string; tab: DetailTab; jump?: Jump };
@@ -335,6 +335,32 @@ function Workspace() {
     setRoute(undefined);
     setDialog(undefined);
     setUnlocked(false);
+  }
+
+  function confirmDeleteAllMeetings() {
+    if (capturing || processing) return;
+    const count = meetings.filter(meeting => !meeting.sample).length;
+    if (!count) return Alert.alert('No saved meetings', 'There are no real meeting records to delete. Your synthetic samples will stay available.');
+    Alert.alert('Delete all saved meetings?',
+      `This permanently removes ${count} ${count === 1 ? 'meeting' : 'meetings'} and their Afterword recordings from this device. Synthetic samples, your local profile, and participant names will stay. Copies you shared elsewhere are not affected. This cannot be undone.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Delete all meetings', style: 'destructive', onPress: () => {
+          try {
+            const result = removeAllMeetings();
+            setMeetings(listMeetings());
+            setRoute(undefined);
+            setTrail([]);
+            setHome('Meetings');
+            setDialog(undefined);
+            if (result.pendingAudioCleanup) {
+              setError(`Removed ${result.deleted} ${result.deleted === 1 ? 'meeting' : 'meetings'} from the library. Audio cleanup is pending for ${result.pendingAudioCleanup}; Afterword will retry when it opens again.`);
+            } else {
+              Alert.alert('Meetings deleted', `${result.deleted} ${result.deleted === 1 ? 'meeting was' : 'meetings were'} removed from this device.`);
+            }
+          } catch (issue) { setError(errorMessage(issue)); }
+        } },
+      ]);
   }
 
   function toggleParticipant(name: string) {
@@ -916,6 +942,12 @@ function Workspace() {
           <View style={s.card}>
             <Text style={s.fieldLabel}>Your meeting data</Text>
             <Text style={s.muted}>Meetings, transcripts, participant names, speaker corrections, and follow-up status are stored in an encrypted database on this device. While recording or paused, the audio is in a temporary file in Afterword's private storage and isn't encrypted yet. Afterword encrypts it when you stop and the save finishes. Playback and processing temporarily decrypt audio into the app cache. Offline speech processing stays here. Nothing leaves this device unless you explicitly share selected text.</Text>
+          </View>
+          <View style={s.card}>
+            <Text style={s.fieldLabel}>Remove saved meetings</Text>
+            <Text style={s.muted}>Delete all real meetings from this device when your institute's retention rule or device-return process requires it. Synthetic samples, your local profile, and participant names are kept. This cannot erase copies already shared to another app, guarantee flash-storage erasure, or replace an institute device-wipe process.</Text>
+            <Button label="Delete all saved meetings" icon="trash-outline" variant="danger"
+              disabled={capturing || !!processing} action={confirmDeleteAllMeetings} />
           </View>
           <Button label="Speech & language settings" icon="settings-outline" variant="outline" action={() => { setDialog(undefined); settings(); }} />
         </>}

@@ -405,6 +405,21 @@ export function removeMeeting(meeting: Meeting) {
   return !unresolved.includes(meeting.id);
 }
 
+/** Remove every real meeting transactionally, preserving synthetic demo records and the local profile. */
+export function removeAllMeetings() {
+  const connection = db();
+  const meetings = listMeetings().filter(meeting => !meeting.sample);
+  connection.withTransactionSync(() => {
+    for (const meeting of meetings) {
+      connection.runSync('INSERT OR IGNORE INTO pending_deletions (id, requested_at) VALUES (?, ?)', meeting.id, Date.now());
+      connection.runSync('DELETE FROM meetings WHERE id = ?', meeting.id);
+    }
+  });
+  const removedIds = new Set(meetings.map(meeting => meeting.id.toLowerCase()));
+  const unresolved = finishPendingMeetingDeletions().filter(id => removedIds.has(id.toLowerCase()));
+  return { deleted: meetings.length, pendingAudioCleanup: unresolved.length };
+}
+
 export function getTranscriptionLanguage(): import('./model').TranscriptionLanguage {
   const value = db().getFirstSync<{ value: string }>('SELECT value FROM preferences WHERE key = ?', 'transcription_language')?.value;
   return value === 'en' || value === 'hi' ? value : 'auto';

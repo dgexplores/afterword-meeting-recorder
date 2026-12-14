@@ -2,10 +2,10 @@
 
 ## Source and build
 
-- Feature source commit: to be recorded after the v1.2.32 source commit.
+- Feature source commit: `d760351cb959a1e2440b63de0fac5422c6e22565` on `codex/candidate-v1.2.11` (provenance document committed separately).
 - App version: 1.2.32; Android versionCode 45; iOS build 45.
 - Built locally on 14 December 2026 with `tools/build-local-candidate-v1.2.32.sh`, locked npm dependencies, and local offline model packs.
-- Expo Doctor, TypeScript typecheck, and production dependency audit results will be recorded after the build.
+- Expo Doctor passed (20/20), `npm run typecheck` passed, and `npm audit --omit=dev` found 0 production dependency vulnerabilities.
 - Android Release APK and iOS simulator-target Release archive are statically verified by the pinned verifier. The iPhoneOS ARM64 Release target compiles unsigned for minimum iOS 16.4.
 - Source adds VoiceOver modal isolation semantics for shared sheets. Automated tests were not run. Neither app was installed or launched; no emulator or simulator was started. No physical-device or assistive-technology checks were performed.
 - Hosted CI did not run because GitHub blocked runner startup due to the account payment/spending-limit status.
@@ -14,10 +14,10 @@
 
 | Artifact | SHA-256 |
 | --- | --- |
-| `Afterword-Android-1.2.32.apk` | pending build |
-| `Afterword-iOS-Simulator-1.2.32.zip` | pending build |
+| `Afterword-Android-1.2.32.apk` | `883a978e169c8c55bf4316b17e99d1a9452f393ef5c135d2f034e097653f178e` |
+| `Afterword-iOS-Simulator-1.2.32.zip` | `bba0655e6e504a8c55ca4c98222a01585ce9014336318a6c045987237c1df21b` |
 
-Artifacts and `SHA256SUMS.txt` are in the gitignored `dist/afterword-v1.2.32-engineering-candidate/` and will be copied to `~/Downloads/`. Build products are not committed or uploaded; this candidate will not be tagged or released.
+Artifacts and `SHA256SUMS.txt` are in the gitignored `dist/afterword-v1.2.32-engineering-candidate/` and were copied to `~/Downloads/`. Build products are not committed or uploaded; this candidate will not be tagged or released.
 
 ## Scope
 

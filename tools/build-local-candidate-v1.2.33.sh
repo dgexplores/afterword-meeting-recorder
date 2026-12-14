@@ -34,6 +34,7 @@ if [[ ! -s assets/generated/AfterwordOfflineModelPack.tar.bz2 || ! -s assets/gen
 fi
 npx expo-doctor
 npm run typecheck
+npm test
 npm audit --omit=dev
 
 npx expo prebuild --clean --platform android

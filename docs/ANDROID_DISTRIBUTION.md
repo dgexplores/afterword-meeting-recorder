@@ -2,7 +2,7 @@
 
 ## Current candidate
 
-The v1.2.33 source is configured for package ID `com.afterword.meetings`, versionCode 46, and the established pilot signing certificate (SHA-256 `abd1d014fcaa16027475109368b15e4821deb93ad8b67eac9bea7be563e6d411`). Its universal APK is in `~/Downloads/Afterword-Android-1.2.33.apk` (SHA-256 `15e9abbe4a83cea63d966eb41381ecd61c4a33fa37042cbd96ff7f7fdcb79ff5`). Static checks passed; physical-device runtime validation remains outstanding.
+The v1.2.33 source is configured for package ID `com.afterword.meetings`, versionCode 46, and the established pilot signing certificate (SHA-256 `abd1d014fcaa16027475109368b15e4821deb93ad8b67eac9bea7be563e6d411`). Its latest locally rebuilt universal APK is in `~/Downloads/Afterword-Android-1.2.33.apk` (SHA-256 `80af5edbbacd55cdff0b958befe5f608c972882c22fd879bc3243d8e3b0c32ac`). Static checks passed; physical-device runtime validation remains outstanding.
 
 The APK has not been installed on a physical device. Per the project owner's instruction, do not launch an emulator. No physical Android phone is currently connected, and the USB installer refuses to use an emulator. Prior revisions do not verify this source revision's runtime behavior.
 
@@ -20,4 +20,4 @@ Future APKs must retain the application ID and signing key and increase `version
 
 GitHub Actions is the planned release path. The latest observed PR checks were blocked before job steps by account payment/spending-limit status; no hosted checks or builds ran. This APK is local and not uploaded to GitHub; v1.2.33 is not merged, tagged, or released.
 
-The v1.2.33 Simulator archive is in `~/Downloads/Afterword-iOS-Simulator-1.2.33.zip` (SHA-256 `a45b3337d7071943d76924ac101fdd031bf5c5ccc6e219363f4f4fed824984fb`); the unsigned iPhoneOS arm64 target compiled. The archive has not been launched. A Simulator archive cannot be installed on an iPhone. iPhone distribution needs an Apple team identity and an approved route such as TestFlight or institute device distribution. Physical Android/iPhone recording, playback, battery, and thermal checks remain outstanding.
+The latest locally rebuilt v1.2.33 Simulator archive is in `~/Downloads/Afterword-iOS-Simulator-1.2.33.zip` (SHA-256 `c4718a7b6a460dc24112fed2d5aa938fd3cf8360604fbe08dca52bb9d3b38d22`); the unsigned iPhoneOS arm64 target compiled. The archive has not been launched. A Simulator archive cannot be installed on an iPhone. iPhone distribution needs an Apple team identity and an approved route such as TestFlight or institute device distribution. Physical Android/iPhone recording, playback, battery, and thermal checks remain outstanding.

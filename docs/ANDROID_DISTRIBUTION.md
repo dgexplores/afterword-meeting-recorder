@@ -2,11 +2,11 @@
 
 ## Current candidate
 
-The v1.2.32 engineering APK is at `~/Downloads/Afterword-Android-1.2.32.apk` and `dist/afterword-v1.2.32-engineering-candidate/Afterword-Android-1.2.32.apk`. SHA-256: `883a978e169c8c55bf4316b17e99d1a9452f393ef5c135d2f034e097653f178e`. It uses package ID `com.afterword.meetings`, versionCode 45, and the established pilot signing certificate (SHA-256 `abd1d014fcaa16027475109368b15e4821deb93ad8b67eac9bea7be563e6d411`). The manifest requests microphone and notification permissions and omits Internet, external-storage, and overlay access.
+One v1.2.32 engineering APK is provided: universal `Afterword-Android-1.2.32.apk`. It uses package ID `com.afterword.meetings`, versionCode 45, and the established pilot signing certificate (SHA-256 `abd1d014fcaa16027475109368b15e4821deb93ad8b67eac9bea7be563e6d411`). It requests microphone and notification permissions and omits Internet, external-storage, and overlay access. Compare its hash in the adjacent `SHA256SUMS.txt` manifest before transfer.
 
 The APK has not been installed on a physical device. Per the project owner's instruction, do not launch an emulator. No physical Android phone is currently connected, and the USB installer refuses to use an emulator. Prior revisions do not verify this source revision's runtime behavior.
 
-On the build Mac, run `tools/verify-v1.2.32-artifacts.sh` before sharing either platform artifact. It checks checksums, signatures, versions, Android permissions, and current UI copy without launching an emulator or simulator.
+On the build Mac, run `tools/verify-v1.2.32-artifacts.sh` before sharing either platform artifact. It checks checksums, signatures, versions, Android permissions, ABI contents, and current UI copy without launching an emulator or simulator.
 
 For an institute Android phone, connect a data-capable USB cable, enable **Developer options → USB debugging**, and approve this Mac. Run `tools/install-android-candidate.sh`; it verifies the pinned checksum and requires exactly one authorized physical USB phone. It rejects Wi-Fi-paired devices and emulators, and uses `adb install -r`; it never uninstalls the app. Alternatively, transfer the APK with an institute-approved method, verify its SHA-256, and open it from Files/Downloads.
 

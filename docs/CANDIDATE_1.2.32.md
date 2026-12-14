@@ -8,6 +8,8 @@
 - Retains v1.2.31 persistent recovery review warnings and the export gate requiring user self-attestation before recovered audio/notes can be shared.
 - Retains startup cleanup for abandoned handoff exports, crash-recoverable meeting deletion, and device-only storage.
 
+- Provide a universal Android APK that includes all bundled Android ABIs.
+
 ## Build and verification evidence
 
 - Source version: 1.2.32; Android versionCode 45; iOS build 45.

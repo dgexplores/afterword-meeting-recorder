@@ -21,7 +21,7 @@ Follow one meeting from local recording through speaker-labelled transcript, sou
 
 | Download | What it is |
 | --- | --- |
-| Android APK | v1.2.32 is in `~/Downloads/Afterword-Android-1.2.32.apk` and `dist/afterword-v1.2.32-engineering-candidate/Afterword-Android-1.2.32.apk`; SHA-256 and USB installer (`tools/install-android-candidate.sh`) are provided. It is not uploaded. Phone runtime testing and institute approval remain outstanding. |
+| Android APK | Universal v1.2.32 APK supports the bundled Android ABIs. It is in `~/Downloads/Afterword-Android-1.2.32.apk` and `dist/afterword-v1.2.32-engineering-candidate/`; verify with the checksum manifest. Phone runtime testing and institute approval remain outstanding. |
 | iOS Simulator | v1.2.32 archive is at `~/Downloads/Afterword-iOS-Simulator-1.2.32.zip`; it is build-verified but not run. It is for a Mac Simulator, not an iPhone install. |
 | iPhone | v1.2.32 ARM64 target compiles unsigned. An installable iPhone build still needs Apple team signing and physical iPhone validation. |
 | [Silent screen preview](docs/media/Afterword-current-preview.mp4) | Seven app scenes using synthetic sample content. |

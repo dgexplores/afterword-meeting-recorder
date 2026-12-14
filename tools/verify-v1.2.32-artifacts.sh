@@ -8,9 +8,9 @@ if [[ "$verification_mode" != 'pinned' && "$verification_mode" != '--verify-rebu
   echo 'Usage: verify-v1.2.32-artifacts.sh [--verify-rebuild]' >&2
   exit 2
 fi
-apk="$candidate_dir/Afterword-Android-1.2.32.apk"
+universal_apk="$candidate_dir/Afterword-Android-1.2.32.apk"
 simulator_zip="$candidate_dir/Afterword-iOS-Simulator-1.2.32.zip"
-expected_apk_sha='883a978e169c8c55bf4316b17e99d1a9452f393ef5c135d2f034e097653f178e'
+expected_universal_sha='883a978e169c8c55bf4316b17e99d1a9452f393ef5c135d2f034e097653f178e'
 expected_ios_sha='bba0655e6e504a8c55ca4c98222a01585ce9014336318a6c045987237c1df21b'
 expected_cert_sha='abd1d014fcaa16027475109368b15e4821deb93ad8b67eac9bea7be563e6d411'
 sdk_root="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/Library/Android/sdk}}"
@@ -22,33 +22,40 @@ done
 for tool in aapt apksigner zipalign; do
   test -x "$build_tools/$tool" || { echo "Android build tool not found: $build_tools/$tool" >&2; exit 1; }
 done
-test -s "$apk" || { echo "Candidate APK not found: $apk" >&2; exit 1; }
-test -s "$simulator_zip" || { echo "iOS Simulator archive not found: $simulator_zip" >&2; exit 1; }
+for artifact in "$universal_apk" "$simulator_zip"; do
+  test -s "$artifact" || { echo "Candidate artifact not found: $artifact" >&2; exit 1; }
+done
 
 (cd "$candidate_dir" && shasum -a 256 -c SHA256SUMS.txt)
-apk_sha="$(shasum -a 256 "$apk" | awk '{print $1}')"
+universal_sha="$(shasum -a 256 "$universal_apk" | awk '{print $1}')"
 ios_sha="$(shasum -a 256 "$simulator_zip" | awk '{print $1}')"
 if [[ "$verification_mode" == 'pinned' ]]; then
-  [[ "$apk_sha" == "$expected_apk_sha" ]] || { echo 'APK differs from reviewed v1.2.32 candidate.' >&2; exit 1; }
+  [[ "$universal_sha" == "$expected_universal_sha" ]] || { echo 'Universal APK differs from reviewed v1.2.32 candidate.' >&2; exit 1; }
   [[ "$ios_sha" == "$expected_ios_sha" ]] || { echo 'iOS archive differs from reviewed v1.2.32 candidate.' >&2; exit 1; }
 fi
 
-"$build_tools/apksigner" verify --verbose "$apk" >/dev/null
-cert_sha="$("$build_tools/apksigner" verify --print-certs "$apk" 2>&1 | awk '/certificate SHA-256 digest:/ {print $NF; exit}')"
-[[ "$cert_sha" == "$expected_cert_sha" ]] || { echo 'APK signing certificate does not match the pilot certificate.' >&2; exit 1; }
-"$build_tools/zipalign" -c 4 "$apk" >/dev/null
-badging="$("$build_tools/aapt" dump badging "$apk")"
-grep -Fq "package: name='com.afterword.meetings' versionCode='45' versionName='1.2.32'" <<< "$badging"
-permissions="$("$build_tools/aapt" dump permissions "$apk")"
-for forbidden in INTERNET SYSTEM_ALERT_WINDOW READ_EXTERNAL_STORAGE WRITE_EXTERNAL_STORAGE; do
-  if grep -Fq "android.permission.$forbidden" <<< "$permissions"; then
-    echo "APK unexpectedly requests android.permission.$forbidden." >&2
-    exit 1
-  fi
-done
-grep -Fq 'android.permission.RECORD_AUDIO' <<< "$permissions"
-grep -Fq 'android.permission.POST_NOTIFICATIONS' <<< "$permissions"
-unzip -p "$apk" assets/index.android.bundle | node -e '
+verify_android_apk() {
+  local apk="$1" cert_sha badging permissions abis label='universal'
+  "$build_tools/apksigner" verify --verbose "$apk" >/dev/null
+  cert_sha="$("$build_tools/apksigner" verify --print-certs "$apk" 2>&1 | awk '/certificate SHA-256 digest:/ {print $NF; exit}')"
+  [[ "$cert_sha" == "$expected_cert_sha" ]] || { echo "$label signing certificate does not match the pilot certificate." >&2; exit 1; }
+  "$build_tools/zipalign" -c 4 "$apk" >/dev/null
+  badging="$("$build_tools/aapt" dump badging "$apk")"
+  grep -Fq "package: name='com.afterword.meetings' versionCode='45' versionName='1.2.32'" <<< "$badging"
+  permissions="$("$build_tools/aapt" dump permissions "$apk")"
+  for forbidden in INTERNET SYSTEM_ALERT_WINDOW READ_EXTERNAL_STORAGE WRITE_EXTERNAL_STORAGE; do
+    if grep -Fq "android.permission.$forbidden" <<< "$permissions"; then
+      echo "$label unexpectedly requests android.permission.$forbidden." >&2
+      exit 1
+    fi
+  done
+  grep -Fq 'android.permission.RECORD_AUDIO' <<< "$permissions"
+  grep -Fq 'android.permission.POST_NOTIFICATIONS' <<< "$permissions"
+  abis="$(unzip -Z1 "$apk" | sed -n 's#^lib/\([^/]*\)/.*#\1#p' | sort -u | tr '\n' ' ')"
+  for abi in armeabi-v7a arm64-v8a x86 x86_64; do
+    grep -Fq "$abi" <<< "$abis" || { echo "Universal APK is missing ABI $abi: $abis" >&2; exit 1; }
+  done
+  unzip -p "$apk" assets/index.android.bundle | node -e '
 let data = Buffer.alloc(0);
 process.stdin.on("data", chunk => { data = Buffer.concat([data, chunk]); });
 process.stdin.on("end", () => {
@@ -58,7 +65,10 @@ process.stdin.on("end", () => {
   }
 });
 '
+  printf 'Verified %s APK: %s (%s ABIs)\n' "$label" "$(shasum -a 256 "$apk" | awk '{print $1}')" "$abis"
+}
 
+verify_android_apk "$universal_apk"
 unzip -t "$simulator_zip" >/dev/null
 temp_dir="$(mktemp -d "${TMPDIR:-/tmp}/afterword-v1.2.32-check.XXXXXX")"
 trap 'rm -rf "$temp_dir"' EXIT
@@ -78,7 +88,6 @@ for (const phrase of ['Microphone permission needed', 'offline speech installs o
 }
 NODE
 
-printf 'Verified Android APK: %s\n' "$apk_sha"
-printf 'Verified iOS Simulator ZIP: %s\n' "$ios_sha"
-printf 'Verified signing certificate: %s\n' "$cert_sha"
+printf 'Verified iOS simulator-target ZIP: %s\n' "$ios_sha"
+printf 'Verified signing certificate: %s\n' "$expected_cert_sha"
 echo 'Static artifact verification passed. No emulator or simulator was started.'

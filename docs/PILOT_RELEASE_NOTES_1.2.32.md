@@ -5,6 +5,7 @@ This is an engineering preview for synthetic-data evaluation. It is not approved
 ## What's new
 
 - Shared modal sheets now expose modal isolation semantics to VoiceOver. Device testing is still required for focus isolation, focus return, and TalkBack behavior.
+- Android distribution uses a universal APK that includes the bundled ABIs.
 - Retains persistent review warnings and export gating for audio recovered after an unexpected app close.
 
 ## Known limits

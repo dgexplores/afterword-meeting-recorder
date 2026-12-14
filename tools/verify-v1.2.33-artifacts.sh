@@ -55,12 +55,15 @@ verify_android_apk() {
   for abi in armeabi-v7a arm64-v8a x86 x86_64; do
     grep -Fq "$abi" <<< "$abis" || { echo "Universal APK is missing ABI $abi: $abis" >&2; exit 1; }
   done
+  # shellcheck disable=SC2016 # Keep embedded JavaScript single-quoted for safe shell evaluation.
   unzip -p "$apk" assets/index.android.bundle | node -e '
 let data = Buffer.alloc(0);
 process.stdin.on("data", chunk => { data = Buffer.concat([data, chunk]); });
 process.stdin.on("end", () => {
   const source = data.toString("utf8") + data.toString("utf16le");
-  for (const phrase of ["Microphone permission needed", "offline speech installs on first use", "Both copies were kept so no meeting data is overwritten", "The older meeting database is missing but SQLite recovery files remain", "The capture may be incomplete; review it before sharing", "Review recovery", "I’ve reviewed this recovery", "Review required before sharing", "accessibilityViewIsModal", "Delete all saved meetings", "Synthetic samples, your local profile, and participant names will stay.", "Audio cleanup is still pending for"]) {
+  const phrases = ["Microphone permission needed", "offline speech installs on first use", "Both copies were kept so no meeting data is overwritten", "The older meeting database is missing but SQLite recovery files remain", "The capture may be incomplete; review it before sharing", "Review recovery", "Review required before sharing", "accessibilityViewIsModal", "Delete all saved meetings", "Synthetic samples, your local profile, and participant names will stay.", "Audio cleanup is still pending for"];
+  phrases.push(`I${String.fromCodePoint(0x2019)}ve reviewed this recovery`);
+  for (const phrase of phrases) {
     if (!source.includes(phrase)) throw new Error(`Android bundle is missing: ${phrase}`);
   }
 });

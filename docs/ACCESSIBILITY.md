@@ -2,7 +2,7 @@
 
 ## Scope and status
 
-The earlier source review for v1.2.29 covered the recording desk, primary buttons, transcript controls, common color tokens, motion support, and selected state labels. The iOS home-screen Dynamic Type screenshot evidence below is from the earlier v1.2.16 simulator review, not a v1.2.32 visual check. The v1.2.31 recovery warning and v1.2.32 shared-sheet modal semantics were added after the earlier source-level review and need screen-reader, focus isolation/restoration, and large-text checks. This is a focused engineering review, not a WCAG 2.2 AA conformance claim. VoiceOver and TalkBack were not manually exercised; focus order, modal focus restoration, switch-control use, Android font scaling, and current physical-device behavior still need assistive-technology testing.
+The earlier source review for v1.2.29 covered the recording desk, primary buttons, transcript controls, common color tokens, motion support, and selected state labels. The iOS home-screen Dynamic Type screenshot evidence below is from the earlier v1.2.16 simulator review, not a v1.2.33 visual check. The v1.2.31 recovery warning, v1.2.32 shared-sheet modal semantics, and v1.2.33 bulk-delete confirmation were added after the earlier source-level review and still need screen-reader, focus isolation/restoration, large-text, and destructive-action checks. This is a focused engineering review, not a WCAG 2.2 AA conformance claim. VoiceOver and TalkBack were not manually exercised; focus order, modal focus restoration, switch-control use, Android font scaling, and current physical-device behavior still need assistive-technology testing.
 
 ## Checks completed
 
@@ -24,6 +24,6 @@ The earlier source review for v1.2.29 covered the recording desk, primary button
 
 Do not treat the automated/source checks or simulator screenshots as proof of full accessibility conformance.
 
-## Current source review boundary
+## Current source review boundary (v1.2.33)
 
-The v1.2.29 source review confirms native button and checkbox roles, selected-state exposure for the primary tab lists, accessible names on the inspected text inputs and icon buttons, reduced-motion handling for press and transition animation, and primary-palette contrast ratios listed above. It did not inspect every screen/state, all system text-size settings, rendered contrast over every background, actual keyboard/switch operation, or spoken output. The v1.2.31 recovery-warning UI and v1.2.32 shared sheet modal semantics were not assessed with VoiceOver or TalkBack. The shared sheet wrapper now sets `accessibilityViewIsModal`; focus isolation and restoration remain unverified. No current-build accessibility sign-off is available.
+Static inspection of v1.2.33 confirms native button and checkbox roles on inspected controls, selected-state exposure for primary tab lists, accessible names on text inputs and icon buttons, reduced-motion handling for press and transition animation, and descriptive visible copy on the confirmed bulk-delete control. Shared sheets set `accessibilityViewIsModal`. The existing contrast calculations remain limited to the listed token pairs. This review did not inspect every rendered screen/state, text-size settings, contrast over every background, actual keyboard/switch operation, screen-reader output, focus entry/return, or announcement timing. The bulk-delete confirmation has not been manually exercised with assistive technology. No current-build accessibility sign-off is available.

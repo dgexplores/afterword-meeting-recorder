@@ -1,17 +1,17 @@
 # Verification status
 
-## Current source: v1.2.31
+## Current source: v1.2.32
 
-Version 1.2.31 (Android versionCode 44 / iOS build 44) adds a persistent review warning and startup notice for recordings recovered after an unexpected close. Sharing and export actions for a recovered meeting remain blocked until the user acknowledges reviewing its audio and transcript; this is a self-attestation, not verified proof of review. It also adds startup cleanup for abandoned team-handoff text exports left in cache if the app is killed during sharing. It retains the v1.2.28 48-point minimum for the listed interactive controls and the v1.2.27 visible retry status for interrupted meeting deletion. See [candidate notes](CANDIDATE_1.2.31.md).
+Version 1.2.32 (Android versionCode 45 / iOS build 45) adds VoiceOver modal isolation semantics to shared sheets. This source-level accessibility improvement needs physical-device screen-reader validation. It retains the persistent review warning and startup notice for recordings recovered after an unexpected close. Sharing and export actions for a recovered meeting remain blocked until the user acknowledges reviewing its audio and transcript; this is a self-attestation, not verified proof of review. It also adds startup cleanup for abandoned team-handoff text exports left in cache if the app is killed during sharing. It retains the v1.2.28 48-point minimum for the listed interactive controls and the v1.2.27 visible retry status for interrupted meeting deletion. See [candidate notes](CANDIDATE_1.2.32.md).
 
 - Local build: `npm ci`, Expo Doctor (20/20), `npm run typecheck`, and `npm audit --omit=dev` (0 production dependency vulnerabilities) passed. Automated test suite not run.
-- Android Release APK built and signed with pilot certificate SHA-256 `abd1d014fcaa16027475109368b15e4821deb93ad8b67eac9bea7be563e6d411`; package `com.afterword.meetings`, versionName 1.2.31, versionCode 44. APK SHA-256: `7c0bfc1be6e9f292083cd6397f0162989b017aec3e4e15554039c8edd56849cb`.
-- APK saved to `~/Downloads/Afterword-Android-1.2.31.apk`. Static APK verification checks checksum, signature, alignment, package/version, permissions, and required bundle copy. No Android emulator was launched. There is no physical Android device connected, so no install or phone runtime validation has occurred.
-- iOS Simulator Release archive built and signed; it has not been installed or launched. Bundle `com.afterword.meetings`, version 1.2.31/build 44. ZIP SHA-256: `f26e07db6c381b004d960a63b8934db01e6cdeab75fd49de0e319b21197cd3dc`. It is at `~/Downloads/Afterword-iOS-Simulator-1.2.31.zip` and is for a Mac Simulator only.
+- Android Release APK built and signed with pilot certificate SHA-256 `abd1d014fcaa16027475109368b15e4821deb93ad8b67eac9bea7be563e6d411`; package `com.afterword.meetings`, versionName 1.2.32, versionCode 45. APK SHA-256: `7c0bfc1be6e9f292083cd6397f0162989b017aec3e4e15554039c8edd56849cb`.
+- APK saved to `~/Downloads/Afterword-Android-1.2.32.apk`. Static APK verification checks checksum, signature, alignment, package/version, permissions, and required bundle copy. No Android emulator was launched. There is no physical Android device connected, so no install or phone runtime validation has occurred.
+- iOS Simulator Release archive built and signed; it has not been installed or launched. Bundle `com.afterword.meetings`, version 1.2.32/build 45. ZIP SHA-256: `f26e07db6c381b004d960a63b8934db01e6cdeab75fd49de0e319b21197cd3dc`. It is at `~/Downloads/Afterword-iOS-Simulator-1.2.32.zip` and is for a Mac Simulator only.
 - iPhoneOS arm64 Release target compiled with code signing disabled, minimum iOS 16.4. This does not produce an installable iPhone app. No Apple team identity or provisioning profile is configured.
 - CI workflow parses and passes actionlint 1.7.12 when suppressing that linter build's stale unknown-label warning for `xcode-27`; GitHub documents `xcode-27` as a supported hosted runner label. The workflow compiles/packages the iOS simulator-target app without booting a simulator.
-- Manifest and verifier: `dist/afterword-v1.2.31-engineering-candidate/SHA256SUMS.txt` and `tools/verify-v1.2.31-artifacts.sh`. Run the verifier before transferring either artifact.
-- Build provenance is in [BUILD_PROVENANCE_1.2.31.md](BUILD_PROVENANCE_1.2.31.md). Source revision is recorded there.
+- Manifest and verifier: `dist/afterword-v1.2.32-engineering-candidate/SHA256SUMS.txt` and `tools/verify-v1.2.32-artifacts.sh`. Run the verifier before transferring either artifact.
+- Build provenance is in [BUILD_PROVENANCE_1.2.32.md](BUILD_PROVENANCE_1.2.32.md). Source revision is recorded there.
 
 ## Organization gates
 

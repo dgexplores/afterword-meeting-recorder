@@ -54,7 +54,7 @@ export function Sheet({ title, close, children }: { title: string; close: () => 
   const reduced = useContext(ReduceMotion);
   return <Modal transparent animationType={reduced ? "none" : "slide"} onRequestClose={close}>
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
-    <SafeAreaView style={s.overlay} edges={['bottom']}>
+    <SafeAreaView style={s.overlay} edges={['bottom']} accessibilityViewIsModal>
       <Pressable style={s.backdrop} onPress={close} accessible={false} />
       <View style={s.sheet}>
         <View style={s.row}><Text accessibilityRole="header" style={s.sectionTitle}>{title}</Text>

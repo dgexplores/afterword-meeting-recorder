@@ -1,6 +1,6 @@
 {
   "name": "meeting-recorder",
-  "version": "1.2.31",
+  "version": "1.2.32",
   "private": true,
   "main": "index.ts",
   "scripts": {

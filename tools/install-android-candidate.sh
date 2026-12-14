@@ -2,10 +2,10 @@
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-candidate_dir="$repo_root/dist/afterword-v1.2.31-engineering-candidate"
-apk="$candidate_dir/Afterword-Android-1.2.31.apk"
+candidate_dir="$repo_root/dist/afterword-v1.2.32-engineering-candidate"
+apk="$candidate_dir/Afterword-Android-1.2.32.apk"
 manifest="$candidate_dir/SHA256SUMS.txt"
-expected_version_code='44'
+expected_version_code='45'
 apk_sha256='7c0bfc1be6e9f292083cd6397f0162989b017aec3e4e15554039c8edd56849cb'
 
 if ! command -v adb >/dev/null 2>&1; then
@@ -17,13 +17,13 @@ if ! command -v shasum >/dev/null 2>&1; then
   exit 1
 fi
 if [[ ! -s "$apk" || ! -s "$manifest" ]]; then
-  echo 'The local v1.2.31 candidate APK or checksum manifest is missing.' >&2
+  echo 'The local v1.2.32 candidate APK or checksum manifest is missing.' >&2
   exit 1
 fi
 
-manifest_hash="$(awk '{ filename = $2; sub(/^\.\//, "", filename) } filename == "Afterword-Android-1.2.31.apk" { print $1 }' "$manifest")"
+manifest_hash="$(awk '{ filename = $2; sub(/^\.\//, "", filename) } filename == "Afterword-Android-1.2.32.apk" { print $1 }' "$manifest")"
 if [[ "$manifest_hash" != "$apk_sha256" ]]; then
-  echo 'The checksum manifest does not match the pinned v1.2.31 APK.' >&2
+  echo 'The checksum manifest does not match the pinned v1.2.32 APK.' >&2
   exit 1
 fi
 actual_hash="$(shasum -a 256 "$apk" | awk '{ print $1 }')"
@@ -61,7 +61,7 @@ if [[ "$is_emulator" == '1' ]]; then
 fi
 
 printf 'Verified candidate SHA-256: %s\n' "$actual_hash"
-printf 'Installing Afterword 1.2.31 (versionCode %s) on USB device %s with an in-place update.\n' "$expected_version_code" "$device"
+printf 'Installing Afterword 1.2.32 (versionCode %s) on USB device %s with an in-place update.\n' "$expected_version_code" "$device"
 echo 'No uninstall or data wipe will be attempted.'
 adb -s "$device" install -r "$apk"
 echo 'Install completed. Open Afterword on the phone and use synthetic samples only.'

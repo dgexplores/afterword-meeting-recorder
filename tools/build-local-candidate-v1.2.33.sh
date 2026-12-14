@@ -35,7 +35,7 @@ fi
 npx expo-doctor
 npm run typecheck
 npm test
-npm audit --omit=dev
+npm audit
 
 npx expo prebuild --clean --platform android
 key_password="$(security find-generic-password -a afterword-pilot -s com.afterword.android.keystore-password -w)"

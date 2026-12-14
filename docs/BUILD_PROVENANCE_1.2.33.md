@@ -2,7 +2,7 @@
 
 ## Source and build
 
-- Source commit: will be recorded after the candidate documentation commit is pushed.
+- Source commit: 4dfca17 (candidate source snapshot; provenance documents this snapshot).
 - Source version: 1.2.33; Android versionCode 46; iOS build 46.
 - Change: add a confirmed bulk-delete action for saved meetings, preserving synthetic samples, the local profile, and participant names while reusing durable audio-deletion tombstones.
 - `npm ci`, Expo Doctor (20/20), `npm run typecheck`, and `npm audit --omit=dev` (0 vulnerabilities) passed. Expo public-config validation confirmed version 1.2.33, Android versionCode 46, and iOS build 46. Shell syntax and diff checks passed.

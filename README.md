@@ -42,7 +42,7 @@ Model source, licence, and training-data review: [model governance](docs/MODEL_G
 | Path | Purpose |
 | --- | --- |
 | `src/` | Expo app screens, recording, transcript playback, local storage and motion/accessibility. |
-| `server/` | Earlier optional processor and synthetic fixtures; the app does not require it. |
+| `server/` | Legacy optional processor and synthetic fixtures; the app does not require it. See [service limits](server/README.md) before running it. |
 | `assets/` | Synthetic demo meeting audio and app artwork. |
 | `tools/fixtures/` | Public FLEURS Hindi audio used only by iOS CI smoke; it is not bundled into the app. |
 | `docs/` | Pilot boundaries, pitch brief, screenshots, video and release guidance. |

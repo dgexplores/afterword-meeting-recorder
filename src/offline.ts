@@ -11,6 +11,7 @@ import { actionId, type Meeting, type TranscriptionLanguage, type Turn } from '.
 import { decryptAudioToCache } from './secureAudio';
 import { summarize } from './summarize';
 import { runCleanupSteps, throwIfAborted } from './offlineCancellation.mjs';
+import { unalignedWindows } from './transcriptWindows.mjs';
 
 const modelId = 'afterword_offline_model_pack';
 const modelRoot = new Directory(Paths.document, 'AfterwordOfflineModels');
@@ -222,26 +223,6 @@ function speakerForWindow(start: number, end: number, segments: DiarizationSegme
   const activeDuration = ranked.reduce((sum, [, duration]) => sum + duration, 0);
   if (!ranked.length || ranked[0][1] / activeDuration < 0.7) return 'unknown';
   return `speaker-${ranked[0][0]}`;
-}
-
-function removeChunkOverlap(chunks: OfflineRecognizerChunk[]) {
-  const normalized = (word: string) => word.toLocaleLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, '');
-  return chunks.map((chunk, index) => {
-    if (!index) return chunk;
-    const priorWords = chunks[index - 1].text.split(/\s+/u);
-    const currentWords = chunk.text.split(/\s+/u);
-    const maxOverlap = Math.min(20, priorWords.length, currentWords.length);
-    let overlap = 0;
-    for (let count = maxOverlap; count >= 3; count--) {
-      const suffix = priorWords.slice(-count).map(normalized);
-      const prefix = currentWords.slice(0, count).map(normalized);
-      if (suffix.every((word, wordIndex) => word && word === prefix[wordIndex])) {
-        overlap = count;
-        break;
-      }
-    }
-    return overlap ? { ...chunk, text: currentWords.slice(overlap).join(' ') } : chunk;
-  });
 }
 
 function wordsFromChunks(chunks: OfflineRecognizerChunk[], overlapSeconds: number, maxTokensPerSecond: number) {
@@ -475,28 +456,30 @@ export async function processMeetingOffline(meeting: Meeting, language: Transcri
       speaker: speakerAt(word.start, diarization, meeting.participants?.length ?? 0),
     }));
     const turns = turnsFromWords(spokenWords, meeting.id, diarization);
-    // If the model didn't return token alignment, retain its decoded text as an
-    // untimed review turn instead of discarding recognized speech.
-    if (!turns.length) {
-      const fallbackRows = useShruti
-        ? shrutiWindows.map(window => ({ start: window.start, end: Math.min(meeting.duration, window.start + 30), text: window.result.text }))
-        : (useShrutiMoonshine ? removeChunkOverlap(chunks) : chunks).map(chunk => ({ start: chunk.start, end: chunk.end, text: chunk.text }));
-      const fallback = fallbackRows.filter(chunk => chunk.text.trim()).map((chunk, index) => {
-        const text = chunk.text.trim();
-        const segment = diarization.find(item => item.start < chunk.end && item.end > chunk.start);
-        return {
-          id: `${meeting.id}-offline-${index}`,
-          start: chunk.start,
-          end: chunk.end,
-          speaker: useShrutiMoonshine
-            ? speakerForWindow(chunk.start, chunk.end, diarization, meeting.participants?.length ?? 0)
-            : segment ? `speaker-${segment.speaker}` : 'unknown',
-          text,
-          unclearWords: [{ from: 0, to: text.length }],
-        } satisfies Turn;
+    // Preserve each unaligned window even when other windows have usable word
+    // timings. Window-level timings can overlap adjacent turns, so mark the
+    // whole text for review instead of inventing word timestamps.
+    const windows = useShruti
+      ? shrutiWindows.map(window => ({
+          start: window.start,
+          end: meeting.duration > 0 ? Math.min(meeting.duration, window.start + 30) : window.start + 30,
+          text: window.result.text ?? '',
+          aligned: !!window.result.words?.some(word => word.word?.trim()),
+        }))
+      : chunks.map(chunk => ({
+          start: chunk.start, end: chunk.end, text: chunk.text,
+          aligned: !!timedWords(chunk.tokens ?? [], chunk.timestamps ?? [], chunk.start, chunk.end, chunk.text)?.length,
+        }));
+    for (const window of unalignedWindows(windows)) {
+      turns.push({
+        id: `${meeting.id}-unaligned-${window.index}`,
+        start: window.start, end: window.end,
+        speaker: speakerForWindow(window.start, window.end, diarization, meeting.participants?.length ?? 0),
+        text: window.text,
+        unclearWords: [{ from: 0, to: window.text.length }],
       });
-      turns.push(...fallback);
     }
+    turns.sort((a, b) => a.start - b.start);
     if (!turns.length) throw new Error('No speech was recognized. The audio is still saved; check microphone quality or choose another language hint.');
     return { turns, summary: summarize(turns), detectedLanguage };
   } finally {

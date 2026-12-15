@@ -21,6 +21,9 @@ case "$audience" in
     : "${AFTERWORD_ORG_KEY_PASSWORD:?Set the signing key password securely}"
     : "${AFTERWORD_ORG_CERT_SHA256:?Set the approved Android certificate SHA-256}"
     [[ "$AFTERWORD_ORG_CERT_SHA256" =~ ^[0-9a-f]{64}$ ]] || { echo 'Invalid certificate digest.' >&2; exit 1; }
+    [[ "$AFTERWORD_ORG_CERT_SHA256" != 'abd1d014fcaa16027475109368b15e4821deb93ad8b67eac9bea7be563e6d411' ]] || {
+      echo 'Organization builds require a distinct institute signing certificate.' >&2; exit 1;
+    }
     export EXPO_PUBLIC_ACCESS_MODE=organization
     key_store="$AFTERWORD_ORG_KEYSTORE_PATH"
     # Keep signing passwords out of npm and Expo child-process environments.

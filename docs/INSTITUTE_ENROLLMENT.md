@@ -34,7 +34,7 @@ Set `AFTERWORD_ORG_KEYSTORE_PATH`, `AFTERWORD_ORG_KEYSTORE_PASSWORD`, `AFTERWORD
 bash tools/build-organization-candidate-v1.2.40.sh
 ```
 
-The build validates the public key, signs Android using the supplied key, checks the certificate and confirms the configured public key is present in both bundles. Record the artifact hashes and signing certificate in the institute release record. The verification is static. Physical-device tests and institute approval are still required. Configure Apple team signing and an approved iPhone distribution method separately.
+The organization build uses `com.afterword.meetings.institute` as its Android application ID and iOS bundle ID, separate from the demo sandbox. The build requires a distinct institute Android signing certificate, validates the public key, signs Android using the supplied key, checks the certificate and confirms the configured public key is present in both bundles. Register the institute bundle ID with the Apple team before signing an iPhone build. Record the artifact hashes and signing certificate in the institute release record. The verification is static. Physical-device tests and institute approval are still required. Configure Apple team signing and an approved iPhone distribution method separately.
 
 ## Enroll a device
 

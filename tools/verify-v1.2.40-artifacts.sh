@@ -4,9 +4,10 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 audience="${AFTERWORD_BUILD_AUDIENCE:-demo}"
 case "$audience" in
-  demo) suffix=engineering-candidate ;;
+  demo) suffix=engineering-candidate; package_id=com.afterword.meetings ;;
   organization)
     suffix=organization-candidate
+    package_id=com.afterword.meetings.institute
     : "${AFTERWORD_ORG_CERT_SHA256:?Set the approved Android certificate SHA-256}"
     : "${EXPO_PUBLIC_ORG_ID:?Set the institute ID}"
     : "${EXPO_PUBLIC_ORG_PUBLIC_KEY:?Set the institute public key}" ;;
@@ -55,7 +56,7 @@ verify_android_apk() {
   [[ "$cert_sha" == "$expected_cert_sha" ]] || { echo "$label signing certificate does not match the pilot certificate." >&2; exit 1; }
   "$build_tools/zipalign" -c 4 "$apk" >/dev/null
   badging="$("$build_tools/aapt" dump badging "$apk")"
-  grep -Fq "package: name='com.afterword.meetings' versionCode='53' versionName='1.2.40'" <<< "$badging"
+  grep -Fq "package: name='$package_id' versionCode='53' versionName='1.2.40'" <<< "$badging"
   permissions="$("$build_tools/aapt" dump permissions "$apk")"
   for forbidden in INTERNET SYSTEM_ALERT_WINDOW READ_EXTERNAL_STORAGE WRITE_EXTERNAL_STORAGE; do
     if grep -Fq "android.permission.$forbidden" <<< "$permissions"; then
@@ -96,7 +97,7 @@ ditto -x -k "$simulator_zip" "$temp_dir"
 simulator_app="$temp_dir/Afterword.app"
 test -d "$simulator_app" || { echo 'Simulator archive does not contain Afterword.app.' >&2; exit 1; }
 codesign --verify --deep --strict "$simulator_app"
-[[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$simulator_app/Info.plist")" == 'com.afterword.meetings' ]]
+[[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$simulator_app/Info.plist")" == "$package_id" ]]
 [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$simulator_app/Info.plist")" == '1.2.40' ]]
 [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$simulator_app/Info.plist")" == '53' ]]
 node - "$simulator_app/main.jsbundle" <<'NODE'

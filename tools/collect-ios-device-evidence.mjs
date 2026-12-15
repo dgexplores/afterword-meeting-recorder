@@ -8,12 +8,18 @@ import { parseArgs } from 'node:util';
 export function collectIosEvidence(devicectl, expected) {
   const list = devicectl(['list', 'devices', '--json-output', '-', '--quiet']);
   if (!Array.isArray(list?.result?.devices)) throw new Error('Unexpected device list.');
-  const connected = list.result.devices.filter(d => d?.connectionProperties?.tunnelState === 'connected' &&
-    d?.hardwareProperties?.reality !== 'simulated');
+  // Current Xcode exposes properties.*. Older versions use the legacy fields.
+  const normalized = list.result.devices.map(device => ({
+    identifier: device?.identifier,
+    hardware: device?.properties?.hardware ?? device?.hardwareProperties,
+    connection: device?.properties?.connection ?? device?.connectionProperties,
+    software: device?.properties?.software ?? device?.deviceProperties,
+  }));
+  const connected = normalized.filter(d => (d.connection?.state ?? d.connection?.tunnelState) === 'connected' &&
+    d.hardware?.reality !== 'simulated');
   if (connected.length !== 1) throw new Error('Connect exactly one paired physical iPhone over USB.');
   const device = connected[0];
-  const hardware = device.hardwareProperties;
-  const connection = device.connectionProperties;
+  const { hardware, connection } = device;
   if (hardware?.reality !== 'physical' || hardware?.platform !== 'iOS' || hardware?.deviceType !== 'iPhone' ||
       connection?.transportType !== 'wired' || connection?.pairingState !== 'paired' || !device.identifier) {
     throw new Error('Connect exactly one paired physical iPhone over USB.');
@@ -27,7 +33,7 @@ export function collectIosEvidence(devicectl, expected) {
   return {
     collectedAt: new Date().toISOString(), audience: expected.audience, bundleId: expected.bundleId,
     usbPhysicalCheck: true, model: hardware.marketingName ?? null,
-    iosVersion: device.deviceProperties?.osVersionNumber ?? null,
+    iosVersion: device.software?.osVersionNumber?.stringValue ?? device.software?.osVersionNumber ?? null,
     installed, expected: { version: expected.version, build: expected.build },
     versionMatches: installed?.version === expected.version && installed?.build === expected.build,
     scope: 'Read-only device and app metadata. Signing, passcode policy, recording, playback, consent, recovery, deletion and accessibility require separate checks.',

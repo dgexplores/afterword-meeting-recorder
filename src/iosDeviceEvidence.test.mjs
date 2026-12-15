@@ -37,3 +37,25 @@ test('missing or mismatched installed builds do not pass', () => {
     assert.equal(collectIosEvidence(fixture({ apps }).query, expected).versionMatches, false);
   }
 });
+test('reads current Xcode properties and ignores deprecated fields when present', () => {
+  const device = { identifier: 'PRIVATE_DEVICE_ID',
+    properties: {
+      hardware: { reality: 'physical', platform: 'iOS', deviceType: 'iPhone', marketingName: 'iPhone' },
+      connection: { state: 'connected', transportType: 'wired', pairingState: 'paired' },
+      software: { osVersionNumber: { stringValue: '18.2' } },
+    },
+    hardwareProperties: { reality: 'simulated' },
+  };
+  const query = args => args[0] === 'list' ? { result: { devices: [device] } } :
+    { result: { apps: [{ bundleIdentifier: expected.bundleId, version: expected.version, bundleVersion: expected.build }] } };
+  const report = collectIosEvidence(query, expected);
+  assert.equal(report.iosVersion, '18.2');
+  assert.equal(report.versionMatches, true);
+  assert.doesNotMatch(JSON.stringify(report), /PRIVATE_/);
+});
+test('rejects a simulated device even when deprecated fields claim physical', () => {
+  const device = { identifier: 'PRIVATE_DEVICE_ID',
+    properties: { hardware: { reality: 'simulated' }, connection: { state: 'connected' } },
+    hardwareProperties: { reality: 'physical' }, connectionProperties: { tunnelState: 'connected' } };
+  assert.throws(() => collectIosEvidence(() => ({ result: { devices: [device] } }), expected));
+});

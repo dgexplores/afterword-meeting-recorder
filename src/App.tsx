@@ -11,6 +11,7 @@ import { assertEncryptedAudio, encryptAudioFile, removeDecryptedAudioCache } fro
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { EnrollmentBoundary, isDemoBuild } from './EnrollmentBoundary';
 import { ActionRow, Detail, type DetailTab, type Jump } from './Detail';
 import { actionId, clock, speakerName, type Highlight, type Meeting, type Reference, type TranscriptionLanguage, type Turn } from './model';
 import { parseRetentionDays, retentionReviewQueue } from './retention.mjs';
@@ -88,10 +89,10 @@ function unicodeWordErrorRate(reference: string, hypothesis: string) {
 
 export default function App() {
   const reduced = useSystemReduceMotion();
-  return <SafeAreaProvider><ReduceMotion.Provider value={reduced}><StatusBar barStyle="dark-content" /><Workspace /></ReduceMotion.Provider></SafeAreaProvider>;
+  return <SafeAreaProvider><ReduceMotion.Provider value={reduced}><StatusBar barStyle="dark-content" /><EnrollmentBoundary>{(onWorkActiveChange, accessEnding, identity) => <Workspace onWorkActiveChange={onWorkActiveChange} accessEnding={accessEnding} identity={identity} />}</EnrollmentBoundary></ReduceMotion.Provider></SafeAreaProvider>;
 }
 
-function Workspace() {
+function Workspace({ onWorkActiveChange, accessEnding, identity }: { onWorkActiveChange: (active: boolean) => void; accessEnding: boolean; identity?: { org: string; member: string } }) {
   const [meetings, setMeetings] = useState<Meeting[]>([]);
   const [ready, setReady] = useState(false);
   const [loadingLibrary, setLoadingLibrary] = useState(true);
@@ -159,6 +160,9 @@ function Workspace() {
   }, []);
   const current = meetings.find(item => item.id === route?.meetingId);
   const capturing = recording.phase !== 'idle';
+  useEffect(() => {
+    onWorkActiveChange(capturing || recording.busy || !!processing);
+  }, [capturing, recording.busy, processing, onWorkActiveChange]);
   const captureTransition = useTransition(capturing, 210);
   const bars = capturing ? waveform.map((_, index) => recording.levels[index - (waveform.length - recording.levels.length)] ?? 0) : waveform.map(height => height / 60);
 
@@ -299,6 +303,7 @@ function Workspace() {
   }
 
   function requestRecording() {
+    if (accessEnding) return Alert.alert('Institute access', 'Renew enrollment before starting another recording.');
     setError('');
     setRecordingConsentConfirmed(false);
     setDialog({ type: 'consent' });
@@ -423,6 +428,7 @@ function Workspace() {
   }
 
   async function shareMeeting(meeting: Meeting, mode: 'brief' | 'transcript' | 'actions' | 'handoff') {
+    if (accessEnding) return Alert.alert('Institute access', 'Renew enrollment before sharing meeting data.');
     if (meeting.recoveredAfterInterruption && !meeting.recoveryReviewedAt) {
       Alert.alert('Review the recovered recording first', 'Listen to the recovered audio and check the transcript before sharing any notes.');
       return;
@@ -465,6 +471,7 @@ function Workspace() {
   }
 
   async function process(meeting: Meeting) {
+    if (accessEnding) return Alert.alert('Institute access', 'Renew enrollment before processing another meeting.');
     if (job.current) return;
     setError('');
     const confirmed = await new Promise<boolean>(resolve => Alert.alert(
@@ -766,6 +773,9 @@ function Workspace() {
       <Text style={[s.bodyText, s.fill, { color: color.red }]}>{error}</Text>
       <IconButton icon="close" label="Dismiss message" action={() => setError('')} />
     </View> : null}
+    {accessEnding && <View accessibilityRole="alert" style={styles.error}>
+      <Text style={[s.bodyText, s.fill, { color: color.red }]}>Institute access needs renewal. Finish saving your current work, then request a new enrollment code.</Text>
+    </View>}
     {!ready ? <View style={s.content}><Text style={s.sectionTitle}>Meeting library</Text>
       {loadingLibrary ? <><ActivityIndicator color={color.purple} /><Text style={s.muted}>Checking and protecting saved recordings on this device…</Text></> :
         <Button label="Retry" action={() => void load()} />}</View> : !profile ? <ScrollView contentContainerStyle={[s.content, { flexGrow: 1, justifyContent: 'center' }]}>
@@ -807,6 +817,7 @@ function Workspace() {
           </View>
           <View style={{ gap: 6, paddingTop: 5 }}>
             <Text accessibilityRole="header" style={s.title}>{home === 'Meetings' ? 'Meeting desk' : 'Follow-ups'}</Text>
+            {isDemoBuild && <Text style={s.small}>Demo build · synthetic data only</Text>}
             <Text style={s.muted}>{home === 'Meetings' ? 'Record a meeting and come back to what matters.' : 'See what needs attention and what’s already done.'}</Text>
           </View>
           {(home === 'Meetings' || capturing) && <View style={styles.hero}>
@@ -1006,6 +1017,10 @@ function Workspace() {
           </View>)}
         </>}
         {dialog.type === 'profile' && <>
+          {identity && <View style={s.card}><Text style={s.fieldLabel}>Institute enrollment</Text>
+            <Text style={s.muted}>{identity.org} · {identity.member}</Text>
+            <Text style={s.small}>Signed enrollment for this installation. The local profile name remains a separate device label.</Text>
+          </View>}
           <Text style={s.muted}>This profile belongs to this device only. It is not a verified institute account and does not grant access to other people’s meetings.</Text>
           <View style={s.field}><Text style={s.fieldLabel}>Your name</Text><TextInput style={s.input} accessibilityLabel="Your name" value={nameInput} onChangeText={setNameInput} maxLength={60} /></View>
           <Button label="Save profile" action={saveProfile} />
@@ -1075,7 +1090,7 @@ function Workspace() {
             <Text style={[s.bodyText, s.fill]}>I've informed everyone and have permission to record this meeting.</Text>
           </Pressable>
           <Button label="Start recording" icon="mic" disabled={!recordingConsentConfirmed || recording.busy}
-            action={() => { if (!recordingConsentConfirmed) return; setDialog(undefined); void recording.start(participants, Date.now()).finally(() => void refreshMicrophonePermission()); }} />
+            action={() => { if (!recordingConsentConfirmed || accessEnding) return; setDialog(undefined); void recording.start(participants, Date.now()).finally(() => void refreshMicrophonePermission()); }} />
         </>}
         {dialog.type === 'share' && <>
           {dialog.meeting.recoveredAfterInterruption && !dialog.meeting.recoveryReviewedAt && <View style={s.card}><Text style={s.fieldLabel}>Review required before sharing</Text><Text style={s.muted}>This recording was recovered after an unexpected close. Listen to the audio and check the transcript, then mark the recovery reviewed in the meeting details.</Text></View>}

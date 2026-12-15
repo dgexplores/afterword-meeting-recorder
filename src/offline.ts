@@ -12,6 +12,7 @@ import { decryptAudioToCache } from './secureAudio';
 import { summarize } from './summarize';
 import { runCleanupSteps, throwIfAborted } from './offlineCancellation.mjs';
 import { unalignedWindows } from './transcriptWindows.mjs';
+import { selectHindiEngine } from './hindiEngine.mjs';
 
 const modelId = 'afterword_offline_model_pack';
 const modelRoot = new Directory(Paths.document, 'AfterwordOfflineModels');
@@ -360,9 +361,12 @@ export async function processMeetingOffline(meeting: Meeting, language: Transcri
       ? new File(whisperEnglishRoot, 'base.en-decoder.int8.onnx') : baseDecoderFile;
     const selectedTokensFile = useShortEnglishModel
       ? new File(whisperEnglishRoot, 'base.en-tokens.txt') : baseTokensFile;
-    const useShruti = useHindiModel && Platform.OS === 'android' && await Converter.isShrutiSupported();
+    const hindiEngine = useHindiModel
+      ? selectHindiEngine(Platform.OS, Platform.OS === 'android' ? await Converter.isShrutiSupported() : false)
+      : undefined;
     throwIfAborted(signal);
-    const useShrutiMoonshine = useHindiModel && Platform.OS === 'ios';
+    const useShruti = hindiEngine === 'cactus';
+    const useShrutiMoonshine = hindiEngine === 'moonshine';
     const maxTokensPerSecond = useHindiModel ? 10 : 6;
     if (!useShruti) {
       if (useShrutiMoonshine) {

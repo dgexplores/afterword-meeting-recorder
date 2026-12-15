@@ -89,13 +89,18 @@ function unicodeWordErrorRate(reference: string, hypothesis: string) {
 
 export default function App() {
   const reduced = useSystemReduceMotion();
-  return <SafeAreaProvider><ReduceMotion.Provider value={reduced}><StatusBar barStyle="dark-content" /><EnrollmentBoundary>{(onWorkActiveChange, accessEnding, identity) => <Workspace onWorkActiveChange={onWorkActiveChange} accessEnding={accessEnding} identity={identity} />}</EnrollmentBoundary></ReduceMotion.Provider></SafeAreaProvider>;
+  return <SafeAreaProvider><ReduceMotion.Provider value={reduced}><StatusBar barStyle="dark-content" /><EnrollmentBoundary>{(onWorkActiveChange, accessEnding, identity, renew) => <Workspace onWorkActiveChange={onWorkActiveChange} accessEnding={accessEnding} identity={identity} renew={renew} />}</EnrollmentBoundary></ReduceMotion.Provider></SafeAreaProvider>;
 }
 
-function Workspace({ onWorkActiveChange, accessEnding, identity }: { onWorkActiveChange: (active: boolean) => void; accessEnding: boolean; identity?: { org: string; member: string } }) {
+function Workspace({ onWorkActiveChange, accessEnding, identity, renew }: {
+  onWorkActiveChange: (active: boolean) => void; accessEnding: boolean; identity?: { org: string; member: string };
+  renew?: (code: string) => string | undefined;
+}) {
   const [meetings, setMeetings] = useState<Meeting[]>([]);
   const [ready, setReady] = useState(false);
   const [loadingLibrary, setLoadingLibrary] = useState(true);
+  const [renewalCode, setRenewalCode] = useState('');
+  const [renewalMessage, setRenewalMessage] = useState('');
   const [retentionDays, setRetentionDays] = useState<number>();
   const [retentionInput, setRetentionInput] = useState('');
   const [reviewNow, setReviewNow] = useState(Date.now);
@@ -1036,6 +1041,17 @@ function Workspace({ onWorkActiveChange, accessEnding, identity }: { onWorkActiv
           {identity && <View style={s.card}><Text style={s.fieldLabel}>Institute enrollment</Text>
             <Text style={s.muted}>{identity.org} · {identity.member}</Text>
             <Text style={s.small}>Signed enrollment for this installation. The local profile name remains a separate device label.</Text>
+            {renew && <>
+              <TextInput accessibilityLabel="Renewal enrollment code" style={s.input} value={renewalCode} onChangeText={setRenewalCode}
+                autoCapitalize="none" autoCorrect={false} multiline maxLength={1200} placeholder="Paste renewal code" placeholderTextColor={color.muted} />
+              <Button label="Renew institute enrollment" variant="outline" disabled={!renewalCode.trim() || capturing || !!processing || recording.busy}
+                action={() => {
+                  const issue = renew(renewalCode);
+                  setRenewalMessage(issue ?? 'Institute enrollment renewed.');
+                  if (!issue) setRenewalCode('');
+                }} />
+              {!!renewalMessage && <Text accessibilityLiveRegion="polite" style={s.small}>{renewalMessage}</Text>}
+            </>}
           </View>}
           <Text style={s.muted}>This profile belongs to this device only. It is not a verified institute account and does not grant access to other people’s meetings.</Text>
           <View style={s.field}><Text style={s.fieldLabel}>Your name</Text><TextInput style={s.input} accessibilityLabel="Your name" value={nameInput} onChangeText={setNameInput} maxLength={60} /></View>

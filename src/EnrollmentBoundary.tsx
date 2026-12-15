@@ -15,6 +15,7 @@ export const isDemoBuild = mode === 'demo';
 const options = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY };
 const deviceKey = 'afterword.enrollment.device.v1';
 const tokenKey = 'afterword.enrollment.token.v1';
+const memberKey = 'afterword.enrollment.member.v1';
 const seenKey = 'afterword.enrollment.last-seen.v1';
 
 type Access = { kind: 'allowed'; member: string; expires: number } |
@@ -30,7 +31,7 @@ function deviceId() {
   return id;
 }
 
-function readAccess(candidate?: string): Access {
+function readAccess(candidate?: string, expectedMember?: string): Access {
   if (mode !== 'organization' || !validOrganizationConfig(config.orgId, config.publicKey)) {
     return { kind: 'locked', message: 'This build has no valid institute access configuration. Contact your release administrator.' };
   }
@@ -51,6 +52,12 @@ function readAccess(candidate?: string): Access {
       };
       return { kind: 'locked', message: messages[result.reason], device };
     }
+    const assignedMember = SecureStore.getItem(memberKey);
+    if ((expectedMember !== undefined && result.member !== expectedMember) ||
+        (assignedMember !== null && result.member !== assignedMember)) {
+      return { kind: 'locked', message: 'Renewal must be for the same institute member. Ask IT to reassign or wipe the device.', device };
+    }
+    if (assignedMember === null) SecureStore.setItem(memberKey, result.member, options);
     if (candidate !== undefined) SecureStore.setItem(tokenKey, candidate, options);
     if (now > seen + 60) SecureStore.setItem(seenKey, String(now), options);
     return { kind: 'allowed', member: result.member, expires: result.expires };
@@ -60,7 +67,8 @@ function readAccess(candidate?: string): Access {
 }
 
 export function EnrollmentBoundary({ children }: {
-  children: (onWorkActiveChange: (active: boolean) => void, accessEnding: boolean, identity?: { org: string; member: string }) => ReactNode;
+  children: (onWorkActiveChange: (active: boolean) => void, accessEnding: boolean,
+    identity?: { org: string; member: string }, renew?: (code: string) => string | undefined) => ReactNode;
 }) {
   const [access, setAccess] = useState<Access>(() => mode === 'demo'
     ? { kind: 'allowed', member: 'demo', expires: 0 } : readAccess());
@@ -73,9 +81,17 @@ export function EnrollmentBoundary({ children }: {
     const subscription = AppState.addEventListener('change', state => { if (state === 'active') check(); });
     return () => { clearInterval(timer); subscription.remove(); };
   }, []);
+  function renew(value: string): string | undefined {
+    if (mode !== 'organization' || access.kind !== 'allowed' || workActive) return 'Finish active work before renewing enrollment.';
+    const next = readAccess(value.trim(), access.member);
+    if (next.kind !== 'allowed') return next.message;
+    setAccess(next);
+    return undefined;
+  }
   if (access.kind === 'allowed' || workActive) {
-    return <>{children(setWorkActive, access.kind === 'locked', mode === 'organization' && access.kind === 'allowed'
-      ? { org: config.orgId, member: access.member } : undefined)}</>;
+    const identity = mode === 'organization' && access.kind === 'allowed'
+      ? { org: config.orgId, member: access.member } : undefined;
+    return <>{children(setWorkActive, access.kind === 'locked', identity, identity ? renew : undefined)}</>;
   }
   return <SafeAreaView style={s.body}>
     <View style={[s.content, { flex: 1, justifyContent: 'center' }]}>

@@ -1,0 +1,18 @@
+{
+  "source": "bad4748640ea1975fbbc709aeac1ac9021c549ae",
+  "audience": "synthetic organization test only",
+  "organization": "TEST-INSTITUTE-ONLY",
+  "issuer": "ephemeral public key; private key discarded",
+  "androidCertificate": "pilot signing certificate used only for local test",
+  "staticVerification": "passed",
+  "nativeBuilds": [
+    "Android release",
+    "iOS Simulator release",
+    "unsigned iPhoneOS arm64"
+  ],
+  "artifacts": {
+    "Afterword-Android-1.2.40.apk": "4a2e50c3ba987eac24af7f9e53fe818aebf3d8782480f2447b3b192520cac40f",
+    "Afterword-iOS-Simulator-1.2.40.zip": "622721c8bfa2b4c7145ebffcc69fb35665ae1d5b418c57ead00f3c1f2f620e9e"
+  },
+  "limitations": "Native runtime not tested. Subsequent source adds renewal UI and member persistence. Test artifacts removed to prevent distribution."
+}

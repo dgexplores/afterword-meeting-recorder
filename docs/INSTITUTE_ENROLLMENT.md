@@ -48,7 +48,7 @@ node tools/issue-enrollment.mjs --key /secure/location/afterword-issuer.pem \\
 ```
 
 4. Deliver the code privately to the verified member. Paste it into the activation screen. The app checks the signature, institute, installation ID, expiry and a locally recorded clock high-water mark before opening the library.
-5. Renew before expiry by issuing a new code for the same installation ID. An expired session locks after any active recording or processing completes. The app blocks new recordings and sharing during that completion window.
+5. Renew before expiry in Profile & privacy by pasting a new code for the same member and installation ID. A different member cannot take over the local library through renewal. An expired session locks after any active recording or processing completes. The app blocks new recordings and sharing during that completion window.
 
 There is no online revocation list. A removed member may retain access until the code expires or IT wipes the managed device. The clock check is a local deterrent and cannot protect a compromised device. A reinstall may retain Keychain items on iOS. Secure-store loss can require re-enrollment and can also make the existing encrypted library inaccessible. Follow the institute's device-return and wipe procedure. Enrollment is separate from backup, consent and retention approval.
 

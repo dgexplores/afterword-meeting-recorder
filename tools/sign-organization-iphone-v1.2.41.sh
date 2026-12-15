@@ -47,5 +47,18 @@ codesign --verify --deep --strict "$app"
 security cms -D -i "$app/embedded.mobileprovision" > "$scratch/profile.plist"
 [[ "$(/usr/libexec/PlistBuddy -c 'Print :TeamIdentifier:0' "$scratch/profile.plist")" == "$AFTERWORD_APPLE_TEAM_ID" ]]
 codesign -d --verbose=4 "$app" 2>&1 | grep -Fq "TeamIdentifier=$AFTERWORD_APPLE_TEAM_ID"
+codesign -d --entitlements :- "$app" > "$scratch/entitlements.plist" 2>/dev/null
+codesign -d --extract-certificates "$scratch/signing-cert-" "$app" 2>/dev/null
+python3 tools/verify-ios-provisioning.py --profile "$scratch/profile.plist" \
+  --entitlements "$scratch/entitlements.plist" --certificate "$scratch/signing-cert-0" \
+  --team "$AFTERWORD_APPLE_TEAM_ID" --bundle com.afterword.meetings.institute
+node --input-type=module - "$app/main.jsbundle" <<'NODECHECK'
+import { readFileSync } from 'node:fs';
+const bundle = readFileSync(process.argv[2]);
+const text = bundle.toString('utf8') + bundle.toString('utf16le');
+for (const value of [process.env.EXPO_PUBLIC_ORG_ID, process.env.EXPO_PUBLIC_ORG_PUBLIC_KEY]) {
+  if (!value || !text.includes(value)) throw new Error('Signed IPA is missing institute configuration.');
+}
+NODECHECK
 shasum -a 256 "$ipa" > "$out/SHA256SUMS.txt"
 echo "Signed internal-distribution IPA verified at $ipa. No upload or device launch was performed."

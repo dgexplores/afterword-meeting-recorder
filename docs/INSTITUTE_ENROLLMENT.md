@@ -65,3 +65,7 @@ bash tools/sign-organization-iphone-v1.2.41.sh
 The script verifies the exported app signature, bundle ID, version and embedded profile team before writing a checksum. It does not upload or install the IPA. The Apple signing and export path needs validation with the institute's real credentials. Keep the archive and IPA in the approved release store.
 
 If enrollment state is missing while the encrypted library key still exists, the app locks access and directs the user to IT. It will not bind an existing library to a new member. Follow the approved managed-device recovery or wipe procedure.
+
+## Signed iPhone export checks
+
+The internal iPhone export script checks the IPA signature, bundle and build identifiers, team, profile expiration, explicit application identifier, signed team entitlements, and membership of the signing certificate in the provisioning profile. It also checks the JavaScript bundle for the configured institute ID and public key. The script exports locally and does not upload or install the app. These checks have fixture coverage for the profile validator. A real signed export and physical-device validation remain necessary.

@@ -5,11 +5,11 @@ import { openDatabaseSync } from 'expo-sqlite';
 import { assertEncryptedAudio, encryptAudioFile, removeDecryptedAudioCache } from './secureAudio';
 import type { Meeting } from './model';
 import { earlierSample, sample } from './sample';
+import { databaseKeyStoreKey } from './localKeyNames.mjs';
 import { parseRetentionDays } from './retention.mjs';
 import { isTemporaryArtifact } from './temporaryArtifacts.mjs';
 
 let database: ReturnType<typeof openDatabaseSync> | undefined;
-const databaseKeyStoreKey = 'afterword.database.encryption-key.v1';
 const plaintextDatabaseName = 'afterword.db';
 const encryptedDatabaseName = 'afterword-secure.db';
 const databaseFileSuffixes = ['', '-wal', '-shm', '-journal'];

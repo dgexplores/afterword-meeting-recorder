@@ -8,7 +8,7 @@ Android versionCode and iOS build are 55. The organization build checks enrollme
 - The signed universal Android APK and iOS Simulator-target ZIP passed static artifact checks. The unsigned iPhoneOS arm64 target compiled. No app, emulator, simulator or physical phone was launched.
 - Android SHA-256 is `f608bd198bec04a53acd9893beea4c42079479839bda36a364063f5bc77e32c2`.
 - iOS Simulator ZIP SHA-256 is `63c32e6000bbdd3647bd6b9d478bed191c3dd89ad5725cfceeb15faa7731fe7e`. It cannot be installed on an iPhone.
-- The prior v1.2.41 synthetic [organization build test](evidence/organization-build-test-v1.2.41.json) verified separate application IDs, a distinct signing certificate and public-key inclusion on both native targets. Test artifacts and keys were removed. Signed iPhone export remains unverified without institute credentials.
+- The v1.2.42 synthetic [organization build test](evidence/organization-build-test-v1.2.42.json) verified separate application IDs, a distinct signing certificate and public-key inclusion on both native targets. Test artifacts and keys were removed. Signed iPhone export remains unverified without institute credentials.
 - GitHub hosted jobs remain blocked before startup by account billing limits. No release was published.
 - Run `tools/verify-v1.2.42-artifacts.sh` before transferring the candidate. See [build provenance](BUILD_PROVENANCE_1.2.42.md) and [historical evidence](VERIFICATION_1.2.36.md).
 

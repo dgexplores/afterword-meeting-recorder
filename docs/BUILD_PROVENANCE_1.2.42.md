@@ -4,7 +4,7 @@ Application source revision `5af71ee7e5757e77ded41f29e362beddd3b61f1b` was built
 
 Android versionCode and iOS build are 55. Locked dependencies, Expo Doctor, TypeScript, 46 automated tests and dependency audit passed. The signed universal Android APK and signed iOS Simulator-target ZIP passed static checks. The unsigned iPhoneOS arm64 target compiled.
 
-No emulator, simulator or phone was launched. The iOS ZIP is not installable on an iPhone. Organization signing, signed iPhone export and physical-device validation remain unverified. The earlier synthetic organization build test applies to v1.2.41 only.
+No emulator, simulator or phone was launched. The iOS ZIP is not installable on an iPhone. Organization signing, signed iPhone export and physical-device validation remain unverified. The [synthetic organization build test](evidence/organization-build-test-v1.2.42.json) also passed native builds and static verification with temporary credentials. Its artifacts and private keys were removed.
 
 | Artifact | SHA-256 |
 | --- | --- |

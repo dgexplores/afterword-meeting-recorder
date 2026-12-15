@@ -21,8 +21,8 @@ if [[ "$verification_mode" != 'pinned' && "$verification_mode" != '--verify-rebu
 fi
 universal_apk="$candidate_dir/Afterword-Android-1.2.41.apk"
 simulator_zip="$candidate_dir/Afterword-iOS-Simulator-1.2.41.zip"
-expected_universal_sha='ea5e37d6e13a16e23a81b0dc316322f16fdd940b1fc413e2b26a567caacc74cd'
-expected_ios_sha='366f13cfeebd57279624fd5d2e5c261551f06de3ce8435ea6a3e7ea8df96c676'
+expected_universal_sha='e9fefd7836b38188ba4ad36c88452dfbb182be247897d9d5a038449c40cd0966'
+expected_ios_sha='51aa3fc8e55eb8fd71f220679923cbd4ef3fde7a6935894694ebf12f22270318'
 expected_cert_sha='abd1d014fcaa16027475109368b15e4821deb93ad8b67eac9bea7be563e6d411'
 if [[ "$audience" == organization ]]; then
   [[ "$verification_mode" == '--verify-rebuild' ]] || { echo 'Organization builds require a separately recorded release hash and --verify-rebuild.' >&2; exit 2; }

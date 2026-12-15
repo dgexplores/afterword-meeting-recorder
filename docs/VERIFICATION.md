@@ -1,16 +1,16 @@
 # Verification status
 
-## Current source for v1.2.40
+## Current source for v1.2.41
 
-Android versionCode and iOS build are 53. The organization build supports signed offline enrollment and same-member renewal. The demo build is unrestricted and is for synthetic data only.
+Android versionCode and iOS build are 54. The organization build checks enrollment state against the existing library key and fails closed on inconsistent storage. The demo build is unrestricted and is for synthetic data only.
 
-- The [clean source report](evidence/local-ci-4b3c37b.json) covers TypeScript, Expo Doctor, full dependency audit and all 31 automated tests. Playback lifecycle tests use simulated callbacks.
+- The [clean source report](evidence/local-ci-a9fa46a.json) covers TypeScript, Expo Doctor, full dependency audit and all 35 automated tests. Enrollment tests exercise simulated secure-store failures, missing assignments, renewal and clock rollback. Playback lifecycle tests use simulated callbacks.
 - The signed universal Android APK and iOS Simulator-target ZIP passed static artifact checks. The unsigned iPhoneOS arm64 target compiled. No app, emulator, simulator or physical phone was launched.
-- Android SHA-256 is `ea5e37d6e13a16e23a81b0dc316322f16fdd940b1fc413e2b26a567caacc74cd`.
-- iOS Simulator ZIP SHA-256 is `366f13cfeebd57279624fd5d2e5c261551f06de3ce8435ea6a3e7ea8df96c676`. It cannot be installed on an iPhone.
-- A synthetic [organization build test](evidence/organization-build-test-v1.2.40.json) verified separate application IDs, a distinct signing certificate and public-key inclusion on both native targets. Test artifacts and keys were removed. Signed iPhone export remains unverified without institute credentials.
+- Android SHA-256 is `e9fefd7836b38188ba4ad36c88452dfbb182be247897d9d5a038449c40cd0966`.
+- iOS Simulator ZIP SHA-256 is `51aa3fc8e55eb8fd71f220679923cbd4ef3fde7a6935894694ebf12f22270318`. It cannot be installed on an iPhone.
+- A synthetic [organization build test](evidence/organization-build-test-v1.2.41.json) verified separate application IDs, a distinct signing certificate and public-key inclusion on both native targets. Test artifacts and keys were removed. Signed iPhone export remains unverified without institute credentials.
 - GitHub hosted jobs remain blocked before startup by account billing limits. No release was published.
-- Run `tools/verify-v1.2.40-artifacts.sh` before transferring the candidate. See [build provenance](BUILD_PROVENANCE_1.2.40.md) and [historical evidence](VERIFICATION_1.2.36.md).
+- Run `tools/verify-v1.2.41-artifacts.sh` before transferring the candidate. See [build provenance](BUILD_PROVENANCE_1.2.41.md) and [historical evidence](VERIFICATION_1.2.36.md).
 
 ## Organization gates
 

@@ -780,6 +780,9 @@ function Workspace() {
                   backgroundColor: i % 3 === 0 ? '#D1BFFF' : '#9F83E5', opacity: i < 3 || i > 20 ? 0.45 : 0.9 }]} />)}
             </Animated.View>
             {!capturing && <Text style={styles.heroNote}>Up to 60 minutes · saved on this device · {offlineReadinessLabel(offlineStates[0]?.state.status ?? 'MISSING')}</Text>}
+            {capturing && recording.foregroundOnly && <Text accessibilityLiveRegion="polite" style={styles.heroNote}>
+              Keep Afterword open. Recording pauses when you leave the app.
+            </Text>}
             {capturing ? <View style={s.inline}>
               {(recording.phase === 'recording' || recording.phase === 'paused') && <View style={s.fill}>
                 <Button label={recording.phase === 'paused' ? 'Resume' : 'Pause'} icon={recording.phase === 'paused' ? 'play' : 'pause'}

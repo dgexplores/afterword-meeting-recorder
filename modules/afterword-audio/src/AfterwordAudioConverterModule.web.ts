@@ -9,6 +9,10 @@ class AfterwordAudioConverterModule extends NativeModule<{}> {
   async identifyLanguageFromMonoWav(): Promise<string> {
     throw new Error('Offline language identification is available on Android and iOS only.');
   }
+  async isShrutiSupported(): Promise<boolean> { return false; }
+  async transcribeShruti(): Promise<string> {
+    throw new Error('Offline Hindi transcription is available on Android and iOS only.');
+  }
 }
 
 export default registerWebModule(AfterwordAudioConverterModule, 'AfterwordAudioConverterModule');

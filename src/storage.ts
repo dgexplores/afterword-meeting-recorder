@@ -5,21 +5,30 @@ import { openDatabaseSync } from 'expo-sqlite';
 import { assertEncryptedAudio, encryptAudioFile, removeDecryptedAudioCache } from './secureAudio';
 import type { Meeting } from './model';
 import { earlierSample, sample } from './sample';
+import { databaseKeyStoreKey } from './localKeyNames.mjs';
+import { parseRetentionDays } from './retention.mjs';
+import { isTemporaryArtifact } from './temporaryArtifacts.mjs';
 
 let database: ReturnType<typeof openDatabaseSync> | undefined;
-const databaseKeyStoreKey = 'afterword.database.encryption-key.v1';
 const plaintextDatabaseName = 'afterword.db';
 const encryptedDatabaseName = 'afterword-secure.db';
+const databaseFileSuffixes = ['', '-wal', '-shm', '-journal'];
 
-export type LocalProfile = { name: string; institute: string; email: string };
+export type LocalProfile = { name: string };
 let recordingRecovery: Promise<string | undefined> | undefined;
 
 function removeDatabaseFiles(name: string) {
   const directory = new Directory(Paths.document, 'SQLite');
-  for (const suffix of ['', '-wal', '-shm', '-journal']) {
+  for (const suffix of databaseFileSuffixes) {
     const file = new File(directory, `${name}${suffix}`);
     if (file.exists) file.delete();
   }
+}
+
+function databaseFileState(name: string) {
+  const directory = new Directory(Paths.document, 'SQLite');
+  const files = databaseFileSuffixes.map(suffix => new File(directory, `${name}${suffix}`));
+  return { mainExists: files[0].exists, anyExists: files.some(file => file.exists) };
 }
 
 function sqlLiteral(value: string) {
@@ -35,6 +44,7 @@ function encryptedDatabase(key: string) {
     if (!cipher?.cipher_version) {
       throw new Error('Encrypted local storage is unavailable in this app build. Your existing meetings were not changed.');
     }
+    connection.execSync('PRAGMA secure_delete = ON;');
     return connection;
   } catch (error) {
     connection.closeSync();
@@ -55,42 +65,73 @@ function assertCipherSupport(key: string) {
   }
 }
 
+function assertDatabaseCopiesMatch(
+  oldMeetings: Array<{ id: string; data: string }>,
+  oldPreferences: Array<{ key: string; value: string }>,
+  oldContacts: Array<{ name: string }>,
+  encrypted: ReturnType<typeof openDatabaseSync>,
+) {
+  const tables = encrypted.getFirstSync<{ count: number }>(
+    "SELECT count(*) AS count FROM sqlite_master WHERE type = 'table' AND name IN ('meetings', 'preferences', 'local_contacts')",
+  );
+  if (!tables || tables.count !== 3) throw new Error('The encrypted meeting library could not be verified.');
+  const newMeetings = encrypted.getAllSync<{ id: string; data: string }>('SELECT id, data FROM meetings ORDER BY id');
+  const newPreferences = encrypted.getAllSync<{ key: string; value: string }>('SELECT key, value FROM preferences ORDER BY key');
+  const newContacts = encrypted.getAllSync<{ name: string }>('SELECT name FROM local_contacts ORDER BY name COLLATE NOCASE');
+  if (JSON.stringify(oldMeetings) !== JSON.stringify(newMeetings) ||
+      JSON.stringify(oldPreferences) !== JSON.stringify(newPreferences) ||
+      JSON.stringify(oldContacts) !== JSON.stringify(newContacts)) {
+    throw new Error('The encrypted and older meeting libraries do not match. Both copies were kept so no meeting data is overwritten. Contact support before continuing.');
+  }
+}
+
 function migratePlaintextDatabase(key: string) {
   const sqliteDirectory = new Directory(Paths.document, 'SQLite');
-  const legacy = new File(sqliteDirectory, plaintextDatabaseName);
-  if (!legacy.exists) return;
+  const legacyState = databaseFileState(plaintextDatabaseName);
+  if (!legacyState.anyExists) return;
+  if (!legacyState.mainExists) {
+    throw new Error('The older meeting database is missing but SQLite recovery files remain. They were kept unchanged; contact support before continuing.');
+  }
   const targetFile = new File(sqliteDirectory, encryptedDatabaseName);
+  const targetState = databaseFileState(encryptedDatabaseName);
+  if (targetState.anyExists && !targetState.mainExists) {
+    throw new Error('The encrypted meeting database is missing but SQLite recovery files remain. Both database copies were kept unchanged; contact support before continuing.');
+  }
+  const encryptedAlreadyExists = targetState.mainExists;
   const targetPath = targetFile.uri.replace(/^file:\/\//, '').replace(/'/g, "''");
   const source = openDatabaseSync(plaintextDatabaseName);
   let encrypted: ReturnType<typeof openDatabaseSync> | undefined;
+  let migrationCreatedEncryptedFile = false;
   try {
     source.execSync('PRAGMA wal_checkpoint(TRUNCATE);');
     const oldMeetings = source.getAllSync<{ id: string; data: string }>('SELECT id, data FROM meetings ORDER BY id');
     const oldPreferences = source.getAllSync<{ key: string; value: string }>('SELECT key, value FROM preferences ORDER BY key');
     const oldContacts = source.getAllSync<{ name: string }>('SELECT name FROM local_contacts ORDER BY name COLLATE NOCASE');
-    if (targetFile.exists) targetFile.delete();
+    if (encryptedAlreadyExists) {
+      // A prior launch may have been interrupted after SQLCipher export but
+      // before the plaintext database was removed. Validate both copies and
+      // keep the encrypted copy intact; never replace an existing database.
+      encrypted = encryptedDatabase(key);
+      assertDatabaseCopiesMatch(oldMeetings, oldPreferences, oldContacts, encrypted);
+      encrypted.closeSync();
+      encrypted = undefined;
+      source.closeSync();
+      removeDatabaseFiles(plaintextDatabaseName);
+      return;
+    }
+
+    migrationCreatedEncryptedFile = true;
     source.execSync(`ATTACH DATABASE '${targetPath}' AS encrypted KEY ${sqlLiteral(key)}; SELECT sqlcipher_export('encrypted'); DETACH DATABASE encrypted;`);
     source.closeSync();
     encrypted = encryptedDatabase(key);
-    const tables = encrypted.getFirstSync<{ count: number }>(
-      "SELECT count(*) AS count FROM sqlite_master WHERE type = 'table' AND name IN ('meetings', 'preferences', 'local_contacts')",
-    );
-    if (!tables || tables.count !== 3) throw new Error('The encrypted meeting library could not be verified.');
-    const newMeetings = encrypted.getAllSync<{ id: string; data: string }>('SELECT id, data FROM meetings ORDER BY id');
-    const newPreferences = encrypted.getAllSync<{ key: string; value: string }>('SELECT key, value FROM preferences ORDER BY key');
-    const newContacts = encrypted.getAllSync<{ name: string }>('SELECT name FROM local_contacts ORDER BY name COLLATE NOCASE');
-    if (JSON.stringify(oldMeetings) !== JSON.stringify(newMeetings) ||
-        JSON.stringify(oldPreferences) !== JSON.stringify(newPreferences) ||
-        JSON.stringify(oldContacts) !== JSON.stringify(newContacts)) {
-      throw new Error('The encrypted meeting library did not preserve all meetings, settings, and contacts.');
-    }
+    assertDatabaseCopiesMatch(oldMeetings, oldPreferences, oldContacts, encrypted);
     encrypted.closeSync();
     encrypted = undefined;
     removeDatabaseFiles(plaintextDatabaseName);
   } catch (error) {
     try { source.closeSync(); } catch { /* Source may already be closed. */ }
     try { encrypted?.closeSync(); } catch { /* Preserve the original migration error. */ }
-    removeDatabaseFiles(encryptedDatabaseName);
+    if (migrationCreatedEncryptedFile) removeDatabaseFiles(encryptedDatabaseName);
     throw error;
   }
 }
@@ -99,8 +140,16 @@ function db() {
   if (database) return database;
   const sqliteDirectory = new Directory(Paths.document, 'SQLite');
   const encryptedFile = new File(sqliteDirectory, encryptedDatabaseName);
-  const hasEncryptedDatabase = encryptedFile.exists;
+  const encryptedState = databaseFileState(encryptedDatabaseName);
   const legacyFile = new File(sqliteDirectory, plaintextDatabaseName);
+  const legacyState = databaseFileState(plaintextDatabaseName);
+  if (encryptedState.anyExists && !encryptedState.mainExists) {
+    throw new Error('The encrypted meeting database is missing but SQLite recovery files remain. The files were left unchanged; contact support before continuing.');
+  }
+  if (legacyState.anyExists && !legacyState.mainExists) {
+    throw new Error('The older meeting database is missing but SQLite recovery files remain. The files were left unchanged; contact support before continuing.');
+  }
+  const hasEncryptedDatabase = encryptedFile.exists;
   const hasLegacyDatabase = legacyFile.exists;
   let key = SecureStore.getItem(databaseKeyStoreKey, {
     keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
@@ -141,10 +190,14 @@ function db() {
     CREATE TABLE IF NOT EXISTS meetings (id TEXT PRIMARY KEY, data TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS preferences (key TEXT PRIMARY KEY, value TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS local_contacts (name TEXT PRIMARY KEY COLLATE NOCASE);
+    CREATE TABLE IF NOT EXISTS pending_deletions (id TEXT PRIMARY KEY, requested_at INTEGER NOT NULL);
   `);
   // Remove legacy cross-meeting voice embeddings. This pilot does not collect
   // or retain voice profiles; deleting the table drops the sensitive records.
   connection.execSync('DROP TABLE IF EXISTS voice_profiles;');
+  // Remote processing is not part of the device-only pilot. Clear the old
+  // endpoint preference so no obsolete processor address remains on device.
+  connection.runSync('DELETE FROM preferences WHERE key = ?', 'processor_url');
   connection.withTransactionSync(() => {
     if (connection.getFirstSync('SELECT value FROM preferences WHERE key = ?', 'seed_v1')) return;
     for (const meeting of [sample, earlierSample]) {
@@ -195,11 +248,7 @@ function purgeAbandonedTemporaryArtifacts() {
       // Transcription audio and selected-text exports are intentionally temporary.
       // A prior process can be killed before its finally block deletes them.
       const name = entry.name;
-      if (/^afterword-[a-z0-9-]+-16k\.wav$/i.test(name) ||
-          /^afterword-decrypted-[a-z0-9-]+\.m4a$/i.test(name) ||
-          /^afterword-encrypt-recovery-[a-z0-9-]+\.m4a$/i.test(name) ||
-          /^Afterword-[a-z0-9_-]+-(?:brief|actions|transcript)\.txt$/i.test(name) ||
-          /^afterword-offline-smoke-result\.txt$/i.test(name)) {
+      if (isTemporaryArtifact(name)) {
         try {
           const file = new File(Paths.cache, name);
           if (file.exists) file.delete();
@@ -209,10 +258,46 @@ function purgeAbandonedTemporaryArtifacts() {
   } catch { /* Cache cleanup is best effort and must not block opening the library. */ }
 }
 
+function meetingAudioFiles(meetingId: string) {
+  if (!/^[a-f0-9-]{16,64}$/i.test(meetingId)) return [];
+  const base = `meeting-${meetingId}.m4a`;
+  const names = [base, `${base}.enc`, `${base}.enc.partial`, `${base}.partial`];
+  const locations = [
+    Paths.document,
+    new Directory(Paths.document, 'Audio'),
+    new Directory(Paths.document, 'ExpoAudio'),
+  ];
+  return locations.flatMap(location => names.map(name => new File(location, name)));
+}
+
+function finishPendingMeetingDeletions() {
+  const connection = db();
+  const pending = connection.getAllSync<{ id: string }>('SELECT id FROM pending_deletions');
+  const unresolved: string[] = [];
+  for (const { id } of pending) {
+    const files = meetingAudioFiles(id);
+    let removed = true;
+    for (const file of files) {
+      try {
+        if (file.exists) file.delete();
+      } catch {
+        removed = false;
+      }
+      if (file.exists) removed = false;
+    }
+    removeDecryptedAudioCache(id);
+    if (removed) connection.runSync('DELETE FROM pending_deletions WHERE id = ?', id);
+    else unresolved.push(id);
+  }
+  return unresolved;
+}
+
 async function recoverRecordingsOnce(): Promise<string | undefined> {
   purgeAbandonedTemporaryArtifacts();
+  const pendingDeletions = finishPendingMeetingDeletions();
   const meetingsByFilename = new Map(listMeetings().filter(meeting => meeting.filename)
     .map(meeting => [meeting.filename!, meeting]));
+  const pendingDeletionIds = new Set(db().getAllSync<{ id: string }>('SELECT id FROM pending_deletions').map(row => row.id.toLowerCase()));
   const locations = [
     Paths.document,
     new Directory(Paths.document, 'Audio'),
@@ -240,8 +325,11 @@ async function recoverRecordingsOnce(): Promise<string | undefined> {
     }
   }
   let recoveryIssue: unknown;
+  let recoveredAfterInterruption = 0;
   for (const candidate of candidates) {
     if (!candidate.exists || !candidate.size) continue;
+    const candidateId = candidate.name.match(/^meeting-([a-f0-9-]+)\.m4a(?:\.enc)?$/i)?.[1];
+    if (candidateId && pendingDeletionIds.has(candidateId.toLowerCase())) continue;
     try {
       const encrypted = candidate.name.endsWith('.enc');
       const plaintextName = encrypted ? candidate.name.slice(0, -4) : candidate.name;
@@ -250,13 +338,22 @@ async function recoverRecordingsOnce(): Promise<string | undefined> {
       let duplicateEncryptedFile = false;
       if (encrypted) {
         if (candidate.uri !== target.uri) {
-          if (!target.exists) await candidate.move(target);
-          else duplicateEncryptedFile = true;
+          if (!target.exists) {
+            await encryptAudioFile(candidate, candidate);
+            await candidate.move(target);
+          } else {
+            // A matching ID alone does not prove these are the same recording.
+            await encryptAudioFile(candidate, target);
+            duplicateEncryptedFile = true;
+          }
         }
         await assertEncryptedAudio(target);
-        if (duplicateEncryptedFile && candidate.exists) candidate.delete();
       } else {
         await encryptAudioFile(candidate, target);
+      }
+      const plaintext = audioFile(plaintextName);
+      if (plaintext.uri !== target.uri && plaintext.exists) {
+        await encryptAudioFile(plaintext, target);
       }
       const meeting = meetingsByFilename.get(encryptedName) ?? meetingsByFilename.get(plaintextName);
       if (meeting) {
@@ -270,24 +367,32 @@ async function recoverRecordingsOnce(): Promise<string | undefined> {
         const id = candidate.name.match(/^meeting-([a-f0-9-]+)\.m4a(?:\.enc)?$/i)?.[1];
         if (!id) continue;
         const recovered: Meeting = {
-          id, filename: encryptedName, title: 'Recovered recording',
+          id, filename: encryptedName, title: 'Recovered recording', recoveredAfterInterruption: true,
           createdAt: target.creationTime || Date.now(), duration: 0, speakerNames: {}, completed: [], references: [],
         };
         saveMeeting(recovered);
+        recoveredAfterInterruption += 1;
         meetingsByFilename.set(encryptedName, recovered);
       }
-      const plaintext = audioFile(plaintextName);
+      if (duplicateEncryptedFile && candidate.exists) candidate.delete();
       if (plaintext.uri !== target.uri && plaintext.exists) plaintext.delete();
       if (!encrypted && candidate.uri !== plaintext.uri && candidate.exists) candidate.delete();
     } catch (error) {
       recoveryIssue ??= error;
     }
   }
+  const notices: string[] = [];
+  if (recoveredAfterInterruption) {
+    notices.push(`Recovered ${recoveredAfterInterruption} recording${recoveredAfterInterruption === 1 ? '' : 's'} after Afterword closed unexpectedly. The capture may be incomplete; review it before sharing.`);
+  }
+  if (pendingDeletions.length) {
+    notices.push(`Audio cleanup is still pending for ${pendingDeletions.length} deleted ${pendingDeletions.length === 1 ? 'meeting' : 'meetings'}. The library entries remain removed; Afterword will retry.`);
+  }
   if (recoveryIssue) {
     const reason = recoveryIssue instanceof Error ? ` ${recoveryIssue.message}` : '';
-    return `Some recordings could not be encrypted or verified.${reason} Their original files were kept, and the rest of your meeting library is available.`;
+    notices.push(`Some recordings could not be encrypted or verified.${reason} Their original files were kept, and the rest of your meeting library is available.`);
   }
-  return undefined;
+  return notices.length ? notices.join(' ') : undefined;
 }
 
 export function recoverRecordings() {
@@ -298,27 +403,28 @@ export function recoverRecordings() {
 }
 
 export function removeMeeting(meeting: Meeting) {
-  if (meeting.filename) {
-    const filenames = new Set([meeting.filename, meeting.filename.endsWith('.m4a.enc')
-      ? meeting.filename.slice(0, -4) : `${meeting.filename}.enc`]);
-    for (const filename of filenames) {
-      const file = audioFile(filename);
-      if (file.exists) file.delete();
-      const partial = new File(file.uri + '.partial');
-      if (partial.exists) partial.delete();
+  const connection = db();
+  connection.withTransactionSync(() => {
+    connection.runSync('INSERT OR IGNORE INTO pending_deletions (id, requested_at) VALUES (?, ?)', meeting.id, Date.now());
+    connection.runSync('DELETE FROM meetings WHERE id = ?', meeting.id);
+  });
+  const unresolved = finishPendingMeetingDeletions();
+  return !unresolved.includes(meeting.id);
+}
+
+/** Remove every real meeting transactionally, preserving synthetic demo records and the local profile. */
+export function removeAllMeetings() {
+  const connection = db();
+  const meetings = listMeetings().filter(meeting => !meeting.sample);
+  connection.withTransactionSync(() => {
+    for (const meeting of meetings) {
+      connection.runSync('INSERT OR IGNORE INTO pending_deletions (id, requested_at) VALUES (?, ?)', meeting.id, Date.now());
+      connection.runSync('DELETE FROM meetings WHERE id = ?', meeting.id);
     }
-  }
-  removeDecryptedAudioCache(meeting.id);
-  db().runSync('DELETE FROM meetings WHERE id = ?', meeting.id);
-}
-
-export function getProcessorUrl() {
-  return db().getFirstSync<{ value: string }>('SELECT value FROM preferences WHERE key = ?', 'processor_url')?.value ?? '';
-}
-
-export function saveProcessorUrl(url: string) {
-  db().runSync('INSERT INTO preferences VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value',
-    'processor_url', url);
+  });
+  const removedIds = new Set(meetings.map(meeting => meeting.id.toLowerCase()));
+  const unresolved = finishPendingMeetingDeletions().filter(id => removedIds.has(id.toLowerCase()));
+  return { deleted: meetings.length, pendingAudioCleanup: unresolved.length };
 }
 
 export function getTranscriptionLanguage(): import('./model').TranscriptionLanguage {
@@ -334,7 +440,25 @@ export function saveTranscriptionLanguage(language: import('./model').Transcript
 export function getLocalProfile(): LocalProfile | undefined {
   const value = db().getFirstSync<{ value: string }>('SELECT value FROM preferences WHERE key = ?', 'local_profile')?.value;
   if (!value) return undefined;
-  try { return JSON.parse(value) as LocalProfile; } catch { return undefined; }
+  let parsed: unknown;
+  try { parsed = JSON.parse(value); } catch {
+    db().runSync('DELETE FROM preferences WHERE key = ?', 'local_profile');
+    db().execSync('PRAGMA wal_checkpoint(TRUNCATE);');
+    return undefined;
+  }
+  if (!parsed || typeof parsed !== 'object' || typeof (parsed as { name?: unknown }).name !== 'string') {
+    db().runSync('DELETE FROM preferences WHERE key = ?', 'local_profile');
+    db().execSync('PRAGMA wal_checkpoint(TRUNCATE);');
+    return undefined;
+  }
+  const profile = { name: (parsed as { name: string }).name };
+  if (value !== JSON.stringify(profile)) {
+    // Earlier builds collected unused institute/email fields. Keep only the
+    // device label and checkpoint the obsolete values out of the WAL.
+    db().runSync('UPDATE preferences SET value = ? WHERE key = ?', JSON.stringify(profile), 'local_profile');
+    db().execSync('PRAGMA wal_checkpoint(TRUNCATE);');
+  }
+  return profile;
 }
 
 export function saveLocalProfile(profile: LocalProfile) {
@@ -360,4 +484,19 @@ export function saveContact(name: string) {
   if (!normalized || normalized.length > 60) throw new Error('Enter a name between 1 and 60 characters.');
   db().runSync('INSERT OR IGNORE INTO local_contacts (name) VALUES (?)', normalized);
   return listContacts();
+}
+
+export function getRetentionDays() {
+  const value = db().getFirstSync<{ value: string }>('SELECT value FROM preferences WHERE key = ?', 'retention_days')?.value;
+  return value ? parseRetentionDays(value) : undefined;
+}
+
+export function saveRetentionDays(days: number | undefined) {
+  if (days === undefined) {
+    db().runSync('DELETE FROM preferences WHERE key = ?', 'retention_days');
+    return;
+  }
+  if (parseRetentionDays(String(days)) !== days) throw new Error('Enter a valid retention period in days.');
+  db().runSync('INSERT INTO preferences VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value',
+    'retention_days', String(days));
 }

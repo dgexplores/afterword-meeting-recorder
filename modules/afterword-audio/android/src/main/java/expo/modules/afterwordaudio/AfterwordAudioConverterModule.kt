@@ -26,6 +26,10 @@ class AfterwordAudioConverterModule : Module() {
       require(maxDurationSeconds == null || maxDurationSeconds > 0) { "Duration limit must be positive." }
       convert(inputPath, outputPath, sampleRate, maxDurationSeconds)
     }
+    AsyncFunction("isShrutiSupported") { ShrutiNative.isSupported() }
+    AsyncFunction("transcribeShruti") { modelPath: String, wavPath: String, language: String ->
+      ShrutiNative.transcribe(modelPath, wavPath, language)
+    }
     AsyncFunction("identifyLanguageFromMonoWav") { wavPath: String, encoderPath: String, decoderPath: String ->
       identifyLanguage(wavPath, encoderPath, decoderPath)
     }

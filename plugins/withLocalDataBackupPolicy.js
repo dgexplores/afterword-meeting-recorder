@@ -40,6 +40,25 @@ module.exports = function withLocalDataBackupPolicy(config) {
       source = source.replace(launchBody, '  ) -> Bool {\n    excludeAfterwordDocumentsFromBackup()\n    let delegate = ReactNativeDelegate()');
     }
     await fs.writeFile(file, source);
+
+    const audioUtils = path.join(mod.modRequest.projectRoot, 'node_modules/expo-audio/ios/AudioUtils.swift');
+    let audioSource = await fs.readFile(audioUtils, 'utf8');
+    const unprotectedRecorder = `      let recorder = try AVAudioRecorder(url: fileUrl, settings: AudioUtils.createRecordingOptions(options))\n      recorder.isMeteringEnabled = options.isMeteringEnabled`;
+    const protectedRecorder = `      let recorder = try AVAudioRecorder(url: fileUrl, settings: AudioUtils.createRecordingOptions(options))
+      do {
+        try FileManager.default.setAttributes([.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication], ofItemAtPath: fileUrl.path)
+      } catch {
+        try? FileManager.default.removeItem(at: fileUrl)
+        throw AudioRecordingException("Could not apply iOS file protection before recording: \\(error.localizedDescription)")
+      }
+      recorder.isMeteringEnabled = options.isMeteringEnabled`;
+    if (!audioSource.includes(protectedRecorder)) {
+      if (!audioSource.includes(unprotectedRecorder)) {
+        throw new Error('withLocalDataBackupPolicy: expo-audio recorder creation changed; cannot apply recording file protection');
+      }
+      audioSource = audioSource.replace(unprotectedRecorder, protectedRecorder);
+      await fs.writeFile(audioUtils, audioSource);
+    }
     return mod;
   }]);
 };

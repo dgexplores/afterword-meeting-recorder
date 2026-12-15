@@ -34,7 +34,7 @@ The sample meetings are labeled synthetic. The sample walk-through does not clai
 ## Pilot truth sheet
 
 - The Android pilot is distributed as a privately signed APK. Users can install it directly; updates from the same pilot key install over it.
-- The iOS build is for Mac Simulator. A physical iPhone installation needs Apple signing and a distribution route; no App Store release exists.
+- The iOS Simulator build is for Mac testing. An unsigned arm64 iPhoneOS candidate compiles at iOS 16.4, but physical iPhone installation still needs Apple signing and a distribution route; no App Store release exists.
 - Profiles and meetings are local to one device. There is no account, multi-user library, automatic sync, organization permission model, or secure cross-device contact identity.
 - Speaker separation creates estimated labels per recording. A person must map those labels to participant names; the app does not keep voiceprints or identify people automatically across meetings.
 - Speech recognition, speaker separation, summaries, follow-ups and storage run locally on the device. No institute endpoint is needed for the current pilot build. Before recording real meetings, follow the institute's consent and data-retention rules.

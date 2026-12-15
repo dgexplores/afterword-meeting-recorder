@@ -1,24 +1,25 @@
 # Android install and update path
 
-## Current private pilot APK
+## Current candidate
 
-The signed v1.2.4 APK is available in the private [GitHub prerelease](https://github.com/dgexplores/afterword-meeting-recorder/releases/tag/pilot-v1.2.4), with its SHA-256 in the release checksum manifest. It uses package `com.afterword.meetings`, versionCode 17, and the established pilot signing key.
+The v1.2.41 demo is configured for package ID `com.afterword.meetings`, versionCode 54, and the established pilot signing certificate (SHA-256 `abd1d014fcaa16027475109368b15e4821deb93ad8b67eac9bea7be563e6d411`). Its latest locally rebuilt universal APK is in `~/Downloads/Afterword-Android-1.2.41.apk` (SHA-256 `e9fefd7836b38188ba4ad36c88452dfbb182be247897d9d5a038449c40cd0966`). Static checks passed; physical-device runtime validation remains outstanding.
 
-This is a local engineering evaluation build. Use synthetic samples until the institute approves real-meeting recording and physical-device checks are complete. There is no Play Store listing, automatic updater, or public download page.
+The APK has not been installed on a physical device. Per the project owner's instruction, do not launch an emulator. No physical Android phone is currently connected, and the USB installer refuses to use an emulator. Prior revisions do not verify this source revision's runtime behavior.
 
-1. A repository collaborator downloads the APK from the private GitHub release.
-2. On Android, open the downloaded APK from **Files/Downloads**.
-3. If Android asks, allow the Files app or browser to install unknown apps, return to the installer, and tap **Install**.
-4. Open Afterword, create a local device profile, and try the synthetic samples.
+After building on the build Mac, run `tools/verify-v1.2.41-artifacts.sh` before sharing either platform artifact. It checks checksums, signatures, versions, Android permissions, ABI contents, and current UI copy without launching an emulator or simulator.
+
+For an institute Android phone, connect a data-capable USB cable, enable **Developer options → USB debugging**, and approve this Mac. After the v1.2.41 APK has been built and verified, run `tools/install-android-candidate-v1.2.41.sh`; it verifies the pinned checksum and requires exactly one authorized physical USB phone. It rejects Wi-Fi-paired devices and emulators, and uses `adb install -r`; it never uninstalls the app. Alternatively, transfer the APK with an institute-approved method, verify its SHA-256, and open it from Files/Downloads.
+
+Use synthetic sample meetings for an initial walkthrough. Real recordings require written institute approval, approved participant consent and retention/deletion procedures, model/source rights review, and physical-device validation.
 
 ## Updates and signing
 
-Future APKs must use the same application ID and signing key with a higher `versionCode`. Android can then install the update without removing local data. Do not uninstall an older-key build until its meeting data has been exported under institute policy.
-
-The signing key is backed up outside the repository at `~/Library/Application Support/Afterword/Signing/afterword-pilot-upload.p12`; its password is stored in macOS Keychain. Approve key ownership and custody and arrange a second encrypted escrow copy before broader institute deployment.
+Future APKs must retain the application ID and signing key and increase `versionCode`. v1.2.41 uses versionCode 54. Do not uninstall an older-key build until local meeting data is handled under institute policy. The key backup is outside the repository at `~/Library/Application Support/Afterword/Signing/afterword-pilot-upload.p12`; its password is in macOS Keychain. Confirm institute key ownership and create approved encrypted escrow before broader distribution.
 
 ## Hosted release workflow
 
-GitHub Actions builds and tests release assets before publishing `pilot-*` tags. Current runs fail before jobs start; GitHub reports recent account payment failures or an Actions spending-limit restriction. The v1.2.4 release is the no-cost local-build fallback: clean Android/iOS Release builds, signing checks, clean-install bundled model smoke checks, privacy configuration checks, checksums, and a matching source snapshot were verified locally before uploading the private prerelease. Hosted CI must be restored before future automated releases.
+GitHub Actions is the planned release path. The latest observed PR checks were blocked before job steps by account payment/spending-limit status; no hosted checks or builds ran. This APK is local and not uploaded to GitHub; v1.2.41 is not merged, tagged, or released.
 
-The iOS asset in the release is a Simulator build, not installable on a physical iPhone. iPhone distribution requires Apple device signing and an approved route such as TestFlight or institute device distribution. Physical-device recording, playback, battery, and thermal checks remain outstanding.
+The latest locally rebuilt v1.2.41 Simulator archive is in `~/Downloads/Afterword-iOS-Simulator-1.2.41.zip` (SHA-256 `51aa3fc8e55eb8fd71f220679923cbd4ef3fde7a6935894694ebf12f22270318`); the unsigned iPhoneOS arm64 target compiled. The archive has not been launched. A Simulator archive cannot be installed on an iPhone. iPhone distribution needs an Apple team identity and an approved route such as TestFlight or institute device distribution. Physical Android/iPhone recording, playback, battery, and thermal checks remain outstanding.
+
+The institute variant uses a separate package ID and institute signing certificate. Build it using [institute enrollment and release](INSTITUTE_ENROLLMENT.md). Do not distribute the demo APK for real meetings.

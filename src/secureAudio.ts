@@ -90,13 +90,46 @@ export async function assertEncryptedAudio(file: File) {
   await keyForAudio(true);
 }
 
-async function processBlocks(source: File, destination?: File) {
+function equalBytes(first: Uint8Array, second: Uint8Array) {
+  return first.length === second.length && first.every((byte, index) => byte === second[index]);
+}
+
+async function assertSameFileContents(first: File, second: File) {
+  if (!first.exists || !second.exists || first.size !== second.size) {
+    throw new Error('The recording copies differ. Both files were kept for review.');
+  }
+  const left = first.open(FileMode.ReadOnly);
+  let right: ReturnType<File['open']> | undefined;
+  try {
+    right = second.open(FileMode.ReadOnly);
+    let remaining = first.size ?? 0;
+    while (remaining > 0) {
+      const length = Math.min(chunkLength, remaining);
+      const a = await left.readBytes(length);
+      const b = await right.readBytes(length);
+      if (a.length !== length || !equalBytes(a, b)) {
+        throw new Error('The recording copies differ. Both files were kept for review.');
+      }
+      remaining -= length;
+    }
+  } finally {
+    left.close();
+    right?.close();
+  }
+}
+
+async function processBlocks(source: File, destination?: File, expectedPlaintext?: File) {
   const parsed = readHeader(source);
   const key = await keyForAudio(true);
+  if (expectedPlaintext && (!expectedPlaintext.exists || expectedPlaintext.size !== parsed.plaintextSize)) {
+    throw new Error('The recording copies differ. Both files were kept for review.');
+  }
   const input = source.open(FileMode.ReadOnly);
   let output: ReturnType<File['open']> | undefined;
+  let expected: ReturnType<File['open']> | undefined;
   try {
     input.offset = headerLength;
+    expected = expectedPlaintext?.open(FileMode.ReadOnly);
     if (destination) {
       if (destination.exists) destination.delete();
       destination.create({ intermediates: true });
@@ -111,6 +144,9 @@ async function processBlocks(source: File, destination?: File) {
       const sealed = AESSealedData.fromCombined(block, { ivLength: nonceLength, tagLength });
       const plaintext = await aesDecryptAsync(sealed, key, { additionalData: aad, output: 'bytes' }) as Uint8Array;
       if (plaintext.length !== plaintextLength) throw new Error('The encrypted recording failed its integrity check.');
+      if (expected && !equalBytes(plaintext, await expected.readBytes(plaintextLength))) {
+        throw new Error('The recording copies differ. Both files were kept for review.');
+      }
       await output?.writeBytes(plaintext);
     }
     if (destination && output?.size !== parsed.plaintextSize) {
@@ -119,6 +155,7 @@ async function processBlocks(source: File, destination?: File) {
   } finally {
     input.close();
     output?.close();
+    expected?.close();
   }
 }
 
@@ -130,6 +167,7 @@ export async function encryptAudioFile(source: File, destination: File) {
     }
     if (destination.exists) {
       await processBlocks(destination);
+      await assertSameFileContents(source, destination);
       return;
     }
     const temporary = new File(Paths.cache, `afterword-encrypt-recovery-${Date.now()}.m4a`);
@@ -143,8 +181,8 @@ export async function encryptAudioFile(source: File, destination: File) {
   }
   if (destination.exists) {
     // A prior interrupted save may have completed the encrypted copy before its
-    // database update. Verify every chunk before reusing it or removing source.
-    await processBlocks(destination);
+    // database update. Authenticate and compare before removing the original.
+    await processBlocks(destination, undefined, source.exists ? source : undefined);
     return;
   }
   if (!source.exists || !source.size) throw new Error('The original recording is missing or empty.');

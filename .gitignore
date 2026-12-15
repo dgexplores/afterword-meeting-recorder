@@ -6,6 +6,7 @@ dist/
 /ios/
 modules/**/build/
 modules/**/.gradle/
+modules/**/.cxx/
 ios/Pods/
 ios/build/
 ios/DerivedData/
@@ -32,3 +33,7 @@ __pycache__/
 *.p12
 *.mobileprovision
 .DS_Store
+# Institute enrollment issuer keys must never be committed.
+*.pem
+*.key
+*.p8

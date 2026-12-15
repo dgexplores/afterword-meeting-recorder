@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useContext, type ComponentProps, type ReactNode } from 'react';
-import { Animated, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, View,
+  type AccessibilityRole, type AccessibilityState } from 'react-native';
 import { ReduceMotion, usePressMotion } from './motion';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -17,15 +18,17 @@ export function Icon({ name, size = 20, tint = color.ink }: { name: Glyph; size?
     accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />;
 }
 
-export function Button({ label, icon, action, variant = 'primary', disabled }: {
+export function Button({ label, icon, action, variant = 'primary', disabled, accessibilityRole, accessibilityState }: {
   label: string; icon?: Glyph; action: () => void; variant?: 'primary' | 'light' | 'outline' | 'danger'; disabled?: boolean;
+  accessibilityRole?: AccessibilityRole; accessibilityState?: AccessibilityState;
 }) {
   const { scale, pressIn, pressOut } = usePressMotion();
   const foreground = variant === 'light' ? color.hero : variant === 'outline' ? color.purple : color.white;
   const background = variant === 'light' ? color.lavender : variant === 'outline' ? color.white
     : variant === 'danger' ? color.red : color.purple;
   return <Animated.View style={{ transform: [{ scale }] }}>
-    <Pressable accessibilityRole="button" disabled={disabled} onPress={action} onPressIn={pressIn} onPressOut={pressOut}
+    <Pressable accessibilityRole={accessibilityRole ?? 'button'} accessibilityState={accessibilityState}
+    disabled={disabled} onPress={action} onPressIn={pressIn} onPressOut={pressOut}
     style={({ pressed }) => [s.button, { backgroundColor: background, borderColor: variant === 'outline' ? color.line : background,
       opacity: disabled ? 0.48 : pressed ? 0.78 : 1 }]}>
     {icon && <Icon name={icon} tint={foreground} size={18} />}
@@ -51,7 +54,7 @@ export function Sheet({ title, close, children }: { title: string; close: () => 
   const reduced = useContext(ReduceMotion);
   return <Modal transparent animationType={reduced ? "none" : "slide"} onRequestClose={close}>
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
-    <SafeAreaView style={s.overlay} edges={['bottom']}>
+    <SafeAreaView style={s.overlay} edges={['bottom']} accessibilityViewIsModal>
       <Pressable style={s.backdrop} onPress={close} accessible={false} />
       <View style={s.sheet}>
         <View style={s.row}><Text accessibilityRole="header" style={s.sectionTitle}>{title}</Text>
@@ -79,7 +82,7 @@ export const s = StyleSheet.create({
   button: { minHeight: 48, borderRadius: 15, paddingHorizontal: 14, paddingVertical: 9, flexDirection: 'row', gap: 8,
     alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
   buttonText: { fontSize: 15, fontWeight: '800', textAlign: 'center', flexShrink: 1 },
-  iconButton: { width: 46, height: 46, borderRadius: 15, backgroundColor: color.white, borderWidth: 1,
+  iconButton: { width: 48, height: 48, borderRadius: 15, backgroundColor: color.white, borderWidth: 1,
     borderColor: color.line, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.7 },
   tag: { backgroundColor: color.pale, borderRadius: 40, paddingHorizontal: 10, paddingVertical: 5, alignSelf: 'flex-start' },

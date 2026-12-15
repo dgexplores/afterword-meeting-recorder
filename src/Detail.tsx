@@ -5,6 +5,7 @@ import { actionId, clock, minutes, speakerName, type Highlight, type Meeting, ty
 import { feedback, ReduceMotion, useTransition } from './motion';
 import { sampleAudio } from './sample';
 import { decryptAudioToCache } from './secureAudio';
+import { preparePlaybackLease } from './playbackLease.mjs';
 import { audioFile } from './storage';
 import { Button, Icon, IconButton, Tag, color, s } from './ui';
 
@@ -12,9 +13,11 @@ export type DetailTab = 'Brief' | 'Chat';
 export type Jump = { turnId: string; nonce: number };
 
 type Props = {
-  meeting: Meeting; meetings: Meeting[]; tab: DetailTab; jump?: Jump; processing: boolean;
+  meeting: Meeting; meetings: Meeting[]; tab: DetailTab; jump?: Jump; processing: boolean; cancellationPending: boolean;
   setTab: (tab: DetailTab) => void; goBack: () => void; edit: () => void; share: () => void; process: () => void; cancel: () => void;
-  toggleAction: (highlight: Highlight) => void; assignAction: (highlight: Highlight) => void; editTurn: (turn: Turn) => void;
+  toggleAction: (highlight: Highlight) => void; assignAction: (highlight: Highlight) => void;
+  toggleActionReview: (highlight: Highlight) => void; toggleRelatedActionReview: (meeting: Meeting, highlight: Highlight) => void;
+  toggleBriefReview: () => void; markRecoveryReviewed: () => void; editTurn: (turn: Turn) => void;
   openTurn: (meetingId: string, turnId: string) => void; removeLink: (reference: Reference) => void;
   onError: (message: string) => void;
 };
@@ -33,10 +36,10 @@ export function ActionRow({ meeting, highlight, toggle, open, assign }: {
     <View style={[s.fill, { gap: 3 }]}>
       <Text style={[s.bodyText, done && detail.done]}>{highlight.text}</Text>
       <View style={s.inline}>
-        <Pressable onPress={open} accessibilityRole="button" hitSlop={6}>
+        <Pressable onPress={open} accessibilityRole="button" hitSlop={6} style={detail.inlineLinkTarget}>
           <Text style={s.link}>{turn ? 'From ' + speakerName(meeting, turn.speaker) + ' · ' + clock(turn.start) : 'Open meeting'}</Text>
         </Pressable>
-        {assign && <Pressable onPress={assign} accessibilityRole="button" accessibilityLabel={meeting.actionOwners?.[actionId(highlight)] ? 'Change follow-up owner' : 'Assign follow-up owner'}>
+        {assign && <Pressable onPress={assign} accessibilityRole="button" accessibilityLabel={meeting.actionOwners?.[actionId(highlight)] ? 'Change follow-up owner' : 'Assign follow-up owner'} style={detail.inlineLinkTarget}>
           <Text style={detail.assignLink}>{meeting.actionOwners?.[actionId(highlight)] ? 'For ' + meeting.actionOwners[actionId(highlight)] : 'Assign person'}</Text>
         </Pressable>}
       </View>
@@ -55,13 +58,17 @@ function Evidence({ highlight, meeting, open }: { highlight: Highlight; meeting:
 }
 
 export function Detail(props: Props) {
-  const { meeting, meetings, tab, jump, processing, openTurn } = props;
+  const { meeting, meetings, tab, jump, processing, cancellationPending, openTurn } = props;
   const reduced = useContext(ReduceMotion);
   const sampleRecording = meeting.sample ? sampleAudio[meeting.id] : null;
   const [decryptedAudioUri, setDecryptedAudioUri] = useState<string | null>(null);
   const [audioPreparing, setAudioPreparing] = useState(false);
   const audio = sampleRecording ?? decryptedAudioUri;
   const player = useAudioPlayer(audio, { updateInterval: 250 });
+  const playerRef = useRef(player);
+  const onErrorRef = useRef(props.onError);
+  playerRef.current = player;
+  onErrorRef.current = props.onError;
   const status = useAudioPlayerStatus(player);
   const scroll = useRef<ScrollViewInstance | null>(null);
   const targetY = useRef<Record<string, number>>({});
@@ -74,6 +81,9 @@ export function Detail(props: Props) {
   const [showAudio, setShowAudio] = useState(false);
   const [voiceClips, setVoiceClips] = useState(false);
   const [clipEnd, setClipEnd] = useState<number>();
+  const hasTranscript = !!meeting.turns?.length;
+  const canShowPlayer = tab === 'Chat' || !hasTranscript;
+  const needsPlaybackAudio = canShowPlayer && (showAudio || voiceClips);
   const activeId = status.playing ? meeting.turns?.find(turn =>
     status.currentTime >= turn.start && status.currentTime < turn.end)?.id : undefined;
   const visible = meeting.turns?.filter(turn => turn.start < minute + 60 &&
@@ -82,31 +92,26 @@ export function Detail(props: Props) {
   const pageStarts = minutes({ ...meeting, duration });
 
   useEffect(() => {
-    if (sampleRecording || !meeting.filename || tab !== 'Chat' || (!showAudio && !voiceClips)) {
+    if (sampleRecording || !meeting.filename || !needsPlaybackAudio) {
       setDecryptedAudioUri(null);
       setAudioPreparing(false);
       return;
     }
-    let active = true;
-    let release = () => {};
+    const filename = meeting.filename;
     setDecryptedAudioUri(null);
     setAudioPreparing(true);
-    void decryptAudioToCache(audioFile(meeting.filename), `afterword-decrypted-${meeting.id}-${Date.now()}.m4a`)
-      .then(lease => {
-        if (!active) { lease.release(); return; }
-        release = lease.release;
-        setDecryptedAudioUri(lease.file.uri);
-      })
-      .catch(issue => {
-        if (active) props.onError(issue instanceof Error ? issue.message : 'The recording could not be prepared for playback.');
-      })
-      .finally(() => { if (active) setAudioPreparing(false); });
-    return () => {
-      active = false;
-      player.pause();
-      release();
-    };
-  }, [meeting.filename, meeting.id, player, props.onError, sampleRecording, showAudio, tab, voiceClips]);
+    return preparePlaybackLease({
+      prepare: () => decryptAudioToCache(audioFile(filename), `afterword-decrypted-${meeting.id}-${Date.now()}.m4a`),
+      onReady: setDecryptedAudioUri,
+      onError: issue => onErrorRef.current(issue instanceof Error ? issue.message : 'The recording could not be prepared for playback.'),
+      onSettled: () => setAudioPreparing(false),
+      pause: () => {
+      // Changing the audio source creates a new Expo player. Its identity
+      // must not restart decryption or release the file while it is in use.
+        playerRef.current.pause();
+      },
+    });
+  }, [meeting.filename, meeting.id, needsPlaybackAudio, sampleRecording]);
 
   useEffect(() => {
     if (clipEnd !== undefined && status.playing && status.currentTime >= clipEnd) {
@@ -187,6 +192,25 @@ export function Detail(props: Props) {
 
   const notes = meeting.summary;
   const actions = notes?.highlights.filter(item => item.kind === 'action') ?? [];
+  const confirmedActionIds = new Set(meeting.closeout?.confirmedActionIds ?? []);
+  const linkedTurnsByMeeting = new Map<string, Set<string>>();
+  for (const reference of meeting.references) {
+    const linkedTurns = linkedTurnsByMeeting.get(reference.meetingId) ?? new Set<string>();
+    linkedTurns.add(reference.turnId);
+    linkedTurnsByMeeting.set(reference.meetingId, linkedTurns);
+  }
+  const relatedActions = meetings.filter(candidate => !candidate.sample && linkedTurnsByMeeting.has(candidate.id))
+    .flatMap(candidate => (candidate.summary?.highlights ?? []).filter(item => item.kind === 'action' &&
+      item.turnIds.some(id => linkedTurnsByMeeting.get(candidate.id)?.has(id)) &&
+      !candidate.completed.includes(actionId(item))).map(item => ({ meeting: candidate, item })));
+  const reviewedRelatedActionIds = new Set(meeting.closeout?.reviewedRelatedActionIds ?? []);
+  const relatedActionKey = (target: Meeting, item: Highlight) => JSON.stringify([target.id, actionId(item)]);
+  const closeoutComplete = !!meeting.closeout?.briefReviewed &&
+    actions.every(item => confirmedActionIds.has(actionId(item))) &&
+    relatedActions.every(({ meeting: target, item }) => reviewedRelatedActionIds.has(relatedActionKey(target, item)));
+  const closeoutProgress = Number(!!meeting.closeout?.briefReviewed) +
+    actions.filter(item => confirmedActionIds.has(actionId(item))).length +
+    relatedActions.filter(({ meeting: target, item }) => reviewedRelatedActionIds.has(relatedActionKey(target, item))).length;
   const minuteBrief = new Map<number, Highlight[]>();
   for (const item of notes?.highlights ?? []) {
     const source = meeting.turns?.find(turn => turn.id === item.turnIds[0]);
@@ -207,10 +231,17 @@ export function Detail(props: Props) {
     </View>
     <View style={{ gap: 6 }}>
       <Text accessibilityRole="header" style={s.title}>{meeting.title}</Text>
+      {meeting.recoveredAfterInterruption && <View accessibilityRole={meeting.recoveryReviewedAt ? undefined : "alert"} style={detail.recoveryNotice}>
+        <Tag green={!!meeting.recoveryReviewedAt}>{meeting.recoveryReviewedAt ? "Recovery reviewed" : "Review recovery"}</Tag>
+        <Text style={s.bodyText}>Afterword recovered this audio after an unexpected close. The capture may be incomplete; listen and review the transcript before sharing.</Text>
+        {!meeting.recoveryReviewedAt && <Button label="I’ve reviewed this recovery" icon="checkmark-circle-outline" variant="outline" action={props.markRecoveryReviewed} />}
+        {!!meeting.recoveryReviewedAt && <Text style={s.small}>Reviewed {new Date(meeting.recoveryReviewedAt).toLocaleString()}</Text>}
+      </View>}
       <Text style={s.muted}>{new Date(meeting.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })} · {clock(duration)}{meeting.turns?.length ? ' · ' + new Set(meeting.turns.filter(turn => turn.speaker !== 'unknown').map(turn => turn.speaker)).size + ' speakers' : ''}</Text>
       {!!meeting.participants?.length && <Text style={s.small}>Planned participants · {meeting.participants.join(', ')}</Text>}
+      {meeting.recordingNotice && <Text style={s.small}>Recorder notice confirmed · {new Date(meeting.recordingNotice.confirmedAt).toLocaleString()}</Text>}
     </View>
-    {tab === 'Chat' && showAudio && <View style={detail.playerDock} onLayout={({ nativeEvent }) => { playerHeight.current = nativeEvent.layout.height; }}>
+    {canShowPlayer && showAudio && <View style={detail.playerDock} onLayout={({ nativeEvent }) => { playerHeight.current = nativeEvent.layout.height; }}>
     <View style={detail.player}>
       <Pressable accessibilityRole="button" accessibilityLabel={status.playing ? 'Pause audio' : 'Play audio'}
         onPress={() => void playAt()} style={detail.play}>
@@ -225,11 +256,24 @@ export function Detail(props: Props) {
       </View>
     </View>
     </View>}
+    {!hasTranscript && !!(meeting.filename || sampleRecording) && <View style={s.card}>
+      <Text style={s.sectionTitle}>Meeting audio</Text>
+      <Text style={s.muted}>Listen to the saved recording before processing it or while reviewing a processing issue.</Text>
+      <Button label={showAudio ? 'Hide audio player' : 'Show audio player'} icon={showAudio ? 'volume-mute-outline' : 'play'}
+        variant="outline" action={() => {
+          if (showAudio) { player.pause(); setClipEnd(undefined); }
+          setShowAudio(!showAudio);
+        }} />
+    </View>}
     {meeting.turns === undefined ? <View style={s.card}>
       <Text style={s.sectionTitle}>{processing ? 'Preparing your notes' : 'Ready to process'}</Text>
-      <Text style={s.muted}>{processing ? 'Afterword is transcribing the saved audio and separating speaker turns on this phone.' : 'Create a speaker-by-speaker transcript and concise meeting notes on this phone. Review the words before sharing.'}</Text>
+      <Text accessibilityLiveRegion="polite" style={s.muted}>{processing ? cancellationPending
+        ? 'Stopping after the current on-device analysis step. Longer steps may take time to finish; your recording remains saved.'
+        : 'Afterword is transcribing the saved audio and separating speaker turns on this phone.'
+        : 'Create a speaker-by-speaker transcript and concise meeting notes on this phone. Review the words before sharing.'}</Text>
       {processing && <ActivityIndicator color={color.purple} />}
-      <Button label={processing ? 'Cancel processing' : 'Process recording'} icon={processing ? 'close' : 'sparkles-outline'}
+      <Button label={processing ? cancellationPending ? 'Stopping…' : 'Cancel processing' : 'Process recording'}
+        icon={processing ? 'close' : 'sparkles-outline'} disabled={cancellationPending}
         action={processing ? props.cancel : props.process} variant={processing ? 'outline' : 'primary'} />
     </View> : <>
       <View accessibilityRole="tablist" style={detail.tabs}>
@@ -251,6 +295,62 @@ export function Detail(props: Props) {
             <Text style={detail.topicText}>{notes?.topic || 'No topic found'}</Text>
             <Text style={s.small}>{meeting.sample ? 'Example notes' : 'Local notes drawn from the transcript'}</Text>
           </View>
+          {!meeting.sample && <View style={s.card}>
+            <View style={s.row}>
+              <View style={[s.inline, s.fill]}><Icon name={closeoutComplete ? 'checkmark-circle' : 'checkmark-done-circle-outline'} tint={closeoutComplete ? color.green : color.purple} />
+                <Text style={s.sectionTitle}>One-minute closeout</Text></View>
+              <Tag green={closeoutComplete}>{closeoutProgress}/{1 + actions.length + relatedActions.length}</Tag>
+            </View>
+            <Text style={s.small}>Check the brief against the transcript, confirm each follow-up owner, and revisit open actions from linked earlier meetings.</Text>
+            <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: !!meeting.closeout?.briefReviewed }}
+              onPress={props.toggleBriefReview} style={detail.closeoutRow}>
+              <Icon name={meeting.closeout?.briefReviewed ? 'checkmark-circle' : 'ellipse-outline'} tint={meeting.closeout?.briefReviewed ? color.green : color.purple} />
+              <Text style={[s.bodyText, s.fill]}>I checked the brief against its source turns</Text>
+            </Pressable>
+            {actions.map(item => {
+              const key = actionId(item);
+              const confirmed = confirmedActionIds.has(key);
+              const owner = meeting.actionOwners?.[key];
+              return <View key={key} style={detail.closeoutRow}>
+                <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: confirmed }}
+                  accessibilityLabel={`${confirmed ? 'Owner confirmed' : 'Confirm owner'}: ${owner || 'left unassigned'}`}
+                  onPress={() => props.toggleActionReview(item)} style={[s.inline, s.fill, detail.closeoutReviewTarget]}>
+                  <Icon name={confirmed ? 'checkmark-circle' : 'ellipse-outline'} tint={confirmed ? color.green : color.purple} />
+                  <View style={s.fill}>
+                    <Text style={s.bodyText}>{owner ? `For ${owner}` : 'Left unassigned'}</Text>
+                    <Text style={s.small}>{confirmed ? 'Owner decision confirmed' : 'Confirm the owner or leave unassigned'}</Text>
+                  </View>
+                </Pressable>
+                <Pressable accessibilityRole="button" accessibilityLabel={owner ? 'Change follow-up owner' : 'Choose follow-up owner'}
+                  onPress={() => props.assignAction(item)} style={detail.inlineLinkTarget}>
+                  <Text style={detail.assignLink}>{owner ? 'Change' : 'Choose'}</Text>
+                </Pressable>
+              </View>;
+            })}
+            {relatedActions.map(({ meeting: target, item }) => {
+              const key = relatedActionKey(target, item);
+              const reviewed = reviewedRelatedActionIds.has(key);
+              const source = target.turns?.find(turn => turn.id === item.turnIds[0]);
+              return <View key={key} style={detail.closeoutRelated}>
+                <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: reviewed }}
+                  accessibilityLabel={`${reviewed ? 'Reviewed' : 'Review'} open follow-up from ${target.title}`}
+                  onPress={() => props.toggleRelatedActionReview(target, item)} style={[s.inline, s.fill, detail.closeoutReviewTarget]}>
+                  <Icon name={reviewed ? 'checkmark-circle' : 'ellipse-outline'} tint={reviewed ? color.green : color.purple} />
+                  <View style={s.fill}>
+                    <Text style={s.bodyText}>{item.text}</Text>
+                    <Text style={s.small}>{target.title}{source ? ` · ${clock(source.start)}` : ''}{target.actionOwners?.[actionId(item)] ? ` · For ${target.actionOwners[actionId(item)]}` : ' · Unassigned'}</Text>
+                  </View>
+                </Pressable>
+                {source && <Pressable accessibilityRole="button" accessibilityLabel={`Open earlier follow-up at ${clock(source.start)}`}
+                  onPress={() => openTurn(target.id, source.id)} style={detail.inlineLinkTarget}>
+                  <Text style={detail.assignLink}>Open</Text>
+                </Pressable>}
+              </View>;
+            })}
+            {closeoutComplete && <Text accessibilityLiveRegion="polite" style={detail.closeoutDone}>
+              Closeout complete. Check important wording and recipients once more before sharing.
+            </Text>}
+          </View>}
           {actions.length > 0 && <View style={s.card}>
             <View style={s.row}><Text style={s.sectionTitle}>Action items</Text><Tag green>{meeting.completed.length}/{actions.length} done</Tag></View>
           {actions.map(item => <ActionRow key={actionId(item)} meeting={meeting} highlight={item}
@@ -281,12 +381,14 @@ export function Detail(props: Props) {
           <View style={{ gap: 7 }}>
             <View style={[s.inline, { justifyContent: 'flex-end' }]}>
                 <Button label={voiceClips ? 'Voice clips on' : 'Voice clips'} icon="volume-medium-outline"
-                  variant={voiceClips ? 'primary' : 'outline'} action={() => {
+                  variant={voiceClips ? 'primary' : 'outline'} accessibilityRole="switch"
+                  accessibilityState={{ checked: voiceClips }} action={() => {
                     setVoiceClips(value => !value);
                     if (voiceClips && clipEnd !== undefined) { player.pause(); setClipEnd(undefined); }
                   }} />
                 <Button label={showAudio ? 'Hide player' : 'Full audio'} icon={showAudio ? 'volume-mute-outline' : 'play'}
-                  variant="outline" action={() => setShowAudio(value => {
+                  variant="outline" accessibilityRole="switch" accessibilityState={{ checked: showAudio }}
+                  action={() => setShowAudio(value => {
                     if (value && status.playing) player.pause();
                     if (value) setClipEnd(undefined);
                     return !value;
@@ -400,14 +502,15 @@ const detail = StyleSheet.create({
   track: { height: 5, borderRadius: 5, backgroundColor: '#514563', overflow: 'hidden' },
   progress: { height: 5, backgroundColor: color.lilac },
   tabs: { flexDirection: 'row', gap: 4, padding: 4, backgroundColor: '#ECE7EF', borderRadius: 14 },
-  tab: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 7, borderRadius: 11 },
+  tab: { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 7, borderRadius: 11 },
   selectedTab: { backgroundColor: color.white },
   topic: { padding: 17, borderRadius: 20, backgroundColor: color.pale, gap: 7 },
+  recoveryNotice: { padding: 13, borderRadius: 15, borderWidth: 1, borderColor: color.red, backgroundColor: color.rose, gap: 7 },
   topicText: { color: color.hero, fontWeight: '800', fontSize: 23, lineHeight: 29, letterSpacing: -0.5 },
   actionRow: { flexDirection: 'row', gap: 8, paddingVertical: 7, alignItems: 'center' },
   minuteSection: { gap: 9, paddingTop: 13, borderTopWidth: 1, borderColor: color.line },
   minuteHeading: { color: color.purple, fontSize: 15, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  checkbox: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 13, backgroundColor: color.pale },
+  checkbox: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 13, backgroundColor: color.pale },
   checked: { backgroundColor: color.mint },
   done: { textDecorationLine: 'line-through', color: color.muted },
   note: { borderTopWidth: 1, borderColor: color.line, paddingTop: 9, gap: 5 },
@@ -416,10 +519,15 @@ const detail = StyleSheet.create({
   bubbleLeft: { alignSelf: 'flex-start', backgroundColor: color.white, borderTopLeftRadius: 5 },
   bubbleRight: { alignSelf: 'flex-end', backgroundColor: color.pale, borderTopRightRadius: 5 },
   assignLink: { color: color.purple, fontSize: 12, lineHeight: 18, fontWeight: '800' },
-  evidence: { backgroundColor: color.pale, paddingHorizontal: 10, minHeight: 40, borderRadius: 12, flexDirection: 'row',
+  closeoutRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingVertical: 5 },
+  closeoutRelated: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 50, paddingVertical: 5, borderTopWidth: 1, borderTopColor: color.line },
+  closeoutReviewTarget: { minHeight: 48, justifyContent: 'center' },
+  closeoutDone: { color: color.green, fontSize: 13, lineHeight: 19, fontWeight: '700' },
+  evidence: { backgroundColor: color.pale, paddingHorizontal: 10, minHeight: 48, borderRadius: 12, flexDirection: 'row',
     alignItems: 'center', justifyContent: 'center', gap: 5 },
-  minute: { paddingHorizontal: 14, minHeight: 44, justifyContent: 'center', borderRadius: 11, backgroundColor: color.white,
+  minute: { paddingHorizontal: 14, minHeight: 48, justifyContent: 'center', borderRadius: 11, backgroundColor: color.white,
     borderColor: color.line, borderWidth: 1 },
+  inlineLinkTarget: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 5 },
   clip: { overflow: 'hidden' },
   unclearWord: { color: '#7B4A00', backgroundColor: '#FFE7A8', textDecorationLine: 'underline', fontWeight: '800' },
   timedWord: { textDecorationLine: 'underline', textDecorationColor: '#8D74C7' },

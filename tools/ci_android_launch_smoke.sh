@@ -3,8 +3,12 @@ set -euo pipefail
 
 apk_path=${1:?usage: ci_android_launch_smoke.sh APK_PATH EVIDENCE_DIR}
 evidence_dir=${2:?usage: ci_android_launch_smoke.sh APK_PATH EVIDENCE_DIR}
+fixture_path=${3:?usage: ci_android_launch_smoke.sh APK_PATH EVIDENCE_DIR HINDI_FIXTURE_WAV}
 mkdir -p "$evidence_dir"
+test -s "$fixture_path"
 
+adb root >/dev/null
+adb wait-for-device
 adb logcat -c
 log_file="$evidence_dir/logcat.txt"
 adb logcat -s ReactNativeJS:V AndroidRuntime:E ActivityManager:W ActivityTaskManager:W > "$log_file" &
@@ -16,8 +20,14 @@ trap cleanup EXIT
 
 adb install -r "$apk_path"
 api_level=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
+app_documents=/data/user/0/com.afterword.meetings/files
+adb shell mkdir -p "$app_documents"
+adb push "$fixture_path" "$app_documents/afterword-shruti-hi-smoke.wav" >/dev/null
+app_uid=$(adb shell stat -c %u /data/user/0/com.afterword.meetings | tr -d '\r')
+adb shell chown "$app_uid:$app_uid" "$app_documents/afterword-shruti-hi-smoke.wav"
+adb shell chmod 600 "$app_documents/afterword-shruti-hi-smoke.wav"
 adb shell am start -W -n com.afterword.meetings/.MainActivity \
-  -a android.intent.action.MAIN -c android.intent.category.LAUNCHER
+  -a android.intent.action.MAIN -c android.intent.category.LAUNCHER --ez afterword.offlineSmoke true
 
 window_xml="$evidence_dir/window.xml"
 screen="$evidence_dir/Afterword-Android-API${api_level}.png"
@@ -63,10 +73,7 @@ if [[ "$ready" != true ]]; then
   exit 1
 fi
 
-echo "Running two bundled synthetic clips through on-device ASR, speaker separation, and word timing..."
-adb shell am force-stop com.afterword.meetings
-adb shell am start -W -n com.afterword.meetings/.MainActivity \
-  -a android.intent.action.VIEW -d 'afterword://offline-smoke'
+echo "Waiting for first-run model setup and on-device speech smoke..."
 
 workflow_ok=false
 for _ in $(seq 1 180); do
@@ -79,7 +86,8 @@ for _ in $(seq 1 180); do
       grep -q 'Short English clip' "$log_file" &&
       grep -q 'Two-speaker English meeting' "$log_file" &&
       grep -q '2 speakers' "$log_file" &&
-      grep -q 'timed words' "$log_file"; then
+      grep -q 'timed words' "$log_file" &&
+      grep -Eq 'Shruti Hindi · Cactus · WER (0|[1-3]?[0-9]|40)% · 1 speaker · [1-9][0-9]* timed words' "$log_file"; then
     # The app emits the completion marker only after the encrypted partial
     # recovery, meeting deletion, and audio integrity assertions have passed.
     workflow_ok=true
@@ -105,4 +113,4 @@ if [[ ! -s "$screen" ]]; then
   exit 1
 fi
 
-echo "Android API ${api_level} passed bundled on-device English ASR, two-speaker diarization, and timed-word smoke checks."
+echo "Android API ${api_level} passed bundled English ASR, two-speaker diarization, timed-word, and Shruti Hindi smoke checks."

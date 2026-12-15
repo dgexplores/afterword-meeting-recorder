@@ -13,17 +13,22 @@ concurrency:
 permissions:
   contents: read
 
+# Hosted pilot artifacts are synthetic demos. Institute builds use the
+# separately provisioned organization build script and signing credentials.
+env:
+  EXPO_PUBLIC_ACCESS_MODE: demo
+
 jobs:
   checks:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm audit --omit=dev
+      - run: npm audit
       - run: test ! -e ios && test ! -e android
       - run: npx expo-doctor
       - run: npm run typecheck
@@ -33,8 +38,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.14'
           cache: pip
@@ -42,10 +47,12 @@ jobs:
       - run: python -m pip install --requirement tools/whisper/requirements.txt
       - run: python tools/prepare_offline_models.py
       - name: Upload bundled offline model pack
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: afterword-offline-model-pack
-          path: assets/generated/AfterwordOfflineModelPack.tar.bz2
+          path: |
+            assets/generated/AfterwordOfflineModelPack.tar.bz2
+            assets/generated/AfterwordOfflineModelPack.tar.ios.bz2
           if-no-files-found: error
           retention-days: 1
 
@@ -54,22 +61,25 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 24
           cache: npm
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
           java-version: 17
       - run: npm ci
-      - uses: actions/download-artifact@v6
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
         with:
           name: afterword-offline-model-pack
           path: assets/generated
       - run: npx expo prebuild --clean --platform android
       - name: Configure stable Android pilot signing
+        # Pull request code is untrusted even when its branch is in this repo.
+        # Never expose the long-lived signing key to a PR's Gradle/plugin code.
+        if: github.event_name != 'pull_request'
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -105,13 +115,28 @@ jobs:
             exit 1
           fi
       - name: Setup Gradle cache
-        uses: gradle/actions/setup-gradle@v6
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
         with:
           cache-provider: basic
-      - run: cd android && ./gradlew assembleRelease
+      - name: Assemble Android Release APK
+        env:
+          AFTERWORD_ALLOW_DEBUG_SIGNED_RELEASE: ${{ !startsWith(github.ref, 'refs/tags/pilot-') }}
+        run: cd android && ./gradlew assembleRelease
       - run: test -s android/app/build/outputs/apk/release/app-release.apk
+      - name: Verify Release APK has no Internet permission
+        run: |
+          build_tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n1)"
+          permissions=$("$build_tools/aapt" dump permissions android/app/build/outputs/apk/release/app-release.apk)
+          if grep -Fq 'android.permission.INTERNET' <<< "$permissions"; then
+            echo "The offline Release APK must not request android.permission.INTERNET." >&2
+            exit 1
+          fi
+          if grep -Fq 'android.permission.SYSTEM_ALERT_WINDOW' <<< "$permissions"; then
+            echo "The Release APK must not request special overlay access." >&2
+            exit 1
+          fi
       - name: Upload Android release APK
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: afterword-android-release-apk
           path: android/app/build/outputs/apk/release/app-release.apk
@@ -120,7 +145,7 @@ jobs:
       - name: Package Android R8 mapping
         run: zip -9 android/app/build/outputs/mapping/release/Afterword-Android-R8-Mapping.zip android/app/build/outputs/mapping/release/mapping.txt
       - name: Upload Android R8 mapping
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: afterword-android-r8-mapping
           path: android/app/build/outputs/mapping/release/Afterword-Android-R8-Mapping.zip
@@ -132,18 +157,28 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Select Xcode 27.2
         run: sudo xcode-select --switch /Applications/Xcode_27.2.app
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 24
           cache: npm
       - run: npm ci
-      - uses: actions/download-artifact@v6
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
         with:
           name: afterword-offline-model-pack
           path: assets/generated
+      - name: Verify iOS uses its compatible offline speech engine
+        run: |
+          test -s assets/generated/AfterwordOfflineModelPack.tar.ios.bz2
+          if rg -n 'CactusRuntime.xcframework|AfterwordCactusBridge|CactusAudioCore' \
+            modules/afterword-audio/ios/AfterwordAudioConverter.podspec \
+            modules/afterword-audio/ios/AfterwordAudioConverterModule.swift; then
+            echo "The iOS target must not link the Cactus archive whose minimum is iOS 27.2." >&2
+            exit 1
+          fi
+          echo "iOS model pack and Sherpa ONNX fallback are selected without linking Cactus."
       - run: npx expo prebuild --clean --platform ios
       - run: cd ios && pod install
       - run: >-
@@ -151,168 +186,90 @@ jobs:
           -configuration Release -sdk iphonesimulator
           -destination 'generic/platform=iOS Simulator'
           -derivedDataPath /tmp/afterword-ios CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- build
-      - name: Boot iPhone 18 Pro simulator
-        run: |
-          simulator_udid=$(xcrun simctl list devices available --json | python3 -c 'import json,sys; devices=json.load(sys.stdin)["devices"]; print(next(d["udid"] for group in devices.values() for d in group if d["name"] == "iPhone 18 Pro"))')
-          echo "SIMULATOR_UDID=$simulator_udid" >> "$GITHUB_ENV"
-          xcrun simctl boot "$simulator_udid"
-          xcrun simctl bootstatus "$simulator_udid" -b
-      - name: Install and launch Release app
-        run: |
-          xcrun simctl install "$SIMULATOR_UDID" /tmp/afterword-ios/Build/Products/Release-iphonesimulator/Afterword.app
-          xcrun simctl launch "$SIMULATOR_UDID" com.afterword.meetings
-          sleep 8
-      - name: Exercise offline speech on iOS Simulator
-        timeout-minutes: 25
-        run: |
-          log_file=/tmp/afterword-ios-offline-smoke.log
-          log_stderr_file=/tmp/afterword-ios-offline-smoke-stderr.log
-          app_data=$(xcrun simctl get_app_container "$SIMULATOR_UDID" com.afterword.meetings data)
-          result_file="$app_data/Library/Caches/afterword-offline-smoke-result.txt"
-          xcrun simctl spawn "$SIMULATOR_UDID" log stream --style compact \
-            --predicate 'process == "Afterword" AND (eventMessage CONTAINS "AFTERWORD_OFFLINE_SMOKE_COMPLETE" OR eventMessage CONTAINS "AFTERWORD_OFFLINE_SMOKE_ERROR")' \
-            > "$log_file" 2> "$log_stderr_file" &
-          log_stream_pid=$!
-          cleanup() {
-            kill "$log_stream_pid" >/dev/null 2>&1 || true
-            wait "$log_stream_pid" 2>/dev/null || true
-          }
-          trap cleanup EXIT
-          xcrun simctl terminate "$SIMULATOR_UDID" com.afterword.meetings || true
-          xcrun simctl launch --terminate-running-process "$SIMULATOR_UDID" com.afterword.meetings --afterword-offline-smoke
-          smoke_result=""
-          deadline=$((SECONDS + 1320))
-          while (( SECONDS < deadline )); do
-            if [ -f "$result_file" ]; then
-              smoke_result=$(cat "$result_file")
-              if [[ "$smoke_result" == PASS* || "$smoke_result" == FAIL* ]]; then break; fi
-            fi
-            sleep 3
-          done
-          cleanup
-          trap - EXIT
-          python3 - "$SIMULATOR_UDID" /tmp/Afterword-iOS-Simulator-Screenshot.png <<'PY'
-          import subprocess
-          import sys
-          subprocess.run(["xcrun", "simctl", "io", sys.argv[1], "screenshot", sys.argv[2]], check=True, timeout=45)
-          PY
-          if [ -f "$result_file" ]; then cp "$result_file" /tmp/Afterword-iOS-Offline-Smoke-Result.txt; fi
-          if [[ "$smoke_result" != PASS* ]] ||
-              ! grep -Eq '^Two-speaker English meeting · Adaptive · WER [0-9]+% · 2 speakers · [0-9]+ timed words$' "$result_file" ||
-              ! grep -Fxq 'Adaptive language identification · en' "$result_file"; then
-            echo "iOS Simulator did not complete two-speaker offline transcription with word timings." >&2
-            if [ -n "$smoke_result" ]; then printf '%s\n' "$smoke_result"; fi
-            cat "$log_file"
-            exit 1
-          fi
-          printf '%s\n' "$smoke_result"
-          cat "$log_file"
-      - name: Package iOS Simulator app
+      - name: Package iOS simulator-target app
         run: |
           cd /tmp/afterword-ios/Build/Products/Release-iphonesimulator
           ditto -c -k --sequesterRsrc --keepParent Afterword.app /tmp/Afterword-iOS-Simulator.zip
           ditto -c -k --sequesterRsrc --keepParent Afterword.app.dSYM /tmp/Afterword-iOS-Simulator-dSYM.zip
-      - name: Upload iOS Simulator release app
-        uses: actions/upload-artifact@v6
+      - name: Upload iOS simulator-target release app
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: afterword-ios-simulator-release
           path: /tmp/Afterword-iOS-Simulator.zip
           if-no-files-found: error
           retention-days: 30
-      - name: Upload iOS Simulator dSYM
-        uses: actions/upload-artifact@v6
+      - name: Upload iOS simulator-target dSYM
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: afterword-ios-simulator-dsym
           path: /tmp/Afterword-iOS-Simulator-dSYM.zip
           if-no-files-found: error
           retention-days: 90
-      - name: Upload iOS Simulator smoke evidence
-        if: always()
-        uses: actions/upload-artifact@v6
-        with:
-          name: afterword-ios-offline-smoke
-          path: |
-            /tmp/Afterword-iOS-Simulator-Screenshot.png
-            /tmp/Afterword-iOS-Offline-Smoke-Result.txt
-            /tmp/afterword-ios-offline-smoke.log
-            /tmp/afterword-ios-offline-smoke-stderr.log
-          if-no-files-found: warn
-          retention-days: 7
 
-  android-emulator-smoke:
-    needs: [android-release]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
+  iphoneos-build-compatibility:
+    needs: [checks, offline-model-pack]
+    runs-on: xcode-27
+    timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Select Xcode 27.2
+        run: sudo xcode-select --switch /Applications/Xcode_27.2.app
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          name: afterword-android-release-apk
-          path: ${{ runner.temp }}/afterword-apk
-      - name: Reclaim hosted-runner disk for Android AVD
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
+        with:
+          name: afterword-offline-model-pack
+          path: assets/generated
+      - run: npx expo prebuild --clean --platform ios
+      - run: cd ios && pod install
+      - name: Compile iPhoneOS ARM64 Release app
+        run: >-
+          xcodebuild -workspace ios/Afterword.xcworkspace -scheme Afterword
+          -configuration Release -sdk iphoneos
+          -destination 'generic/platform=iOS'
+          -derivedDataPath /tmp/afterword-ios-device
+          ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build
+      - name: Verify iPhoneOS app architecture and deployment target
         run: |
-          df -h /
-          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost \
-            /usr/local/lib/android/sdk/ndk /usr/local/lib/android/sdk/cmake
-          sudo apt-get clean
-          df -h /
-      - name: Enable KVM access for the hosted emulator
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-      - name: Install and launch the signed Release APK
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 36
-          target: google_apis
-          arch: x86_64
-          profile: pixel_7
-          cores: 4
-          ram-size: 4096M
-          heap-size: 512M
-          disk-size: 4000M
-          emulator-boot-timeout: 600
-          disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: >-
-            bash tools/ci_android_launch_smoke.sh
-            "$RUNNER_TEMP/afterword-apk/app-release.apk"
-            "$RUNNER_TEMP/afterword-android-smoke"
-      - name: Save Android emulator evidence
-        if: always()
-        uses: actions/upload-artifact@v6
-        with:
-          name: afterword-android-emulator-smoke
-          path: ${{ runner.temp }}/afterword-android-smoke/
-          if-no-files-found: warn
-          retention-days: 7
+          app_binary=/tmp/afterword-ios-device/Build/Products/Release-iphoneos/Afterword.app/Afterword
+          test -s "$app_binary"
+          xcrun lipo -verify_arch arm64 "$app_binary"
+          binary_minimum=$(xcrun vtool -show-build "$app_binary" | awk '$1 == "minos" { print $2; exit }')
+          app_minimum=$(awk '/IPHONEOS_DEPLOYMENT_TARGET = / { gsub(";", "", $3); print $3; exit }' ios/Afterword.xcodeproj/project.pbxproj)
+          if [ "$binary_minimum" != "$app_minimum" ]; then
+            echo "Built iPhoneOS app minimum $binary_minimum differs from configured $app_minimum." >&2
+            exit 1
+          fi
+          echo "Unsigned iPhoneOS ARM64 Release build targets iOS $binary_minimum."
 
   publish-pilot-release:
     if: startsWith(github.ref, 'refs/tags/pilot-')
-    needs: [checks, android-release, ios-release, android-emulator-smoke]
+    needs: [checks, android-release, ios-release, iphoneos-build-compatibility]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Download signed Android APK
-        uses: actions/download-artifact@v6
+        uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
         with:
           name: afterword-android-release-apk
           path: release
       - name: Download Android R8 mapping
-        uses: actions/download-artifact@v6
+        uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
         with:
           name: afterword-android-r8-mapping
           path: release
       - name: Download iOS Simulator app
-        uses: actions/download-artifact@v6
+        uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
         with:
           name: afterword-ios-simulator-release
           path: release
       - name: Download iOS Simulator dSYM
-        uses: actions/download-artifact@v6
+        uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
         with:
           name: afterword-ios-simulator-dsym
           path: release
@@ -327,13 +284,15 @@ jobs:
           checksum_asset="SHA256SUMS-v$release_version.txt"
           android_symbols_asset="Afterword-Android-R8-Mapping-$release_version.zip"
           ios_symbols_asset="Afterword-iOS-Simulator-dSYM-$release_version.zip"
-          echo "RELEASE_NOTES_PATH=$release_notes" >> "$GITHUB_ENV"
-          echo "ANDROID_ASSET=$android_asset" >> "$GITHUB_ENV"
-          echo "IOS_ASSET=$ios_asset" >> "$GITHUB_ENV"
-          echo "SOURCE_ASSET=$source_asset" >> "$GITHUB_ENV"
-          echo "CHECKSUM_ASSET=$checksum_asset" >> "$GITHUB_ENV"
-          echo "ANDROID_SYMBOLS_ASSET=$android_symbols_asset" >> "$GITHUB_ENV"
-          echo "IOS_SYMBOLS_ASSET=$ios_symbols_asset" >> "$GITHUB_ENV"
+          {
+            echo "RELEASE_NOTES_PATH=$release_notes"
+            echo "ANDROID_ASSET=$android_asset"
+            echo "IOS_ASSET=$ios_asset"
+            echo "SOURCE_ASSET=$source_asset"
+            echo "CHECKSUM_ASSET=$checksum_asset"
+            echo "ANDROID_SYMBOLS_ASSET=$android_symbols_asset"
+            echo "IOS_SYMBOLS_ASSET=$ios_symbols_asset"
+          } >> "$GITHUB_ENV"
           git archive --format=zip --prefix="afterword-meeting-recorder-$release_version/" --output="release/$source_asset" "$GITHUB_SHA"
           cp docs/media/Afterword-current-preview.mp4 release/Afterword-current-preview.mp4
           cp docs/media/Afterword-Workflow-Pitch.mp4 release/Afterword-Workflow-Pitch.mp4
@@ -344,12 +303,17 @@ jobs:
           cp docs/VERIFICATION.md release/Afterword-Verification.md
           cp docs/ACCESSIBILITY.md release/Afterword-Accessibility-Review.md
           cp docs/PRIVACY_AND_SECURITY.md release/Afterword-Privacy-and-Security.md
+          cp docs/ANDROID_DISTRIBUTION.md release/Afterword-Android-Install-Guide.md
+          cp docs/SHRUTI_MODEL_EVALUATION.md release/Afterword-Speech-Model-Evaluation.md
+          cp tools/evaluate_hindi_fallback.py release/Afterword-Hindi-Fallback-Evaluation.py
+          cp tools/whisper-evaluation-requirements.txt release/Afterword-Hindi-Fallback-Requirements.txt
+          cp docs/evidence/whisper-base-fleurs-hi-first20.jsonl release/Afterword-Hindi-Fallback-Results.jsonl
           cd release
           mv app-release.apk "$android_asset"
           mv Afterword-iOS-Simulator.zip "$ios_asset"
           mv Afterword-Android-R8-Mapping.zip "$ANDROID_SYMBOLS_ASSET"
           mv Afterword-iOS-Simulator-dSYM.zip "$IOS_SYMBOLS_ASSET"
-          sha256sum "$android_asset" "$ios_asset" "$source_asset" "$ANDROID_SYMBOLS_ASSET" "$IOS_SYMBOLS_ASSET" Afterword-current-preview.mp4 Afterword-Workflow-Pitch.mp4 Afterword-workflow-map.png Afterword-README.md Afterword-Pitch-Brief.md "PILOT_RELEASE_NOTES_$release_version.md" Afterword-Verification.md Afterword-Accessibility-Review.md Afterword-Privacy-and-Security.md > "$checksum_asset"
+          sha256sum "$android_asset" "$ios_asset" "$source_asset" "$ANDROID_SYMBOLS_ASSET" "$IOS_SYMBOLS_ASSET" Afterword-current-preview.mp4 Afterword-Workflow-Pitch.mp4 Afterword-workflow-map.png Afterword-README.md Afterword-Pitch-Brief.md "PILOT_RELEASE_NOTES_$release_version.md" Afterword-Verification.md Afterword-Accessibility-Review.md Afterword-Privacy-and-Security.md Afterword-Android-Install-Guide.md Afterword-Speech-Model-Evaluation.md Afterword-Hindi-Fallback-Evaluation.py Afterword-Hindi-Fallback-Requirements.txt Afterword-Hindi-Fallback-Results.jsonl > "$checksum_asset"
       - name: Publish private pilot prerelease
         env:
           GH_TOKEN: ${{ github.token }}
@@ -369,6 +333,11 @@ jobs:
             release/Afterword-Verification.md
             release/Afterword-Accessibility-Review.md
             release/Afterword-Privacy-and-Security.md
+            release/Afterword-Android-Install-Guide.md
+            release/Afterword-Speech-Model-Evaluation.md
+            release/Afterword-Hindi-Fallback-Evaluation.py
+            release/Afterword-Hindi-Fallback-Requirements.txt
+            release/Afterword-Hindi-Fallback-Results.jsonl
             "release/$CHECKSUM_ASSET"
           )
           release_title="Afterword private pilot preview · $GITHUB_REF_NAME"

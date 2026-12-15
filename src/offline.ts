@@ -5,18 +5,25 @@ import { Platform } from 'react-native';
 import Converter from '../modules/afterword-audio/src/AfterwordAudioConverterModule';
 import { Asset } from 'expo-asset';
 import { Directory, File, Paths } from 'expo-file-system';
+import modelPackAsset from './modelPackAsset';
 import { audioFile } from './storage';
-import { actionId, type Highlight, type Meeting, type Summary, type TranscriptionLanguage, type Turn } from './model';
+import { actionId, type Meeting, type TranscriptionLanguage, type Turn } from './model';
 import { decryptAudioToCache } from './secureAudio';
+import { summarize } from './summarize';
+import { runCleanupSteps, throwIfAborted } from './offlineCancellation.mjs';
+import { unalignedWindows } from './transcriptWindows.mjs';
+import { selectHindiEngine } from './hindiEngine.mjs';
 
 const modelId = 'afterword_offline_model_pack';
 const modelRoot = new Directory(Paths.document, 'AfterwordOfflineModels');
 const whisperRoot = new Directory(modelRoot, 'afterword-whisper-base-attention');
-const hinglishRoot = new Directory(modelRoot, 'afterword-whisper-base-hinglish-attention');
+const whisperEnglishRoot = new Directory(modelRoot, 'afterword-whisper-base-en-attention');
+const shrutiMoonshineRoot = new Directory(modelRoot, 'afterword-shruti-hi-moonshine');
 const segmentationRoot = new Directory(modelRoot, 'afterword-speaker-segmentation');
-const modelPackAsset = require('../assets/generated/AfterwordOfflineModelPack.tar.bz2') as number;
+const shrutiFile = new File(modelRoot, 'shruti.cact');
 const listeners = new Set<ModelStateListener>();
-let modelState: ModelState = { status: 'MISSING', progress: null, error: null, localPath: null, version: 'attention-base-2026-11' };
+const modelVersion = 'whisper-base-base-en-shruti-cactus-android-moonshine-ios-2026-12';
+let modelState: ModelState = { status: 'MISSING', progress: null, error: null, localPath: null, version: modelVersion };
 let modelInstallPromise: Promise<void> | undefined;
 
 export function isOfflineSmokeRequested() {
@@ -28,11 +35,18 @@ function modelFilesReadyAt(root: Directory) {
     new File(root, 'afterword-whisper-base-attention/base-encoder.int8.onnx'),
     new File(root, 'afterword-whisper-base-attention/base-decoder.int8.onnx'),
     new File(root, 'afterword-whisper-base-attention/base-tokens.txt'),
-    new File(root, 'afterword-whisper-base-hinglish-attention/base-hinglish-encoder.int8.onnx'),
-    new File(root, 'afterword-whisper-base-hinglish-attention/base-hinglish-decoder.int8.onnx'),
-    new File(root, 'afterword-whisper-base-hinglish-attention/base-hinglish-tokens.txt'),
+    new File(root, 'afterword-whisper-base-en-attention/base.en-encoder.int8.onnx'),
+    new File(root, 'afterword-whisper-base-en-attention/base.en-decoder.int8.onnx'),
+    new File(root, 'afterword-whisper-base-en-attention/base.en-tokens.txt'),
     new File(root, 'afterword-speaker-segmentation/model.int8.onnx'),
     new File(root, 'afterword-speaker-embedding/3dspeaker_speech_eres2net_base_sv_zh-cn_3dspeaker_16k.onnx'),
+    ...(Platform.OS === 'ios' ? [
+      new File(root, 'afterword-shruti-hi-moonshine/preprocess.onnx'),
+      new File(root, 'afterword-shruti-hi-moonshine/encode.onnx'),
+      new File(root, 'afterword-shruti-hi-moonshine/uncached_decode.onnx'),
+      new File(root, 'afterword-shruti-hi-moonshine/cached_decode.onnx'),
+      new File(root, 'afterword-shruti-hi-moonshine/tokens.txt'),
+    ] : [new File(root, 'shruti.cact')]),
   ];
   const incompleteFiles = requiredFiles.filter(file => !file.exists || (file.size ?? 0) <= 0);
   if (incompleteFiles.length) {
@@ -61,7 +75,7 @@ function setModelState(state: ModelState) {
 
 export function offlineModelStates() {
   if (modelFilesReady() && modelState.status !== 'READY') {
-    modelState = { status: 'READY', progress: null, error: null, localPath: modelRoot.uri, version: 'attention-base-2026-11' };
+    modelState = { status: 'READY', progress: null, error: null, localPath: modelRoot.uri, version: modelVersion };
   }
   return [{ id: modelId, state: modelState }];
 }
@@ -74,7 +88,7 @@ export function watchOfflineModels(listener: ModelStateListener) {
 export async function downloadOfflineModels() {
   if (modelFilesReady()) {
     cleanPreviousModelPack();
-    setModelState({ status: 'READY', progress: null, error: null, localPath: modelRoot.uri, version: 'attention-base-2026-11' });
+    setModelState({ status: 'READY', progress: null, error: null, localPath: modelRoot.uri, version: modelVersion });
     return;
   }
   if (modelInstallPromise) return modelInstallPromise;
@@ -140,7 +154,7 @@ async function installBundledModels() {
     } finally {
       if (unpackDirectory.exists) unpackDirectory.delete();
     }
-    setModelState({ status: 'READY', progress: null, error: null, localPath: modelRoot.uri, version: 'attention-base-2026-11' });
+    setModelState({ status: 'READY', progress: null, error: null, localPath: modelRoot.uri, version: modelVersion });
   } catch (issue) {
     const message = issue instanceof Error ? issue.message : 'The bundled offline model pack could not be installed.';
     setModelState({ status: 'ERROR', progress: null, error: message, localPath: null, version: null });
@@ -151,37 +165,6 @@ async function installBundledModels() {
 function pathForNative(uri: string) {
   if (uri.startsWith('file://')) return decodeURIComponent(uri.slice('file://'.length));
   return uri;
-}
-
-function offlineSummary(turns: Turn[]): Summary {
-  const topicStop = new Set('about after again also because before could getting going have here into just like make meeting need only really said should some than that their them then there these they think this those today very want were what when where which will would your'.split(' '));
-  const cues: Array<[Highlight['kind'], RegExp]> = [
-    ['decision', /\b(?:agreed|decided|approved|settled on|decision|finalized|we will proceed)\b|निर्णय|फैसला|तय हुआ/i],
-    ['action', /\b(?:action item|i will|i'll|we will|we'll|please (?:send|share|check|confirm|update|prepare|review)|need to|by (?:monday|tuesday|wednesday|thursday|friday|tomorrow))\b|करूँगा|करूँगी|भेज दूँगा|कल तक/i],
-    ['question', /\?|\b(?:open question|unresolved|still unclear|not sure whether|kya|kaise|kab|kyun)\b|क्या|कैसे|कब|क्यों/i],
-    ['risk', /\b(?:risk|concern|blocker|issue|challenge|uncertain|dependency|at risk)\b|जोखिम|चिंता|समस्या/i],
-    ['disagreement', /\b(?:disagree|different view|push back|not convinced|on the other hand)\b|असहमत|अलग राय/i],
-  ];
-  const highlights: Highlight[] = [];
-  for (const turn of turns) {
-    const text = turn.text.trim();
-    if (text.length < 10) continue;
-    for (const [kind, cue] of cues) if (cue.test(text)) highlights.push({ kind, text, turnIds: [turn.id] });
-  }
-  const slots = new Set<string>();
-  for (const turn of turns) {
-    const key = `${Math.floor(turn.start / 60)}:${turn.speaker}`;
-    if (slots.has(key) || turn.text.trim().length < 16) continue;
-    slots.add(key);
-    if (!highlights.some(item => item.turnIds[0] === turn.id)) highlights.push({ kind: 'point', text: turn.text.trim(), turnIds: [turn.id] });
-  }
-  highlights.sort((a, b) => (turns.find(t => t.id === a.turnIds[0])?.start ?? 0) - (turns.find(t => t.id === b.turnIds[0])?.start ?? 0));
-  const words = turns.flatMap(turn => turn.text.toLowerCase().match(/[a-z]{4,}|[\u0900-\u097f]{3,}/g) ?? [])
-    .filter(word => !topicStop.has(word));
-  const counts = new Map<string, number>();
-  for (const word of words) counts.set(word, (counts.get(word) ?? 0) + 1);
-  const topic = [...counts].filter(([, count]) => count > 1).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([word]) => word).join(' · ');
-  return { topic: topic || turns[0]?.text.slice(0, 120) || 'Meeting notes', highlights };
 }
 
 function flagUnclear(text: string) {
@@ -215,7 +198,9 @@ function timedWords(tokens: string[], timestamps: number[], offset: number, turn
   return words.length ? words : undefined;
 }
 
-type SpokenWord = { text: string; start: number; speaker: string; needsReview: boolean };
+type SpokenWord = { text: string; start: number; speaker: string; needsReview: boolean; reviewReason?: 'decoder-limit' };
+type ShrutiWord = { word: string; start: number; end: number; probability?: number };
+type ShrutiWindow = { start: number; result: { text: string; words?: ShrutiWord[] } };
 
 function speakerAt(time: number, segments: DiarizationSegment[], participantCount: number) {
   if (participantCount === 1) return 'speaker-0';
@@ -226,6 +211,19 @@ function speakerAt(time: number, segments: DiarizationSegment[], participantCoun
     distance: time < segment.start ? segment.start - time : time > segment.end ? time - segment.end : 0,
   })).sort((a, b) => a.distance - b.distance)[0];
   return nearest && nearest.distance <= 0.45 ? `speaker-${nearest.segment.speaker}` : 'unknown';
+}
+
+function speakerForWindow(start: number, end: number, segments: DiarizationSegment[], participantCount: number) {
+  if (participantCount === 1) return 'speaker-0';
+  const durationBySpeaker = new Map<number, number>();
+  for (const segment of segments) {
+    const overlap = Math.max(0, Math.min(end, segment.end) - Math.max(start, segment.start));
+    if (overlap > 0) durationBySpeaker.set(segment.speaker, (durationBySpeaker.get(segment.speaker) ?? 0) + overlap);
+  }
+  const ranked = [...durationBySpeaker.entries()].sort((a, b) => b[1] - a[1]);
+  const activeDuration = ranked.reduce((sum, [, duration]) => sum + duration, 0);
+  if (!ranked.length || ranked[0][1] / activeDuration < 0.7) return 'unknown';
+  return `speaker-${ranked[0][0]}`;
 }
 
 function wordsFromChunks(chunks: OfflineRecognizerChunk[], overlapSeconds: number, maxTokensPerSecond: number) {
@@ -265,6 +263,14 @@ function turnsFromWords(words: SpokenWord[], meetingId: string, segments: Diariz
     const last = group.words[group.words.length - 1];
     const words = group.words.map(({ text, start }) => ({ text, start }));
     const text = words.map(word => word.text).join(' ').replace(/\s+([,.;!?।])/gu, '$1').trim();
+    const unclearWords = [...(flagUnclear(text) ?? [])];
+    let cursor = 0;
+    for (const word of group.words) {
+      const from = cursor;
+      const to = from + word.text.length;
+      if (word.needsReview && to > from) unclearWords.push({ from, to });
+      cursor = to + 1;
+    }
     const segmentEnd = Math.max(...group.words.map(word => {
       const segment = segments.find(item => `speaker-${item.speaker}` === group.speaker && item.start <= word.start && item.end > word.start);
       return segment?.end ?? word.start + 0.35;
@@ -276,23 +282,26 @@ function turnsFromWords(words: SpokenWord[], meetingId: string, segments: Diariz
       speaker: group.speaker,
       text,
       words,
-      unclearWords: flagUnclear(text),
-      reviewReason: group.words.some(word => word.needsReview) ? 'decoder-limit' as const : undefined,
+      unclearWords: unclearWords.length ? unclearWords : undefined,
+      reviewReason: group.words.some(word => word.reviewReason === 'decoder-limit') ? 'decoder-limit' as const : undefined,
     };
   }).filter(turn => turn.text.length > 0);
 }
 
-export async function processMeetingOffline(meeting: Meeting, language: TranscriptionLanguage) {
+export async function processMeetingOffline(meeting: Meeting, language: TranscriptionLanguage, signal?: AbortSignal) {
+  throwIfAborted(signal);
   if (!meeting.filename) throw new Error('This meeting has no saved recording.');
   const recording = audioFile(meeting.filename);
   if (!recording.exists || !recording.size) throw new Error('The saved recording could not be found.');
   await downloadOfflineModels();
+  throwIfAborted(signal);
   if (!recording.exists || !recording.size) throw new Error('The saved recording is missing after installing speech models. Your other meetings are unchanged; try restoring the audio file or contact support.');
   if (!modelFilesReady()) throw new Error('Offline speech pack is not installed. Open Speech & processing and install the included pack.');
   const baseEncoderFile = new File(whisperRoot, 'base-encoder.int8.onnx');
   const baseDecoderFile = new File(whisperRoot, 'base-decoder.int8.onnx');
   const baseTokensFile = new File(whisperRoot, 'base-tokens.txt');
   const found = await detectSttModel(pathForNative(whisperRoot.uri));
+  throwIfAborted(signal);
   if (found.type !== 'whisper' || !baseEncoderFile.exists || !baseDecoderFile.exists || !baseTokensFile.exists) throw new Error('The bundled multilingual speech model is incomplete. Reinstall Afterword or rebuild the offline model pack.');
   // expo-sherpa-onnx returns relative model paths from its iOS directory walk.
   // Resolve known pack filenames through expo-file-system so native Sherpa always
@@ -308,11 +317,13 @@ export async function processMeetingOffline(meeting: Meeting, language: Transcri
   let readableRecording: Awaited<ReturnType<typeof decryptAudioToCache>> | undefined;
   try {
     readableRecording = await decryptAudioToCache(recording, `afterword-decrypted-process-${meeting.id}-${Date.now()}.m4a`);
+    throwIfAborted(signal);
     let detectedLanguage: string | undefined;
-    // A short sample is enough for language routing and bounds its temporary
-    // memory and disk use independently of meeting length.
-    if (language === 'auto' && meeting.duration >= 20) {
+    // A bounded sample supports short and long clips without decoding the full
+    // recording before the recognizer is selected.
+    if (language === 'auto' && meeting.duration > 10) {
       await Converter.convertToMonoWav(readableRecording.file.uri, languageSampleWav.uri, 16000, 20);
+      throwIfAborted(signal);
       try {
         detectedLanguage = Platform.OS === 'android'
           ? await Converter.identifyLanguageFromMonoWav(pathForNative(languageSampleWav.uri), baseEncoder, baseDecoder)
@@ -324,9 +335,11 @@ export async function processMeetingOffline(meeting: Meeting, language: Transcri
         languageIdentifier = undefined;
         if (languageSampleWav.exists) languageSampleWav.delete();
       }
+      throwIfAborted(signal);
     }
     try {
       await Converter.convertToMonoWav(readableRecording.file.uri, wav.uri, 16000);
+      throwIfAborted(signal);
     } catch (issue) {
       if (await isOfflineSmokeRequested()) {
         const cause = issue instanceof Error ? issue.message : String(issue);
@@ -335,32 +348,72 @@ export async function processMeetingOffline(meeting: Meeting, language: Transcri
       throw issue;
     }
     const wavPath = pathForNative(wav.uri);
-    // Short clips do not provide reliable language evidence. Longer Adaptive
-    // recordings use the bounded sample above to select the recognizer.
-    const useHinglish = language === 'hi' || (language === 'auto' && meeting.duration < 20) ||
-      (language === 'auto' && detectedLanguage !== 'en');
-    const modelPrefix = useHinglish ? 'base-hinglish' : 'base';
-    const asrRoot = useHinglish ? hinglishRoot : whisperRoot;
-    const encoderFile = new File(asrRoot, `${modelPrefix}-encoder.int8.onnx`);
-    const decoderFile = new File(asrRoot, `${modelPrefix}-decoder.int8.onnx`);
-    const tokensFile = new File(asrRoot, `${modelPrefix}-tokens.txt`);
-    const selectedModel = await detectSttModel(pathForNative(asrRoot.uri));
-    if (selectedModel.type !== 'whisper' || !encoderFile.exists || !decoderFile.exists || !tokensFile.exists) throw new Error('The selected offline speech model is incomplete. Reinstall Afterword or rebuild the offline model pack.');
-    const promptLanguage = useHinglish ? '' : 'en';
-    const languageCandidates = language === 'hi' ? 'hi,en' : language === 'auto' && useHinglish ? 'en,hi' : undefined;
-    const maxTokensPerSecond = useHinglish ? 10 : 6;
-    asr = await createSTT({
-      featConfig: { sampleRate: 16000, featureDim: 80 },
-      decodingMethod: 'greedy_search',
-      modelConfig: {
-        whisper: {
-          encoder: pathForNative(encoderFile.uri), decoder: pathForNative(decoderFile.uri),
-          language: promptLanguage, task: 'transcribe',
-          enableSegmentTimestamps: true, enableTokenTimestamps: true,
-        },
-        tokens: pathForNative(tokensFile.uri), numThreads: 2, provider: 'cpu', modelType: 'whisper',
-      } as any,
-    });
+    // Language ID is unreliable on very short utterances. Keep Adaptive English
+    // as the predictable default for clips under ten seconds; Hindi callers can
+    // select the explicit Hindi hint on the recording/review flow.
+    if (language === 'auto' && meeting.duration <= 10) detectedLanguage = 'en';
+    const useHindiModel = language === 'hi' || (language === 'auto' && detectedLanguage === 'hi');
+    const useShortEnglishModel = !useHindiModel && meeting.duration <= 10 &&
+      (language === 'en' || (language === 'auto' && detectedLanguage === 'en'));
+    const selectedEncoderFile = useShortEnglishModel
+      ? new File(whisperEnglishRoot, 'base.en-encoder.int8.onnx') : baseEncoderFile;
+    const selectedDecoderFile = useShortEnglishModel
+      ? new File(whisperEnglishRoot, 'base.en-decoder.int8.onnx') : baseDecoderFile;
+    const selectedTokensFile = useShortEnglishModel
+      ? new File(whisperEnglishRoot, 'base.en-tokens.txt') : baseTokensFile;
+    const hindiEngine = useHindiModel
+      ? selectHindiEngine(Platform.OS, Platform.OS === 'android' ? await Converter.isShrutiSupported() : false)
+      : undefined;
+    throwIfAborted(signal);
+    const useShruti = hindiEngine === 'cactus';
+    const useShrutiMoonshine = hindiEngine === 'moonshine';
+    const maxTokensPerSecond = useHindiModel ? 10 : 6;
+    if (!useShruti) {
+      if (useShrutiMoonshine) {
+        const moonshineFiles = {
+          preprocessor: new File(shrutiMoonshineRoot, 'preprocess.onnx'),
+          encoder: new File(shrutiMoonshineRoot, 'encode.onnx'),
+          uncachedDecoder: new File(shrutiMoonshineRoot, 'uncached_decode.onnx'),
+          cachedDecoder: new File(shrutiMoonshineRoot, 'cached_decode.onnx'),
+          tokens: new File(shrutiMoonshineRoot, 'tokens.txt'),
+        };
+        if (Object.values(moonshineFiles).some(file => !file.exists || (file.size ?? 0) <= 0)) {
+          throw new Error('The bundled Hindi speech model is incomplete. Reinstall Afterword or rebuild the offline model pack.');
+        }
+        asr = await createSTT({
+          featConfig: { sampleRate: 16000, featureDim: 80 },
+          decodingMethod: 'greedy_search',
+          modelConfig: {
+            moonshine: {
+              preprocessor: pathForNative(moonshineFiles.preprocessor.uri),
+              encoder: pathForNative(moonshineFiles.encoder.uri),
+              uncachedDecoder: pathForNative(moonshineFiles.uncachedDecoder.uri),
+              cachedDecoder: pathForNative(moonshineFiles.cachedDecoder.uri),
+            },
+            tokens: pathForNative(moonshineFiles.tokens.uri),
+            numThreads: 2,
+            provider: 'cpu',
+            modelType: 'moonshine',
+          },
+        });
+      } else {
+        const selectedModel = await detectSttModel(pathForNative(whisperRoot.uri));
+        if (selectedModel.type !== 'whisper' || !selectedEncoderFile.exists || !selectedDecoderFile.exists || !selectedTokensFile.exists) throw new Error(`The bundled ${useShortEnglishModel ? 'short English' : 'multilingual'} speech model is incomplete. Reinstall Afterword or rebuild the offline model pack.`);
+        asr = await createSTT({
+          featConfig: { sampleRate: 16000, featureDim: 80 },
+          decodingMethod: 'greedy_search',
+          modelConfig: {
+            whisper: {
+              encoder: pathForNative(selectedEncoderFile.uri), decoder: pathForNative(selectedDecoderFile.uri),
+              language: language === 'en' || (language === 'auto' && detectedLanguage === 'en') ? 'en' : useHindiModel ? 'hi' : '', task: 'transcribe',
+              enableSegmentTimestamps: true, enableTokenTimestamps: true,
+            },
+            tokens: pathForNative(selectedTokensFile.uri), numThreads: 2, provider: 'cpu', modelType: 'whisper',
+          } as any,
+        });
+      }
+    }
+    throwIfAborted(signal);
     const segmentationFile = new File(segmentationRoot, 'model.int8.onnx');
     const embeddingFile = new File(modelRoot, 'afterword-speaker-embedding/3dspeaker_speech_eres2net_base_sv_zh-cn_3dspeaker_16k.onnx');
     if (!segmentationFile.exists || !embeddingFile.exists) throw new Error('Speaker model files are missing. Reinstall Afterword or rebuild the offline model pack.');
@@ -372,47 +425,76 @@ export async function processMeetingOffline(meeting: Meeting, language: Transcri
       clustering: { numClusters: meeting.participants?.length ? meeting.participants.length : -1, threshold: 0.5 },
       minDurationOn: 0.2, minDurationOff: 0.5,
     });
+    throwIfAborted(signal);
     const diarization = await diarizer.processFile(wavPath);
+    throwIfAborted(signal);
     // Decode in overlapping sentence-sized windows, then attribute aligned
     // words to the diarizer. Very long windows can let one speaker's voice and
     // vocabulary contaminate the next turn; very short fragments lose context.
     const overlapSeconds = 2;
-    const chunks = await asr.transcribeFileInChunks(wavPath, {
+    const chunks = useShruti ? [] : await asr!.transcribeFileInChunks(wavPath, {
       windowSeconds: 14,
       overlapSeconds,
-      languageCandidates,
+      languageCandidates: useHindiModel ? 'hi,en' : detectedLanguage === 'en' || language === 'en' ? 'en' : undefined,
       maxTokensPerSecond,
     });
-    const spokenWords = wordsFromChunks(chunks, overlapSeconds, maxTokensPerSecond).map(word => ({
+    throwIfAborted(signal);
+    let shrutiWindows: ShrutiWindow[] = [];
+    const recognizedWords = useShruti
+      ? (shrutiWindows = JSON.parse(await Converter.transcribeShruti(pathForNative(shrutiFile.uri), wavPath, 'hi')) as ShrutiWindow[])
+        .flatMap((window, index, windows) => window.result.words?.map(word => ({
+          text: word.word,
+          start: window.start + word.start,
+          needsReview: (word.probability ?? 1) < 0.5,
+          lower: index === 0 ? 0 : window.start + 1,
+          upper: index + 1 < windows.length ? windows[index + 1].start + 1 : meeting.duration + 0.01,
+        })).filter(word => word.start >= word.lower && word.start < word.upper).map(({ lower: _lower, upper: _upper, ...word }) => word) ?? [])
+        .sort((a, b) => a.start - b.start)
+      : wordsFromChunks(chunks, overlapSeconds, maxTokensPerSecond).map(word => ({
+        ...word,
+        reviewReason: word.needsReview ? 'decoder-limit' as const : undefined,
+      }));
+    throwIfAborted(signal);
+    const spokenWords = recognizedWords.map(word => ({
       ...word,
       speaker: speakerAt(word.start, diarization, meeting.participants?.length ?? 0),
     }));
     const turns = turnsFromWords(spokenWords, meeting.id, diarization);
-    // If the model didn't return token alignment, retain its decoded text as an
-    // untimed review turn instead of discarding recognized speech.
-    if (!turns.length) {
-      const fallback = chunks.filter(chunk => chunk.text.trim()).map((chunk, index) => {
-        const text = chunk.text.trim();
-        const segment = diarization.find(item => item.start < chunk.end && item.end > chunk.start);
-        return {
-          id: `${meeting.id}-offline-${index}`,
-          start: chunk.start,
-          end: chunk.end,
-          speaker: segment ? `speaker-${segment.speaker}` : 'unknown',
-          text,
-          unclearWords: [{ from: 0, to: text.length }],
-        } satisfies Turn;
+    // Preserve each unaligned window even when other windows have usable word
+    // timings. Window-level timings can overlap adjacent turns, so mark the
+    // whole text for review instead of inventing word timestamps.
+    const windows = useShruti
+      ? shrutiWindows.map(window => ({
+          start: window.start,
+          end: meeting.duration > 0 ? Math.min(meeting.duration, window.start + 30) : window.start + 30,
+          text: window.result.text ?? '',
+          aligned: !!window.result.words?.some(word => word.word?.trim()),
+        }))
+      : chunks.map(chunk => ({
+          start: chunk.start, end: chunk.end, text: chunk.text,
+          aligned: !!timedWords(chunk.tokens ?? [], chunk.timestamps ?? [], chunk.start, chunk.end, chunk.text)?.length,
+        }));
+    for (const window of unalignedWindows(windows)) {
+      turns.push({
+        id: `${meeting.id}-unaligned-${window.index}`,
+        start: window.start, end: window.end,
+        speaker: speakerForWindow(window.start, window.end, diarization, meeting.participants?.length ?? 0),
+        text: window.text,
+        unclearWords: [{ from: 0, to: window.text.length }],
       });
-      turns.push(...fallback);
     }
+    turns.sort((a, b) => a.start - b.start);
     if (!turns.length) throw new Error('No speech was recognized. The audio is still saved; check microphone quality or choose another language hint.');
-    return { turns, summary: offlineSummary(turns), detectedLanguage };
+    return { turns, summary: summarize(turns), detectedLanguage };
   } finally {
-    await diarizer?.destroy();
-    await languageIdentifier?.destroy();
-    await asr?.destroy();
-    readableRecording?.release();
-    if (wav.exists) wav.delete();
-    if (languageSampleWav.exists) languageSampleWav.delete();
+    const cleanupFailures = await runCleanupSteps([
+      () => diarizer?.destroy(),
+      () => languageIdentifier?.destroy(),
+      () => asr?.destroy(),
+      () => readableRecording?.release(),
+      () => { if (wav.exists) wav.delete(); },
+      () => { if (languageSampleWav.exists) languageSampleWav.delete(); },
+    ]);
+    for (const failure of cleanupFailures) console.error('[AFTERWORD_PROCESS_CLEANUP_FAILED]', failure);
   }
 }

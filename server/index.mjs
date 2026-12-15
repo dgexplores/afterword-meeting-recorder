@@ -1,6 +1,8 @@
 import { createServer } from 'node:http';
+import { createServer as createSecureServer } from 'node:https';
 import { timingSafeEqual } from 'node:crypto';
 import { spawn } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { summarize } from './summary.mjs';
 
@@ -40,11 +42,11 @@ function reply(res, status, body) {
   res.end(JSON.stringify(body));
 }
 
-export function makeServer({ token, processor = transcribe }) {
+function requestHandler({ token, processor = transcribe }) {
   if (!token || token.length < 24) throw new Error('Set a PROCESSING_TOKEN of at least 24 characters.');
   const expected = Buffer.from('Bearer ' + token);
   let busy = false;
-  return createServer({ requestTimeout: 120_000 }, async (req, res) => {
+  return async (req, res) => {
     if (req.url === '/health' && req.method === 'GET') return reply(res, 200, { ok: true });
     if (req.url !== '/process' || req.method !== 'POST') return reply(res, 404, { error: 'Route not found.' });
     const authorization = Buffer.from(req.headers.authorization || '');
@@ -84,13 +86,42 @@ export function makeServer({ token, processor = transcribe }) {
     } finally {
       busy = false;
     }
-  });
+  };
+}
+
+export function makeServer({ token, processor = transcribe }) {
+  return createServer({ requestTimeout: 120_000 }, requestHandler({ token, processor }));
+}
+
+function isLoopback(host) {
+  return host === 'localhost' || host === '127.0.0.1' || host === '::1';
+}
+
+export function makeDeploymentServer({ token, processor = transcribe, host = '127.0.0.1', certificate, privateKey }) {
+  const handler = requestHandler({ token, processor });
+  if (!!certificate !== !!privateKey) throw new Error('Set both TLS_CERT_FILE and TLS_KEY_FILE, or neither for loopback-only HTTP.');
+  if (certificate && privateKey) {
+    return createSecureServer({ key: privateKey, cert: certificate, minVersion: 'TLSv1.2', requestTimeout: 120_000 }, handler);
+  }
+  if (!isLoopback(host)) {
+    throw new Error('Non-loopback binding requires TLS_CERT_FILE and TLS_KEY_FILE. The processor will not expose audio or its access token over plain HTTP.');
+  }
+  return createServer({ requestTimeout: 120_000 }, handler);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const host = process.env.HOST || '127.0.0.1';
   const port = Number(process.env.PORT || 8787);
-  makeServer({ token: process.env.PROCESSING_TOKEN }).listen(port, host, () => {
-    console.log('Afterword processor listening on http://' + host + ':' + port);
+  const certificate = process.env.TLS_CERT_FILE;
+  const privateKey = process.env.TLS_KEY_FILE;
+  if (!!certificate !== !!privateKey) throw new Error('Set both TLS_CERT_FILE and TLS_KEY_FILE, or neither for loopback-only HTTP.');
+  const server = makeDeploymentServer({
+    token: process.env.PROCESSING_TOKEN,
+    host,
+    certificate: certificate ? readFileSync(certificate) : undefined,
+    privateKey: privateKey ? readFileSync(privateKey) : undefined,
+  });
+  server.listen(port, host, () => {
+    console.log(`Afterword processor listening on ${isLoopback(host) ? 'http' : 'https'}://${host}:${port}`);
   });
 }

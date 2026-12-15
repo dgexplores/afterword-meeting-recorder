@@ -70,6 +70,7 @@ public class AfterwordAudioConverterModule: Module {
         }
       }
     }
+    AsyncFunction("isShrutiSupported") { () -> Bool in false }
   }
 
   private static func fileUrl(_ value: String) -> URL {

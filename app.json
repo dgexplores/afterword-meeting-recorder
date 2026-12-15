@@ -3,12 +3,12 @@
     "name": "Afterword",
     "slug": "afterword-meetings",
     "scheme": "afterword",
-    "version": "1.2.10",
+    "version": "1.2.43",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "ios": {
       "bundleIdentifier": "com.afterword.meetings",
-      "buildNumber": "23",
+      "buildNumber": "56",
       "supportsTablet": true,
       "privacyManifests": {
         "NSPrivacyTracking": false,
@@ -42,21 +42,20 @@
             ]
           }
         ]
-      },
-      "infoPlist": {
-        "NSLocalNetworkUsageDescription": "Connect to the Afterword processor on your trusted local network.",
-        "NSAppTransportSecurity": {
-          "NSAllowsLocalNetworking": true
-        }
       }
     },
     "android": {
       "package": "com.afterword.meetings",
-      "versionCode": 23,
+      "versionCode": 56,
       "permissions": [
         "android.permission.RECORD_AUDIO"
       ],
-      "allowBackup": false
+      "allowBackup": false,
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ]
     },
     "plugins": [
       [
@@ -87,6 +86,8 @@
       "./plugins/withAudioRecordingControls",
       "./plugins/withSherpaJniKeepRules",
       "./plugins/withLocalDataBackupPolicy",
+      "./plugins/withOfflineReleaseNetworkPolicy",
+      "./plugins/withOfflineIosNetworkPolicy",
       "expo-secure-store"
     ],
     "icon": "./assets/icon.png"

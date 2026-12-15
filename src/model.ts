@@ -23,10 +23,18 @@ export type Meeting = {
   filename?: string;
   sample?: true;
   participants?: string[];
+  /** This orphaned recording was recovered after an unexpected app/process close and may be incomplete. */
+  recoveredAfterInterruption?: true;
+  /** The user acknowledged reviewing an audio file recovered after interruption. */
+  recoveryReviewedAt?: number;
+  /** Local recorder attestation recorded at capture start; not participant consent evidence. */
+  recordingNotice?: { confirmedAt: number; participantNames: string[] };
   turns?: Turn[];
   summary?: Summary;
   /** Explicit local assignment of follow-up highlights; the source speaker is not assumed to be the owner. */
   actionOwners?: Record<string, string>;
+  /** Device-local closeout review state; never synced to a service. */
+  closeout?: { briefReviewed: boolean; confirmedActionIds: string[]; reviewedRelatedActionIds: string[] };
   speakerNames: Record<string, string>;
   completed: string[];
   references: Reference[];

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import {
   RecordingPresets, requestNotificationPermissionsAsync, requestRecordingPermissionsAsync, setAudioModeAsync,
   useAudioRecorder, useAudioRecorderState,
@@ -28,11 +28,13 @@ export function useRecording(onSaved: (meeting: Meeting) => void, onError: (mess
   const [saving, setSaving] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [levels, setLevels] = useState<number[]>([]);
+  const [foregroundOnly, setForegroundOnly] = useState(false);
   const locked = useRef(false);
   const recordingSessionActive = useRef(false);
   const started = useRef(0);
   const activeMeetingId = useRef<string | null>(null);
   const activeParticipants = useRef<string[]>([]);
+  const activeNotice = useRef<{ confirmedAt: number; participantNames: string[] } | null>(null);
   const pending = useRef<Pending | null>(null);
   const nativeWasRecording = useRef(false);
   const maximumDurationFinishRequested = useRef(false);
@@ -77,6 +79,25 @@ export function useRecording(onSaved: (meeting: Meeting) => void, onError: (mess
   }, []);
   actionHandlers.current = { pause: togglePause, finish };
   useEffect(() => {
+    if (!foregroundOnly || phase !== 'recording') return;
+    const pauseOutsideApp = (appState: string | null | undefined) => {
+      if (!appState || appState === 'active' || locked.current) return;
+      try {
+        const status = recorder.getStatus();
+        setElapsed(previous => Math.max(previous, status.durationMillis));
+        if (status.isRecording) recorder.pause();
+        setPhase(status.canRecord ? 'paused' : 'interrupted');
+        onError('Recording paused because background capture is unavailable on this device. Return to Afterword to resume or save.');
+      } catch {
+        setPhase('interrupted');
+        onError('Recording was interrupted while leaving Afterword. Try saving the captured audio.');
+      }
+    };
+    pauseOutsideApp(AppState.currentState);
+    const subscription = AppState.addEventListener('change', pauseOutsideApp);
+    return () => subscription.remove();
+  }, [foregroundOnly, phase, recorder, onError]);
+  useEffect(() => {
     if (phase !== 'recording' || locked.current) return;
     if (state.isRecording) {
       nativeWasRecording.current = true;
@@ -113,7 +134,7 @@ export function useRecording(onSaved: (meeting: Meeting) => void, onError: (mess
     }
   }
 
-  async function start(participants: string[] = []) {
+  async function start(participants: string[], noticeConfirmedAt: number) {
     await run(async () => {
       if (phase !== 'idle') return;
       // Permissions can temporarily move the app out of the foreground. Mark
@@ -130,23 +151,24 @@ export function useRecording(onSaved: (meeting: Meeting) => void, onError: (mess
       maximumDurationFinishRequested.current = false;
       activeMeetingId.current = meetingId;
       activeParticipants.current = [...new Set(participants.map(name => name.trim()).filter(Boolean))];
+      activeNotice.current = { confirmedAt: noticeConfirmedAt, participantNames: activeParticipants.current };
       let background = true;
+      setForegroundOnly(false);
       if (Platform.OS === 'android' && Number(Platform.Version) >= 33) {
         const notificationPermission = await requestNotificationPermissionsAsync().then(result => result.granted).catch(() => false);
-        if (!notificationPermission) onError('Recording continues in the background, but Android notifications are disabled. Enable notifications to see lock-screen controls.');
+        if (!notificationPermission) onError('Android notifications are disabled. Enable notifications to see recording controls outside Afterword.');
       } else if (Platform.OS === 'ios') {
         const notificationPermission = await Notifications.requestPermissionsAsync({ ios: { allowAlert: true, allowBadge: false, allowSound: false } }).then(result => result.granted).catch(() => false);
-        if (!notificationPermission) onError('Recording continues in the background, but lock-screen controls require Afterword notifications to be allowed.');
+        if (!notificationPermission) onError('Lock-screen controls require Afterword notifications to be allowed.');
       }
       const configure = (allowsBackgroundRecording: boolean) => setAudioModeAsync({
         allowsRecording: true, allowsBackgroundRecording, playsInSilentMode: true, interruptionMode: 'doNotMix',
       });
       try {
-        await configure(background);
         try {
+          await configure(true);
           await recorder.prepareToRecordAsync({ ...options, fileName: `meeting-${meetingId}` });
         } catch (error) {
-          if (!background) throw error;
           await configure(false);
           await recorder.prepareToRecordAsync({ ...options, fileName: `meeting-${meetingId}` });
           background = false;
@@ -161,10 +183,13 @@ export function useRecording(onSaved: (meeting: Meeting) => void, onError: (mess
         await setAudioModeAsync({ allowsRecording: false, allowsBackgroundRecording: false }).catch(() => {});
         activeMeetingId.current = null;
         activeParticipants.current = [];
+        activeNotice.current = null;
         throw new Error('The microphone could not start. Please try again.');
       }
       nativeWasRecording.current = false;
-      if (Platform.OS === 'ios') await updateLockScreenControls(false).catch(() => {});
+      setForegroundOnly(!background);
+      if (!background) onError('Background capture is unavailable. Keep Afterword open while recording.');
+      if (Platform.OS === 'ios' && background) await updateLockScreenControls(false).catch(() => {});
       started.current = Date.now();
       setElapsed(0);
       setLevels([]);
@@ -178,13 +203,13 @@ export function useRecording(onSaved: (meeting: Meeting) => void, onError: (mess
       if (phase === 'recording') {
         setElapsed(recorder.getStatus().durationMillis);
         recorder.pause();
-        await updateLockScreenControls(true).catch(() => {});
+        if (!foregroundOnly) await updateLockScreenControls(true).catch(() => {});
         setPhase('paused');
         feedback.selection();
       } else if (phase === 'paused') {
         nativeWasRecording.current = false;
         recorder.record();
-        await updateLockScreenControls(false).catch(() => {});
+        if (!foregroundOnly) await updateLockScreenControls(false).catch(() => {});
         setPhase('recording');
         feedback.selection();
       }
@@ -204,6 +229,7 @@ export function useRecording(onSaved: (meeting: Meeting) => void, onError: (mess
             setPhase('idle');
             activeMeetingId.current = null;
             activeParticipants.current = [];
+            activeNotice.current = null;
             throw new Error('The microphone stopped before it produced a recording.');
           }
         } finally {
@@ -215,12 +241,14 @@ export function useRecording(onSaved: (meeting: Meeting) => void, onError: (mess
           setPhase('idle');
           activeMeetingId.current = null;
           activeParticipants.current = [];
+          activeNotice.current = null;
           throw new Error('No audio was captured. Start a new recording and try again.');
         }
         const id = activeMeetingId.current ?? randomUUID();
         pending.current = { uri, meeting: {
           id, filename: 'meeting-' + id + '.m4a', title: 'Untitled meeting', duration,
           participants: activeParticipants.current,
+          recordingNotice: activeNotice.current ?? undefined,
           createdAt: started.current || Date.now(), speakerNames: {}, completed: [], references: [],
         } };
         setElapsed(duration * 1000);
@@ -243,7 +271,9 @@ export function useRecording(onSaved: (meeting: Meeting) => void, onError: (mess
       if (Platform.OS === 'ios') await Notifications.cancelScheduledNotificationAsync('afterword-recording-controls').catch(() => {});
       activeMeetingId.current = null;
       activeParticipants.current = [];
+      activeNotice.current = null;
       maximumDurationFinishRequested.current = false;
+      setForegroundOnly(false);
       setPhase('idle');
       feedback.saved();
       onSaved(storedMeeting);
@@ -251,7 +281,7 @@ export function useRecording(onSaved: (meeting: Meeting) => void, onError: (mess
   }
 
   return {
-    phase, busy: saving, start, togglePause, finish, levels,
+    phase, busy: saving, start, togglePause, finish, levels, foregroundOnly,
     isSessionActive: () => recordingSessionActive.current,
     seconds: (phase === 'recording' ? Math.max(state.durationMillis, elapsed) : elapsed) / 1000,
   };

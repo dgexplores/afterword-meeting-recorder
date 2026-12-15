@@ -1,0 +1,8 @@
+{
+  "revision": "638aa4dc3ff598b513ca5e5eab0fc5619bc99056",
+  "node": "v24.18.0",
+  "exitCode": 0,
+  "status": "passed",
+  "finishedAt": "2026-12-15T20:25:55.511Z",
+  "scope": "Clean source checks only. Native builds and device validation are separate."
+}

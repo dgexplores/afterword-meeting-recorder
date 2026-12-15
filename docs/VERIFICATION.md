@@ -1,16 +1,16 @@
 # Verification status
 
-## Current source for v1.2.42
+## Current source for v1.2.43
 
-Android versionCode and iOS build are 55. The organization build checks enrollment state against the existing library key and fails closed on inconsistent storage. The demo build is unrestricted and is for synthetic data only.
+Android versionCode and iOS build are 56. The organization build checks enrollment state against the existing library key and fails closed on inconsistent storage. The demo build is unrestricted and is for synthetic data only.
 
-- The [clean source report](evidence/local-ci-acee848.json) covers TypeScript, Expo Doctor, full dependency audit and all 46 automated tests. Enrollment tests exercise simulated secure-store failures, missing assignments, renewal and clock rollback. Playback lifecycle tests use simulated callbacks.
+- The [clean source report](evidence/local-ci-acee848.json) covers TypeScript, Expo Doctor, full dependency audit and all 48 automated tests. Enrollment tests exercise simulated secure-store failures, missing assignments, renewal and clock rollback. Playback lifecycle tests use simulated callbacks.
 - The signed universal Android APK and iOS Simulator-target ZIP passed static artifact checks. The unsigned iPhoneOS arm64 target compiled. No app, emulator, simulator or physical phone was launched.
-- Android SHA-256 is `f608bd198bec04a53acd9893beea4c42079479839bda36a364063f5bc77e32c2`.
-- iOS Simulator ZIP SHA-256 is `63c32e6000bbdd3647bd6b9d478bed191c3dd89ad5725cfceeb15faa7731fe7e`. It cannot be installed on an iPhone.
-- The v1.2.42 synthetic [organization build test](evidence/organization-build-test-v1.2.42.json) verified separate application IDs, a distinct signing certificate and public-key inclusion on both native targets. Test artifacts and keys were removed. Signed iPhone export remains unverified without institute credentials.
+- Android SHA-256 is `766f029a198cc95f485d6745c6cb01ce068099f921aecba5fb456416bb791383`.
+- iOS Simulator ZIP SHA-256 is `944bd0ecae5b0bbeaff0259cecfbfc4bdc5efb09fb4f6762e1497d059a7cab4e`. It cannot be installed on an iPhone.
+- The prior v1.2.42 synthetic [organization build test](evidence/organization-build-test-v1.2.42.json) verified separate application IDs, a distinct signing certificate and public-key inclusion on both native targets. Test artifacts and keys were removed. Signed iPhone export remains unverified without institute credentials.
 - GitHub hosted jobs remain blocked before startup by account billing limits. No release was published.
-- Run `tools/verify-v1.2.42-artifacts.sh` before transferring the candidate. See [build provenance](BUILD_PROVENANCE_1.2.42.md) and [historical evidence](VERIFICATION_1.2.36.md).
+- Run `tools/verify-v1.2.43-artifacts.sh` before transferring the candidate. See [build provenance](BUILD_PROVENANCE_1.2.43.md) and [historical evidence](VERIFICATION_1.2.36.md).
 
 The [read-only Android evidence collector](ORG_PILOT_READINESS.md#read-only-android-device-evidence) has fixture tests. The [read-only iPhone collector](ORG_PILOT_READINESS.md#read-only-iphone-device-evidence) also has fixture tests. No physical phone was available for a live report.
 

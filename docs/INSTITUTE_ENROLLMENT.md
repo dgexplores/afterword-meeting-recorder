@@ -4,7 +4,7 @@ Afterword can restrict access to a device-local library using an institute-signe
 
 ## Build modes
 
-The normal candidate script explicitly builds a **demo** with no institute access restriction. It is for synthetic data. A direct release build with no configured mode locks access. Development builds default to demo. The organization build script requires an institute ID, Ed25519 public key and approved Android signing credentials. It writes a separate `dist/afterword-v1.2.42-organization-candidate/` directory. It never uploads artifacts. Its iPhoneOS output remains unsigned and the Simulator archive cannot install on an iPhone.
+The normal candidate script explicitly builds a **demo** with no institute access restriction. It is for synthetic data. A direct release build with no configured mode locks access. Development builds default to demo. The organization build script requires an institute ID, Ed25519 public key and approved Android signing credentials. It writes a separate `dist/afterword-v1.2.43-organization-candidate/` directory. It never uploads artifacts. Its iPhoneOS output remains unsigned and the Simulator archive cannot install on an iPhone.
 
 ## Issuer custody
 
@@ -31,7 +31,7 @@ Set `EXPO_PUBLIC_ORG_ID` to the institute's stable identifier and `EXPO_PUBLIC_O
 Set `AFTERWORD_ORG_KEYSTORE_PATH`, `AFTERWORD_ORG_KEYSTORE_PASSWORD`, `AFTERWORD_ORG_KEY_ALIAS`, `AFTERWORD_ORG_KEY_PASSWORD` and `AFTERWORD_ORG_CERT_SHA256` in the protected build session. The certificate digest must be the institute-approved lowercase SHA-256 hex digest. Do not paste passwords into source or command history.
 
 ```sh
-bash tools/build-organization-candidate-v1.2.42.sh
+bash tools/build-organization-candidate-v1.2.43.sh
 ```
 
 The organization build uses `com.afterword.meetings.institute` as its Android application ID and iOS bundle ID, separate from the demo sandbox. The build requires a distinct institute Android signing certificate, validates the public key, signs Android using the supplied key, checks the certificate and confirms the configured public key is present in both bundles. Register the institute bundle ID with the Apple team before signing an iPhone build. Record the artifact hashes and signing certificate in the institute release record. The verification is static. Physical-device tests and institute approval are still required. Configure Apple team signing and an approved iPhone distribution method separately.
@@ -59,7 +59,7 @@ When rotating the issuer key, ship an approved build with the new public key and
 An authorized Apple team must register `com.afterword.meetings.institute`, install the matching signing identity and provisioning profile, and approve the distribution method. The separate signing script archives and exports locally. It refuses upload destinations and App Store methods. It requires the organization public configuration above plus `AFTERWORD_APPLE_TEAM_ID`, `AFTERWORD_APPLE_PROFILE` and `AFTERWORD_IOS_EXPORT_OPTIONS_PLIST`. The approved export options must explicitly set `destination` to `export`, use the same `teamID`, and select an internal method supported by the installed Xcode.
 
 ```sh
-bash tools/sign-organization-iphone-v1.2.42.sh
+bash tools/sign-organization-iphone-v1.2.43.sh
 ```
 
 The script verifies the exported app signature, bundle ID, version and embedded profile team before writing a checksum. It does not upload or install the IPA. The Apple signing and export path needs validation with the institute's real credentials. Keep the archive and IPA in the approved release store.

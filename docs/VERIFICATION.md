@@ -1,15 +1,15 @@
 # Verification status
 
-## Current source for v1.2.37
+## Current source for v1.2.38
 
-Android versionCode and iOS build are 50. Saved recordings can be played before transcription, and playback keeps its temporary file until the player closes.
+Android versionCode and iOS build are 51. Local search covers meeting titles, people, briefs and transcripts, with links to matching moments.
 
-- The [clean source report](evidence/local-ci-dda05a4.json) covers TypeScript, Expo Doctor, full dependency audit and all 22 automated tests. Playback lifecycle tests use simulated callbacks.
+- The [clean source report](evidence/local-ci-e8e0957.json) covers TypeScript, Expo Doctor, full dependency audit and all 25 automated tests. Playback lifecycle tests use simulated callbacks.
 - The signed universal Android APK and iOS Simulator-target ZIP passed static artifact checks. The unsigned iPhoneOS arm64 target compiled. No app, emulator, simulator or physical phone was launched.
-- Android SHA-256 is `f8f63dc645c870e77f4cd856059bc971354fc0f4a2a9eefe4cc0b58032b53fb0`.
-- iOS Simulator ZIP SHA-256 is `d299199788ed96f9112d8eae297029afd6f4a57b4815baad129fd6a139fa6dd2`. It cannot be installed on an iPhone.
+- Android SHA-256 is `5547d825764448546075420ce988beff96b17a40019b6b383b5e1ca16c48da73`.
+- iOS Simulator ZIP SHA-256 is `2db08f3a12127737555b715bdd5af7a5c8ca46bb161c4c3376510816c3052645`. It cannot be installed on an iPhone.
 - GitHub hosted jobs remain blocked before startup by account billing limits. No release was published.
-- Run `tools/verify-v1.2.37-artifacts.sh` before transferring the candidate. See [build provenance](BUILD_PROVENANCE_1.2.37.md) and [historical evidence](VERIFICATION_1.2.36.md).
+- Run `tools/verify-v1.2.38-artifacts.sh` before transferring the candidate. See [build provenance](BUILD_PROVENANCE_1.2.38.md) and [historical evidence](VERIFICATION_1.2.36.md).
 
 ## Organization gates
 

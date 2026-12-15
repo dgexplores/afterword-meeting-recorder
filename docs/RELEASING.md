@@ -27,7 +27,7 @@ The repository is private. The current engineering candidate is on `codex/candid
 
 ## Current v1.2.41 engineering candidate
 
-The candidate is on `codex/candidate-v1.2.11` for draft review in [PR #1](https://github.com/dgexplores/afterword-meeting-recorder/pull/1). It has not been merged or tagged. Local artifacts and the SHA-256 manifest are under `dist/afterword-v1.2.41-engineering-candidate/`. Run `tools/verify-v1.2.41-artifacts.sh` before transfer. See [candidate notes](CANDIDATE_1.2.41.md) and [build provenance](BUILD_PROVENANCE_1.2.41.md). The latest clean local source check passed all 43 tests. See [local source verification](LOCAL_CI.md). Physical-device checks, Apple signing, hosted CI and institute approval remain open.
+The candidate is on `codex/candidate-v1.2.11` for draft review in [PR #1](https://github.com/dgexplores/afterword-meeting-recorder/pull/1). It has not been merged or tagged. Local artifacts and the SHA-256 manifest are under `dist/afterword-v1.2.41-engineering-candidate/`. Run `tools/verify-v1.2.41-artifacts.sh` before transfer. See [candidate notes](CANDIDATE_1.2.41.md) and [build provenance](BUILD_PROVENANCE_1.2.41.md). The latest clean local source check passed all 44 tests. See [local source verification](LOCAL_CI.md). Physical-device checks, Apple signing, hosted CI and institute approval remain open.
 
 The Android pilot signing key is not a Play Store upload key unless the institute explicitly adopts it through its signing policy. No App Store or Play Store upload is performed by this workflow.
 

@@ -2,7 +2,7 @@
 
 ## Decision
 
-**Current state: v1.2.41 source candidate for synthetic-data demonstration and supervised technical review. Institute production approval remains open.** Android versionCode and iOS build are 54. The latest clean source check passed 43 tests, TypeScript, Expo Doctor and the dependency audit. Local native builds and static artifact checks passed. Device-local search, retention review and signed offline enrollment support an assigned-device pilot. Enrollment fails closed if the library key exists without a member assignment. Organization provisioning and physical verification remain open. No emulator, simulator or phone was launched. Physical-device evidence, hosted CI, institute policy approval, Apple signing, institute provisioning and shared-workspace features remain outstanding. The pull request remains a draft in the private repository.
+**Current state: v1.2.41 source candidate for synthetic-data demonstration and supervised technical review. Institute production approval remains open.** Android versionCode and iOS build are 54. The latest clean source check passed 44 tests, TypeScript, Expo Doctor and the dependency audit. Local native builds and static artifact checks passed. Device-local search, retention review and signed offline enrollment support an assigned-device pilot. Enrollment fails closed if the library key exists without a member assignment. Organization provisioning and physical verification remain open. No emulator, simulator or phone was launched. Physical-device evidence, hosted CI, institute policy approval, Apple signing, institute provisioning and shared-workspace features remain outstanding. The pull request remains a draft in the private repository.
 
 ## What is ready
 

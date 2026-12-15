@@ -61,7 +61,7 @@ let data = Buffer.alloc(0);
 process.stdin.on("data", chunk => { data = Buffer.concat([data, chunk]); });
 process.stdin.on("end", () => {
   const source = data.toString("utf8") + data.toString("utf16le");
-  const phrases = ["Keep Afterword open. Recording pauses when you leave the app.", "Microphone permission needed", "offline speech installs on first use", "Both copies were kept so no meeting data is overwritten", "The older meeting database is missing but SQLite recovery files remain", "The capture may be incomplete; review it before sharing", "Review recovery", "Review required before sharing", "accessibilityViewIsModal", "Delete all saved meetings", "Synthetic samples, your local profile, and participant names will stay.", "Audio cleanup is still pending for"];
+  const phrases = ["Keep Afterword open. Recording pauses when you leave the app.", "Show audio player", "Microphone permission needed", "offline speech installs on first use", "Both copies were kept so no meeting data is overwritten", "The older meeting database is missing but SQLite recovery files remain", "The capture may be incomplete; review it before sharing", "Review recovery", "Review required before sharing", "accessibilityViewIsModal", "Delete all saved meetings", "Synthetic samples, your local profile, and participant names will stay.", "Audio cleanup is still pending for"];
   phrases.push(`I${String.fromCodePoint(0x2019)}ve reviewed this recovery`);
   for (const phrase of phrases) {
     if (!source.includes(phrase)) throw new Error(`Android bundle is missing: ${phrase}`);
@@ -86,7 +86,7 @@ node - "$simulator_app/main.jsbundle" <<'NODE'
 const fs = require('node:fs');
 const bundle = fs.readFileSync(process.argv[2]);
 const source = bundle.toString('utf8') + bundle.toString('utf16le');
-for (const phrase of ['Keep Afterword open. Recording pauses when you leave the app.', 'Microphone permission needed', 'offline speech installs on first use', 'Both copies were kept so no meeting data is overwritten', 'The older meeting database is missing but SQLite recovery files remain', 'Review recovery', 'Recovery reviewed', 'I’ve reviewed this recovery', 'Review required before sharing', 'accessibilityViewIsModal', 'Delete all saved meetings', 'Synthetic samples, your local profile, and participant names will stay.', 'listen and review the transcript before sharing', 'Audio cleanup is still pending for']) {
+for (const phrase of ['Keep Afterword open. Recording pauses when you leave the app.', 'Show audio player', 'Microphone permission needed', 'offline speech installs on first use', 'Both copies were kept so no meeting data is overwritten', 'The older meeting database is missing but SQLite recovery files remain', 'Review recovery', 'Recovery reviewed', 'I’ve reviewed this recovery', 'Review required before sharing', 'accessibilityViewIsModal', 'Delete all saved meetings', 'Synthetic samples, your local profile, and participant names will stay.', 'listen and review the transcript before sharing', 'Audio cleanup is still pending for']) {
   if (!source.includes(phrase)) throw new Error(`iOS Simulator bundle is missing: ${phrase}`);
 }
 NODE

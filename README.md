@@ -6,7 +6,7 @@
 
 > **Engineering preview · 15 December 2026.** Afterword turns a meeting recording into a source-linked brief, a speaker-labelled transcript, and trackable follow-ups. It runs speech processing on the device and stores meeting data locally. Use the bundled synthetic samples for demos. Real meetings require participant consent and institute approval for recording, retention, deletion, and device access.
 >
-> **Current source: v1.2.39 engineering candidate, build 52.** Search the local library and configure a device-local retention review period with explicit deletion confirmation. Physical-device checks, institute approval, hosted CI and Apple signing remain outstanding. See [candidate notes](docs/CANDIDATE_1.2.39.md) and [verification status](docs/VERIFICATION.md).
+> **Current source: v1.2.40 engineering candidate, build 53.** The institute build supports signed, device-local enrollment and a separate app sandbox. The demo build remains for synthetic data only. Physical-device checks, institute approval, hosted CI and Apple signing remain outstanding. See [candidate notes](docs/CANDIDATE_1.2.40.md) and [verification status](docs/VERIFICATION.md).
 >
 > The candidate includes offline English transcription. Android uses Shruti/Cactus for Hindi/Hinglish; iOS uses Shruti Sherpa ONNX Moonshine. The Moonshine route scored 18.1% micro-WER on 20 pinned FLEURS Hindi read-speech clips, and the former Whisper Base fallback scored 100.6%; neither result measures institute conversation or Hinglish. Hindi/Hinglish acceptance, physical-device validation, institute privacy and model review, iPhone signing, and hosted CI remain open. Do not use this candidate for real institute meetings.
 
@@ -21,14 +21,14 @@ Follow one meeting from local recording through speaker-labelled transcript, sou
 
 | Download | What it is |
 | --- | --- |
-| Android APK | [v1.2.39 universal APK](</Users/dgsmacbook/Downloads/Afterword-Android-1.2.39.apk>) is in Downloads. SHA-256 is in [the checksum manifest](</Users/dgsmacbook/Downloads/Afterword-1.2.39-SHA256SUMS.txt>). Static checks passed; phone runtime validation and institute approval remain outstanding. |
-| iOS Simulator | [v1.2.39 archive](</Users/dgsmacbook/Downloads/Afterword-iOS-Simulator-1.2.39.zip>) is a Mac Simulator build, not an iPhone install. It passed static checks and was not launched. |
-| iPhone | v1.2.39 ARM64 target compiles unsigned. An installable iPhone build needs Apple team signing and physical iPhone validation. |
+| Android APK | [v1.2.40 universal APK](</Users/dgsmacbook/Downloads/Afterword-Android-1.2.40.apk>) is in Downloads. SHA-256 is in [the checksum manifest](</Users/dgsmacbook/Downloads/Afterword-1.2.40-SHA256SUMS.txt>). Static checks passed; phone runtime validation and institute approval remain outstanding. |
+| iOS Simulator | [v1.2.40 archive](</Users/dgsmacbook/Downloads/Afterword-iOS-Simulator-1.2.40.zip>) is a Mac Simulator build, not an iPhone install. It passed static checks and was not launched. |
+| iPhone | v1.2.40 ARM64 target compiles unsigned. An installable iPhone build needs Apple team signing and physical iPhone validation. |
 | [Silent screen preview](docs/media/Afterword-current-preview.mp4) | Seven app scenes using synthetic sample content. |
 | [Everyday-use product ideas](docs/PRODUCT_IDEAS.md) | Suggested low-pressure progress cues focused on meeting follow-through. |
 | Source and builds | Source is in this private repository. Only the older v1.2.11 build is on GitHub Releases; current candidate artifacts stay local under gitignored `dist/`. No app-store listing exists. |
 
-[Institute pilot readiness pack](docs/ORG_PILOT_READINESS.md) · [Production readiness gates](docs/PRODUCTION_READINESS.md) · [UI design contract and finish gate](docs/UI_DESIGN_CONTRACT.md) · [v1.2.39 candidate notes](docs/CANDIDATE_1.2.39.md) · [v1.2.39 release notes](docs/PILOT_RELEASE_NOTES_1.2.39.md) · [v1.2.39 build provenance](docs/BUILD_PROVENANCE_1.2.39.md) · [Android distribution limits](docs/ANDROID_DISTRIBUTION.md) · [Current platform verification](docs/VERIFICATION.md) · [Accessibility notes](docs/ACCESSIBILITY.md) · [Privacy and security boundary](docs/PRIVACY_AND_SECURITY.md) · [Model sources and licence review](docs/MODEL_GOVERNANCE.md)
+[Institute pilot readiness pack](docs/ORG_PILOT_READINESS.md) · [Production readiness gates](docs/PRODUCTION_READINESS.md) · [UI design contract and finish gate](docs/UI_DESIGN_CONTRACT.md) · [v1.2.40 candidate notes](docs/CANDIDATE_1.2.40.md) · [v1.2.40 release notes](docs/PILOT_RELEASE_NOTES_1.2.40.md) · [v1.2.40 build provenance](docs/BUILD_PROVENANCE_1.2.40.md) · [Android distribution limits](docs/ANDROID_DISTRIBUTION.md) · [Current platform verification](docs/VERIFICATION.md) · [Accessibility notes](docs/ACCESSIBILITY.md) · [Privacy and security boundary](docs/PRIVACY_AND_SECURITY.md) · [Model sources and licence review](docs/MODEL_GOVERNANCE.md)
 
 Model source, licence, and training-data review: [model governance](docs/MODEL_GOVERNANCE.md). The earlier Whisper Hinglish fine-tune was removed. The current Shruti model’s Hindi/Hinglish accuracy and training-source terms still need institute review.
 
@@ -55,7 +55,7 @@ Afterword is a mobile meeting notebook designed to record, save, replay, transcr
 
 **Storage and memory expectations:** the Android speech archive is about 216 MiB compressed, the iOS archive is about 235 MiB, and the v1.2.16 Android Release APK is about 376 MiB. The iOS Simulator app is for Mac testing, not an iPhone install. Allow about 1 GB free for installation, first model extraction, audio conversion and system overhead, plus recording storage. A CPU-only Python/Sherpa synthetic check on the build Mac peaked at about 825 MB process RSS; that excludes the React Native app and speaker diarization and is not a phone measurement. Current automated checks use synthetic English speech and one pinned Hindi read-speech clip; they do not establish natural English, conversational Hindi, Hinglish, accents, noise or longer-meeting accuracy. A reviewer can edit each transcript turn, and edits clear old word timings so taps cannot seek using stale alignment.
 
-On first launch, the app asks for a device-local profile name only. **This is a profile label, not sign-in**: no account is created, and the profile does not sync. Profile & privacy settings show microphone permission status and link to the operating system settings. Users can optionally protect the local library with device biometrics and manually lock it. When enabled, the library locks when the app leaves the foreground, except while a recording is active. There is no central identity provider, organization membership, role/permission service, or cross-device account recovery in this pilot build.
+On first launch, the app asks for a device-local profile name only. **This is a profile label, not sign-in**: no account is created, and the profile does not sync. Profile & privacy settings show microphone permission status and link to the operating system settings. Users can optionally protect the local library with device biometrics and manually lock it. When enabled, the library locks when the app leaves the foreground, except while a recording is active. The organization variant additionally checks an institute-signed offline enrollment code before opening the library. It has no central identity provider, role service, or cross-device account recovery.
 
 ### Background recording
 
@@ -77,7 +77,7 @@ The recorder starts while Afterword is open and uses Android's microphone foregr
 - Microphone permission is requested when recording starts. Android 13+ and iOS may also request notification access then, for lock-screen recording controls; recording remains available in the app if notifications are denied, but lock-screen controls may be unavailable. The profile screen displays microphone status and opens OS app settings. Afterword does not request access to system contacts, camera, or location.
 - Optional Face ID, Touch ID, or fingerprint lock uses the device's native biometric prompt. When enabled, Afterword locks the library when the app leaves the foreground, except during active recording. This UI lock does not encrypt or sync the database by itself.
 - **Lock Afterword** hides the local library behind the selected device authentication. It does not sign out of an institute account because the app has no server account system.
-- There are no organization roles or shared permissions yet. Meetings and notes are visible to anyone who can access this app on the unlocked device. Do not use shared devices for confidential recordings without the institute's device-management and account controls.
+- There are no shared roles or permissions. The organization variant uses signed, device-local enrollment. Meetings and notes are visible to anyone who can access this app on the unlocked device. Do not use shared devices for confidential recordings without the institute's device-management and account controls.
 - A real multi-person deployment needs an institute identity provider, verified account lifecycle, server authorization per user/team, secure token storage, recovery/revocation, and a policy for transferring and deleting meeting data. These require an approved institute endpoint and administrator decisions; they are not simulated by the local profile.
 
 ## Build locally
@@ -138,7 +138,7 @@ For a physical iPhone, connect it, enable Developer Mode when prompted, then ope
 
 #### Historical local candidate evidence · v1.2.12
 
-Earlier v1.2.12 Android and iOS artifacts were superseded when v1.2.14 introduced the iOS Sherpa ONNX route and restored unsigned iPhoneOS compilation at iOS 16.4. The current source is v1.2.39; see [candidate notes](docs/CANDIDATE_1.2.39.md) and [verification evidence](docs/VERIFICATION.md).
+Earlier v1.2.12 Android and iOS artifacts were superseded when v1.2.14 introduced the iOS Sherpa ONNX route and restored unsigned iPhoneOS compilation at iOS 16.4. The current source is v1.2.40; see [candidate notes](docs/CANDIDATE_1.2.40.md) and [verification evidence](docs/VERIFICATION.md).
 
 Chat is the complete timestamped turn-by-turn transcript; audio is opt-in, and individual clip playback ends at the selected turn. Brief is a shorter source-linked view of selected key points and recognizable decision, follow-up, question, risk and disagreement cues. It quotes matching sentences, so review the full source turn for context, owners and deadlines. Cue detection can miss or misclassify meaning. No owner or deadline is invented.
 
@@ -168,13 +168,13 @@ Long Adaptive recordings use on-device language identification on a bounded samp
 
 Run `bash tools/run-local-ci.sh` to check a clean committed revision and save the results under `dist/local-ci/`. See [local source verification](docs/LOCAL_CI.md).
 
-To build the current v1.2.39 candidate on the designated macOS build host, run:
+To build the current v1.2.40 candidate on the designated macOS build host, run:
 
 ```sh
-bash tools/build-local-candidate-v1.2.39.sh
+bash tools/build-local-candidate-v1.2.40.sh
 ```
 
-The script installs locked Node dependencies, runs Expo Doctor, typecheck, all automated tests, and a full dependency audit (including developer tooling), builds the signed Android APK with the established pilot key, builds an iOS Simulator archive, compiles an unsigned iPhoneOS target, verifies the artifacts, and writes checksums under `dist/afterword-v1.2.39-engineering-candidate/`. It does **not** install or launch either app or start an emulator or simulator, and it does not produce an installable iPhone package. Prerequisites include Xcode command-line tools, Android SDK, Python 3, the locally held Android signing key/password, and the required offline model assets (or network access to prepare them). Keep signing credentials outside the repository and share artifact hashes through the institute's approved channel. See [current verification status](docs/VERIFICATION.md) and [build provenance](docs/BUILD_PROVENANCE_1.2.39.md).
+The script installs locked Node dependencies, runs Expo Doctor, typecheck, all automated tests, and a full dependency audit (including developer tooling), builds the signed Android APK with the established pilot key, builds an iOS Simulator archive, compiles an unsigned iPhoneOS target, verifies the artifacts, and writes checksums under `dist/afterword-v1.2.40-engineering-candidate/`. It does **not** install or launch either app or start an emulator or simulator, and it does not produce an installable iPhone package. Prerequisites include Xcode command-line tools, Android SDK, Python 3, the locally held Android signing key/password, and the required offline model assets (or network access to prepare them). Keep signing credentials outside the repository and share artifact hashes through the institute's approved channel. See [current verification status](docs/VERIFICATION.md) and [build provenance](docs/BUILD_PROVENANCE_1.2.40.md).
 
 ```sh
 npx expo-doctor  # From a clean checkout before prebuild creates ignored native directories
@@ -190,3 +190,7 @@ Before an Android pilot, test microphone access, participant selection, pause/re
 For an institute-wide pilot, plan per-user authentication, institute signing, enforceable retention, job status and queueing, and validation on representative meeting audio. The source is in the private GitHub repository [dgexplores/afterword-meeting-recorder](https://github.com/dgexplores/afterword-meeting-recorder). GitHub Actions is configured for clean Android/iOS Release builds and automated checks on pushes to `main` and pull requests; the iOS simulator-target app is compiled and packaged without booting a simulator. Current hosted runs fail before runner startup because of an account billing/spending-limit block. Private pilot releases use locally built and verified assets while hosted runners are unavailable. Repository access controls who can download private releases. Android can be sideloaded; the iOS bundle is simulator-only. The project contains no real recordings or processor credentials; bundled speech samples are synthetic.
 
 The demo audio can be regenerated with `node server/make-sample.mjs` using eSpeak NG and FFmpeg.
+
+## Institute deployment
+
+See [institute enrollment and release](docs/INSTITUTE_ENROLLMENT.md) for the separate organization build, signed offline enrollment, key custody and internal iPhone export. The local demo APK in Downloads has unrestricted demo access and must not be distributed for real meetings.

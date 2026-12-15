@@ -25,9 +25,9 @@ The repository is private. The current engineering candidate is on `codex/candid
 - The current iOS zip is an ad hoc signed Mac Simulator build only. It passed signature verification but was not launched. It is not installable on a physical iPhone. Physical iPhone delivery requires an Apple Developer team, signing, an approved route such as TestFlight or institute device distribution, and hardware validation.
 - Meeting data and device-local profile stay on each phone during app updates; uninstalling the app removes its private local data. There is no cross-device sync or account recovery.
 
-## Current v1.2.39 engineering candidate
+## Current v1.2.40 engineering candidate
 
-The candidate is on `codex/candidate-v1.2.11` for draft review in [PR #1](https://github.com/dgexplores/afterword-meeting-recorder/pull/1). It has not been merged or tagged. Local artifacts and the SHA-256 manifest are under `dist/afterword-v1.2.39-engineering-candidate/`. Run `tools/verify-v1.2.39-artifacts.sh` before transfer. See [candidate notes](CANDIDATE_1.2.39.md) and [build provenance](BUILD_PROVENANCE_1.2.39.md). The clean local source check passed all 27 tests. See [local source verification](LOCAL_CI.md). Physical-device checks, Apple signing, hosted CI and institute approval remain open.
+The candidate is on `codex/candidate-v1.2.11` for draft review in [PR #1](https://github.com/dgexplores/afterword-meeting-recorder/pull/1). It has not been merged or tagged. Local artifacts and the SHA-256 manifest are under `dist/afterword-v1.2.40-engineering-candidate/`. Run `tools/verify-v1.2.40-artifacts.sh` before transfer. See [candidate notes](CANDIDATE_1.2.40.md) and [build provenance](BUILD_PROVENANCE_1.2.40.md). The clean local source check passed all 31 tests. See [local source verification](LOCAL_CI.md). Physical-device checks, Apple signing, hosted CI and institute approval remain open.
 
 The Android pilot signing key is not a Play Store upload key unless the institute explicitly adopts it through its signing policy. No App Store or Play Store upload is performed by this workflow.
 
@@ -35,3 +35,5 @@ The Android pilot signing key is not a Play Store upload key unless the institut
 ## Source governance limitation
 
 The repository is private, and the current `main` branch has no enforced branch protection. The GitHub API rejected ruleset access with a plan restriction; GitHub documents protection rules and rulesets for private repositories as paid-plan features ([branch protections](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches), [rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets)). PR #1 provides a review surface, but it is a draft and direct pushes to `main` are not technically blocked. Keep source review as a release gate. Do not make the repository public just to obtain free branch protection.
+
+Hosted pilot artifacts use demo access. For an institute build, follow [institute enrollment and release](INSTITUTE_ENROLLMENT.md), including distinct signing, approved enrollment issuance and physical-device validation. The guarded iPhone export script does not upload.

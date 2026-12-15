@@ -13,6 +13,11 @@ concurrency:
 permissions:
   contents: read
 
+# Hosted pilot artifacts are synthetic demos. Institute builds use the
+# separately provisioned organization build script and signing credentials.
+env:
+  EXPO_PUBLIC_ACCESS_MODE: demo
+
 jobs:
   checks:
     runs-on: ubuntu-24.04

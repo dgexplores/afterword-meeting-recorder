@@ -6,6 +6,6 @@ From the repository root, run `bash tools/run-local-ci.sh` to check HEAD. Pass a
 
 The report and command log are saved under `dist/local-ci/<commit>/<timestamp>/`. The report records the revision, Node version, exit code and scope. The temporary checkout is removed on exit. Failed checks return a nonzero exit code and retain their logs.
 
-Native Release builds and artifact verification use `tools/build-local-candidate-v1.2.38.sh` on the configured Mac. Physical device behavior, signing for iPhone distribution and institute approval require separate evidence. Hosted GitHub checks remain useful when the account can run them.
+Native Release builds and artifact verification use `tools/build-local-candidate-v1.2.39.sh` on the configured Mac. Physical device behavior, signing for iPhone distribution and institute approval require separate evidence. Hosted GitHub checks remain useful when the account can run them.
 
-The [recorded source check](evidence/local-ci-e8e0957.json) passed 25 tests at revision `e8e09576a179efe07160798351b89a0a99190e7f`. The full command log stays on the build Mac.
+The [recorded source check](evidence/local-ci-a883f5a.json) passed 27 tests at revision `a883f5ab865370666fdc3be64cffe92013434748`. The full command log stays on the build Mac.

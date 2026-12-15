@@ -39,16 +39,16 @@ export function summarize(turns: Turn[]): Summary {
   };
 
   const highlights: Highlight[] = [];
-  const categoryByTurn = new Set<string>();
+  const categoryBySentence = new Set<string>();
   const categorizedTurnIds = new Set<string>();
   for (const [kind, pattern] of categories) {
     for (const candidate of candidates) {
       if (!pattern.test(candidate.text) || (kind === 'action' && candidate.text.endsWith('?'))) continue;
-      const key = `${kind}:${candidate.turn.id}`;
-      if (categoryByTurn.has(key)) continue;
-      categoryByTurn.add(key);
+      const key = JSON.stringify([kind, candidate.turn.id, candidate.text]);
+      if (categoryBySentence.has(key)) continue;
+      categoryBySentence.add(key);
       categorizedTurnIds.add(candidate.turn.id);
-      highlights.push({ kind, text: candidate.turn.text.trim(), turnIds: [candidate.turn.id] });
+      highlights.push({ kind, text: candidate.text, turnIds: [candidate.turn.id] });
     }
   }
 

@@ -13,6 +13,7 @@ import * as Sharing from 'expo-sharing';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { ActionRow, Detail, type DetailTab, type Jump } from './Detail';
 import { actionId, clock, speakerName, type Highlight, type Meeting, type Reference, type TranscriptionLanguage, type Turn } from './model';
+import { reconcileActionTracking } from './actionTracking';
 import { summarize } from './summarize';
 import { createTeamHandoff } from './handoff.mjs';
 import { feedback, ReduceMotion, useSystemReduceMotion, useTransition } from './motion';
@@ -1051,18 +1052,23 @@ function Workspace() {
           <Button label="Save transcript correction" action={() => {
             const corrected = turnText.trim();
             if (!corrected) return Alert.alert('Transcript words', 'Enter the words you can confirm, or keep the original transcript.');
+            let needsActionReview = false;
             if (patch(dialog.meeting.id, old => {
               const turns = old.turns?.map(turn => turn.id === dialog.turn.id
                 ? { ...turn, text: corrected, words: corrected === dialog.turn.text ? turn.words : undefined,
                   unclearWords: reviewRanges.filter(range => range.from >= 0 && range.to > range.from && range.to <= corrected.length),
                   reviewReason: corrected === dialog.turn.text ? turn.reviewReason : undefined } : turn);
               const summary = summarize(turns ?? []);
-              const currentActionIds = new Set(summary.highlights.filter(item => item.kind === 'action').map(actionId));
+              const tracking = reconcileActionTracking(old, summary);
+              needsActionReview = tracking.needsReview;
               return { ...old, turns, summary,
-                completed: old.completed.filter(key => currentActionIds.has(key)),
-                actionOwners: Object.fromEntries(Object.entries(old.actionOwners ?? {}).filter(([key]) => currentActionIds.has(key))),
+                completed: tracking.completed,
+                actionOwners: tracking.actionOwners,
                 closeout: undefined };
-            })) setDialog(undefined);
+            })) {
+              setDialog(undefined);
+              if (needsActionReview) Alert.alert('Review follow-ups', 'Some previous assignments or completion marks could not be matched safely. Please review the updated follow-ups.');
+            }
           }} />
           <Button label="Rename this speaker everywhere" variant="outline" icon="person-outline" action={() => {
             setInput(speakerName(dialog.meeting, dialog.turn.speaker));

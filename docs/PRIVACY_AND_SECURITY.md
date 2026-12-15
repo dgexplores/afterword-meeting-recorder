@@ -20,7 +20,7 @@
 ## Risks and release limits
 
 - SQLCipher and AES-GCM app-level encryption protect the local database and finalized audio. Active or interrupted capture files are plaintext in the private app sandbox until encryption completes. Temporary decrypted cache files also rely on platform file protection and cleanup; physical-device lifecycle, backup, and restore behavior have not been verified. A user who can access the unlocked phone may access the app.
-- The ad hoc signed iOS Simulator candidate passes encrypted audio round-trip and offline speech checks. An unsigned simulator cannot access Keychain. SQLCipher and audio-key migration, update, reopen, and recovery still require verification on signed physical iPhone hardware.
+- Static checks cover the signed iOS Simulator archive. Current playback, Keychain access, SQLCipher and audio-key migration, update, reopen, and recovery still require verification on signed physical iPhone hardware.
 - iOS backup exclusion has not been validated against an actual iCloud/Finder backup or restore on a physical device. Backups made before a policy update may still contain older app data.
 - OS share destinations can retain the text the user explicitly shares. Deletion inside Afterword cannot revoke a recipient's copy.
 - The app has no institute identity, server-side authorization, remote wipe, centralized retention enforcement, cross-device sync, or account recovery.

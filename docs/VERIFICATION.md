@@ -1,15 +1,15 @@
 # Verification status
 
-## Current source for v1.2.36
+## Current source for v1.2.37
 
-Android versionCode and iOS build are 49. Recovery authenticates and compares recording copies before removing duplicates. Startup cleanup also recognizes abandoned language samples.
+Android versionCode and iOS build are 50. Saved recordings can be played before transcription, and playback keeps its temporary file until the player closes.
 
-- The [clean source report](evidence/local-ci-929483e.json) covers TypeScript, Expo Doctor, full dependency audit and all 19 automated tests. Audio integrity tests use simulated file storage and Node AES-GCM.
-- The signed universal Android APK and iOS Simulator-target ZIP passed static checks. The unsigned iPhoneOS arm64 target compiled. No app, emulator, simulator or physical phone was launched.
-- Android SHA-256 is `81144af3d280c83cb540d9db2e2767ff47fce53f128a9d5590688fb0813d6e07`.
-- iOS Simulator ZIP SHA-256 is `b62ff0ad7bd9d15683d92703b71e1672a76ac6892192056bc299f276c170a580`. It cannot be installed on an iPhone.
+- The [clean source report](evidence/local-ci-dda05a4.json) covers TypeScript, Expo Doctor, full dependency audit and all 22 automated tests. Playback lifecycle tests use simulated callbacks.
+- The signed universal Android APK and iOS Simulator-target ZIP passed static artifact checks. The unsigned iPhoneOS arm64 target compiled. No app, emulator, simulator or physical phone was launched.
+- Android SHA-256 is `f8f63dc645c870e77f4cd856059bc971354fc0f4a2a9eefe4cc0b58032b53fb0`.
+- iOS Simulator ZIP SHA-256 is `d299199788ed96f9112d8eae297029afd6f4a57b4815baad129fd6a139fa6dd2`. It cannot be installed on an iPhone.
 - GitHub hosted jobs remain blocked before startup by account billing limits. No release was published.
-- Run `tools/verify-v1.2.36-artifacts.sh` before transferring the candidate. See [build provenance](BUILD_PROVENANCE_1.2.36.md) and [historical evidence](VERIFICATION_1.2.35.md).
+- Run `tools/verify-v1.2.37-artifacts.sh` before transferring the candidate. See [build provenance](BUILD_PROVENANCE_1.2.37.md) and [historical evidence](VERIFICATION_1.2.36.md).
 
 ## Organization gates
 

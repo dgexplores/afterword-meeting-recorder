@@ -4,7 +4,7 @@
 
 Android versionCode and iOS build are 56. The organization build checks enrollment state against the existing library key and fails closed on inconsistent storage. The demo build is unrestricted and is for synthetic data only.
 
-- The [clean source report](evidence/local-ci-acee848.json) covers TypeScript, Expo Doctor, full dependency audit and all 48 automated tests. Enrollment tests exercise simulated secure-store failures, missing assignments, renewal and clock rollback. Playback lifecycle tests use simulated callbacks.
+- The [clean source report](evidence/local-ci-3f2f2e0.json) covers TypeScript, Expo Doctor, full dependency audit and all 48 automated tests. Enrollment tests exercise simulated secure-store failures, missing assignments, renewal and clock rollback. Playback lifecycle tests use simulated callbacks.
 - The signed universal Android APK and iOS Simulator-target ZIP passed static artifact checks. The unsigned iPhoneOS arm64 target compiled. No app, emulator, simulator or physical phone was launched.
 - Android SHA-256 is `766f029a198cc95f485d6745c6cb01ce068099f921aecba5fb456416bb791383`.
 - iOS Simulator ZIP SHA-256 is `944bd0ecae5b0bbeaff0259cecfbfc4bdc5efb09fb4f6762e1497d059a7cab4e`. It cannot be installed on an iPhone.

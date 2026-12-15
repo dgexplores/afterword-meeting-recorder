@@ -25,13 +25,12 @@ The repository is private. The current engineering candidate is on `codex/candid
 - The current iOS zip is an ad hoc signed Mac Simulator build only. It passed signature verification but was not launched. It is not installable on a physical iPhone. Physical iPhone delivery requires an Apple Developer team, signing, an approved route such as TestFlight or institute device distribution, and hardware validation.
 - Meeting data and device-local profile stay on each phone during app updates; uninstalling the app removes its private local data. There is no cross-device sync or account recovery.
 
-## Current v1.2.33 engineering candidate
+## Current v1.2.34 engineering candidate
 
-The v1.2.33 candidate is on `codex/candidate-v1.2.11` for draft review in [PR #1](https://github.com/dgexplores/afterword-meeting-recorder/pull/1). It has not been merged to `main` or tagged. Local artifacts are in the gitignored `dist/afterword-v1.2.33-engineering-candidate/`; see [candidate notes](CANDIDATE_1.2.33.md). The Android APK and signed iOS Simulator archive passed pinned static verification; the unsigned iPhoneOS arm64 target compiled. `npm ci`, `npm run typecheck`, all 9 automated tests, Expo Doctor (20/20), full `npm audit` (0 vulnerabilities), and static artifact verification passed locally. Neither app was launched; no emulator or simulator was launched. Physical-device runtime checks are still needed; no physical iPhone or Apple signing team is available. GitHub account billing/spending-limit status blocked hosted steps before any step ran. No GitHub release was created. See [verification evidence](VERIFICATION.md) and [build provenance](BUILD_PROVENANCE_1.2.33.md).
+The candidate is on `codex/candidate-v1.2.11` for draft review in [PR #1](https://github.com/dgexplores/afterword-meeting-recorder/pull/1). It has not been merged or tagged. Local artifacts and the SHA-256 manifest are under `dist/afterword-v1.2.34-engineering-candidate/`. Run `tools/verify-v1.2.34-artifacts.sh` before transfer. See [candidate notes](CANDIDATE_1.2.34.md) and [build provenance](BUILD_PROVENANCE_1.2.34.md). The existing automated suite was not rerun for this local build; the normal release script and hosted workflow require it. Physical-device checks, Apple signing, hosted CI and institute approval remain open.
 
 The Android pilot signing key is not a Play Store upload key unless the institute explicitly adopts it through its signing policy. No App Store or Play Store upload is performed by this workflow.
 
-The v1.2.33 candidate source is on `codex/candidate-v1.2.11`; its local artifacts and SHA-256 manifest are under `dist/afterword-v1.2.33-engineering-candidate/`. Run `tools/verify-v1.2.33-artifacts.sh` before sharing these local files. Build products are intentionally gitignored and were not uploaded. Do not tag or publish until hosted CI, platform runtime checks, and institute gates pass.
 
 ## Source governance limitation
 

@@ -1,15 +1,15 @@
 # Verification status
 
-## Current source: v1.2.33
+## Current source: v1.2.34
 
-Version 1.2.33 (Android versionCode 46 / iOS build 46) adds confirmed bulk deletion of saved meetings and retains VoiceOver modal isolation semantics for shared sheets. This source-level accessibility improvement needs physical-device screen-reader validation. It retains the persistent review warning and startup notice for recordings recovered after an unexpected close. Sharing and export actions for a recovered meeting remain blocked until the user acknowledges reviewing its audio and transcript; this is a self-attestation, not verified proof of review. It also adds startup cleanup for abandoned team-handoff text exports left in cache if the app is killed during sharing. It retains the v1.2.28 48-point minimum for the listed interactive controls and the v1.2.27 visible retry status for interrupted meeting deletion. See [candidate notes](CANDIDATE_1.2.33.md).
+Version 1.2.34 uses Android versionCode 47 and iOS build 47. Brief highlights quote matching sentences, and corrections retain follow-up tracking only for unambiguous matches.
 
-- Current-source checks: `npm test` passed all 9 existing tests; `npm run typecheck`, `git diff --check`, Bash syntax checks and ShellCheck for the v1.2.33 build/install/verifier scripts, actionlint 1.7.12 for the GitHub workflow (with its unsupported-label false positive suppressed for `xcode-27`), Expo public-config validation (version 1.2.33, Android versionCode 46, iOS build 46), Expo Doctor (20/20), and full `npm audit` (0 vulnerabilities across production and development dependencies) passed. Third-party workflow Actions are pinned to verified full commit SHAs. The native builds and pinned static artifact verifier passed. These automated tests do not replace physical-device or institute acceptance checks.
-- Latest locally rebuilt universal Android Release APK SHA-256: `80af5edbbacd55cdff0b958befe5f608c972882c22fd879bc3243d8e3b0c32ac`. The verified APK is `~/Downloads/Afterword-Android-1.2.33.apk`. Static checks cover its pilot signature, alignment, package/version, permissions, all four bundled ABIs, and required UI copy. No Android emulator was launched. No physical Android device is connected, so no install or phone runtime validation has occurred.
-- Latest locally rebuilt signed v1.2.33 iOS Simulator ZIP SHA-256 is `c4718a7b6a460dc24112fed2d5aa938fd3cf8360604fbe08dca52bb9d3b38d22`; it is at `~/Downloads/Afterword-iOS-Simulator-1.2.33.zip` and has not been launched. The unsigned iPhoneOS arm64 build compiled for iOS 16.4 but is not installable on an iPhone. No Apple team identity or provisioning profile is configured.
-- CI workflow parses and passes actionlint 1.7.12 when suppressing that linter build's stale unknown-label warning for `xcode-27`; GitHub documents `xcode-27` as a supported hosted runner label. The workflow compiles/packages the iOS simulator-target app without booting a simulator.
-- Manifest and verifier: `dist/afterword-v1.2.33-engineering-candidate/SHA256SUMS.txt` and `tools/verify-v1.2.33-artifacts.sh`. Run the verifier before transferring either artifact.
-- Build provenance is in [BUILD_PROVENANCE_1.2.33.md](BUILD_PROVENANCE_1.2.33.md). Source revision is recorded there.
+- Local locked dependency install, TypeScript typecheck, Expo Doctor (20/20), and full dependency audit (0 vulnerabilities) passed. The existing automated test suite was not rerun for this build. The standard release script requires it.
+- The signed universal Android APK and iOS Simulator-target ZIP passed static artifact checks. The unsigned iPhoneOS arm64 target compiled. No app, emulator, simulator or physical phone was launched.
+- Android SHA-256: `80833a8914943dabf9c1db9de0af6ee2d6b85c197606a4e8ec10c60044b26ece`.
+- iOS Simulator ZIP SHA-256: `5608f5395ccfb92c093337d505f51c005cc98be008ac8ae69f3c18de69d5d37e`. It cannot be installed on an iPhone.
+- GitHub hosted jobs remain blocked before startup by account billing limits. No release was published.
+- Run `tools/verify-v1.2.34-artifacts.sh` against the local candidate before transferring it. See [build provenance](BUILD_PROVENANCE_1.2.34.md) and [historical v1.2.33 evidence](VERIFICATION_1.2.33.md).
 
 ## Organization gates
 

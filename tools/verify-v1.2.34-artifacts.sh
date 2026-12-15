@@ -10,8 +10,8 @@ if [[ "$verification_mode" != 'pinned' && "$verification_mode" != '--verify-rebu
 fi
 universal_apk="$candidate_dir/Afterword-Android-1.2.34.apk"
 simulator_zip="$candidate_dir/Afterword-iOS-Simulator-1.2.34.zip"
-expected_universal_sha='80af5edbbacd55cdff0b958befe5f608c972882c22fd879bc3243d8e3b0c32ac'
-expected_ios_sha='c4718a7b6a460dc24112fed2d5aa938fd3cf8360604fbe08dca52bb9d3b38d22'
+expected_universal_sha='80833a8914943dabf9c1db9de0af6ee2d6b85c197606a4e8ec10c60044b26ece'
+expected_ios_sha='5608f5395ccfb92c093337d505f51c005cc98be008ac8ae69f3c18de69d5d37e'
 expected_cert_sha='abd1d014fcaa16027475109368b15e4821deb93ad8b67eac9bea7be563e6d411'
 sdk_root="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/Library/Android/sdk}}"
 build_tools="$(find "$sdk_root/build-tools" -mindepth 1 -maxdepth 1 -type d -print 2>/dev/null | sort -V | tail -n 1)"

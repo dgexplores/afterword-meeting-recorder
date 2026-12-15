@@ -1,15 +1,15 @@
 # Verification status
 
-## Current source: v1.2.34
+## Current source for v1.2.35
 
-Version 1.2.34 uses Android versionCode 47 and iOS build 47. Brief highlights quote matching sentences, and corrections retain follow-up tracking only for unambiguous matches.
+Android versionCode and iOS build are 48. Foreground recording fallback is visible and requests a pause when leaving the app. Brief extraction and action reconciliation have additional automated coverage.
 
-- Local locked dependency install, TypeScript typecheck, Expo Doctor (20/20), and full dependency audit (0 vulnerabilities) passed. The existing automated test suite was not rerun for this build. The standard release script requires it.
+- Clean committed source check passed all 13 tests, TypeScript, Expo Doctor (20/20) and full dependency audit with zero reported vulnerabilities. The [local CI report](evidence/local-ci-6e6cca6.json) records the checked revision.
 - The signed universal Android APK and iOS Simulator-target ZIP passed static artifact checks. The unsigned iPhoneOS arm64 target compiled. No app, emulator, simulator or physical phone was launched.
-- Android SHA-256: `80833a8914943dabf9c1db9de0af6ee2d6b85c197606a4e8ec10c60044b26ece`.
-- iOS Simulator ZIP SHA-256: `5608f5395ccfb92c093337d505f51c005cc98be008ac8ae69f3c18de69d5d37e`. It cannot be installed on an iPhone.
+- Android SHA-256 is `faa98f3e1e391acb2a6f50f7d1ed48fad043124786c80db75b265cfcac2b9fb7`.
+- iOS Simulator ZIP SHA-256 is `1b576781424ec920eb13a9c87975bf394b4e535444e9bcbfcf83624bb5d2c612`. It cannot be installed on an iPhone.
 - GitHub hosted jobs remain blocked before startup by account billing limits. No release was published.
-- Run `tools/verify-v1.2.34-artifacts.sh` against the local candidate before transferring it. See [build provenance](BUILD_PROVENANCE_1.2.34.md) and [historical v1.2.33 evidence](VERIFICATION_1.2.33.md).
+- Run `tools/verify-v1.2.35-artifacts.sh` before transferring the local candidate. See [build provenance](BUILD_PROVENANCE_1.2.35.md) and [historical evidence](VERIFICATION_1.2.34.md).
 
 ## Organization gates
 

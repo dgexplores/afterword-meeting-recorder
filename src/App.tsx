@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AccessibilityInfo, ActivityIndicator, Alert, Animated, AppState, BackHandler, Linking, Platform, Pressable, ScrollView, StatusBar, StyleSheet, Text, TextInput, View,
 } from 'react-native';
@@ -13,6 +13,7 @@ import * as Sharing from 'expo-sharing';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { ActionRow, Detail, type DetailTab, type Jump } from './Detail';
 import { actionId, clock, speakerName, type Highlight, type Meeting, type Reference, type TranscriptionLanguage, type Turn } from './model';
+import { buildMeetingSearchIndex, searchMeetings } from './meetingSearch';
 import { reconcileActionTracking } from './actionTracking';
 import { summarize } from './summarize';
 import { createTeamHandoff } from './handoff.mjs';
@@ -97,6 +98,10 @@ function Workspace() {
   const [deviceLock, setDeviceLock] = useState(false);
   const [unlocked, setUnlocked] = useState(true);
   const [micPermission, setMicPermission] = useState('Checking microphone access');
+  const [meetingQuery, setMeetingQuery] = useState('');
+  const hasMeetingQuery = Boolean(meetingQuery.trim());
+  const meetingIndex = useMemo(() => hasMeetingQuery ? buildMeetingSearchIndex(meetings) : [], [meetings, hasMeetingQuery]);
+  const searchResults = useMemo(() => searchMeetings(meetingIndex, meetingQuery), [meetingIndex, meetingQuery]);
   const [home, setHome] = useState<'Meetings' | 'Actions'>('Meetings');
   const [route, setRoute] = useState<Route>();
   const [trail, setTrail] = useState<Route[]>([]);
@@ -803,6 +808,22 @@ function Workspace() {
             </Pressable>}
             <View style={s.row}><Text accessibilityRole="header" style={s.sectionTitle}>Your meetings</Text>
               <Text style={s.small}>{actualCount} {actualCount === 1 ? 'recording' : 'recordings'}</Text></View>
+            <View style={s.inline}>
+              <TextInput accessibilityLabel="Search meetings" placeholder="Search meetings, people or words"
+                placeholderTextColor={color.muted} value={meetingQuery} onChangeText={setMeetingQuery}
+                autoCorrect={false} style={[s.input, s.fill]} />
+              {hasMeetingQuery && <Button label="Clear" variant="outline" action={() => setMeetingQuery('')} />}
+            </View>
+            {hasMeetingQuery ? <>
+              <Text accessibilityLiveRegion="polite" style={s.small}>{searchResults.length} {searchResults.length === 1 ? 'meeting' : 'meetings'} found on this device</Text>
+              {!searchResults.length && <View style={s.card}><Text style={s.muted}>No matches. Try a name, title or a shorter phrase.</Text></View>}
+              {searchResults.map(({ meeting, excerpt, turnId }) => <View key={meeting.id} style={s.card}>
+                <View style={s.row}><Text style={[styles.meetingTitle, s.fill]}>{meeting.title}</Text>{meeting.sample && <Tag>Sample</Tag>}</View>
+                {excerpt && <Text style={s.bodyText}>{excerpt}</Text>}
+                <Button label={turnId ? 'Open matching moment' : 'Open meeting'} variant="outline"
+                  disabled={capturing || recording.busy} action={() => turnId ? openTurn(meeting.id, turnId) : openMeeting(meeting)} />
+              </View>)}
+            </> : <>
             {!actualCount && <Text style={s.small}>New recordings will appear here. They stay on this device.</Text>}
             {meetings.filter(meeting => !meeting.sample).map(meeting => <Pressable key={meeting.id} accessibilityRole="button"
               disabled={capturing || recording.busy} onPress={() => openMeeting(meeting)} style={({ pressed }) => [s.card, styles.meeting,
@@ -829,6 +850,7 @@ function Workspace() {
                 </View>
                 <Icon name="chevron-forward" size={17} tint={color.muted} />
               </Pressable>)}
+            </>}
             </>}
           </>}
           {home === 'Actions' && <>

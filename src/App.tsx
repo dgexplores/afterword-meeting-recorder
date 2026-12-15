@@ -13,6 +13,7 @@ import * as Sharing from 'expo-sharing';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { ActionRow, Detail, type DetailTab, type Jump } from './Detail';
 import { actionId, clock, speakerName, type Highlight, type Meeting, type Reference, type TranscriptionLanguage, type Turn } from './model';
+import { parseRetentionDays, retentionReviewQueue } from './retention.mjs';
 import { buildMeetingSearchIndex, searchMeetings } from './meetingSearch';
 import { reconcileActionTracking } from './actionTracking';
 import { summarize } from './summarize';
@@ -21,12 +22,12 @@ import { feedback, ReduceMotion, useSystemReduceMotion, useTransition } from './
 import { processMeetingOffline, offlineModelStates, watchOfflineModels, downloadOfflineModels, isOfflineSmokeRequested } from './offline';
 import { useRecording } from './recording';
 import { sample, sampleAudio } from './sample';
-import { getLocalProfile, getTranscriptionLanguage, isDeviceLockEnabled, listContacts, listMeetings, recoverRecordings, removeAllMeetings, removeMeeting, saveContact, saveLocalProfile, saveMeeting, saveTranscriptionLanguage, setDeviceLockEnabled, type LocalProfile } from './storage';
+import { getLocalProfile, getRetentionDays, getTranscriptionLanguage, isDeviceLockEnabled, listContacts, listMeetings, recoverRecordings, removeAllMeetings, removeMeeting, saveContact, saveLocalProfile, saveMeeting, saveRetentionDays, saveTranscriptionLanguage, setDeviceLockEnabled, type LocalProfile } from './storage';
 import { Button, color, Icon, IconButton, s, Sheet, Tag } from './ui';
 
 type Route = { meetingId: string; tab: DetailTab; jump?: Jump };
 type Dialog =
-  | { type: 'settings' } | { type: 'profile' } | { type: 'participants' } | { type: 'consent' } | { type: 'share'; meeting: Meeting } | { type: 'title'; meeting: Meeting }
+  | { type: 'settings' } | { type: 'retention' } | { type: 'profile' } | { type: 'participants' } | { type: 'consent' } | { type: 'share'; meeting: Meeting } | { type: 'title'; meeting: Meeting }
   | { type: 'assignment'; meeting: Meeting; highlight: Highlight }
   | { type: 'turn'; meeting: Meeting; turn: Turn }
   | { type: 'rename'; meeting: Meeting; turn: Turn }
@@ -94,6 +95,10 @@ function Workspace() {
   const [meetings, setMeetings] = useState<Meeting[]>([]);
   const [ready, setReady] = useState(false);
   const [loadingLibrary, setLoadingLibrary] = useState(true);
+  const [retentionDays, setRetentionDays] = useState<number>();
+  const [retentionInput, setRetentionInput] = useState('');
+  const [reviewNow, setReviewNow] = useState(Date.now);
+  const reviewQueue = useMemo(() => retentionReviewQueue(meetings, retentionDays, reviewNow), [meetings, retentionDays, reviewNow]);
   const [profile, setProfile] = useState<LocalProfile>();
   const [deviceLock, setDeviceLock] = useState(false);
   const [unlocked, setUnlocked] = useState(true);
@@ -147,9 +152,10 @@ function Workspace() {
   useEffect(() => {
     void refreshMicrophonePermission();
     const subscription = AppState.addEventListener('change', state => {
-      if (state === 'active') void refreshMicrophonePermission();
+      if (state === 'active') { void refreshMicrophonePermission(); setReviewNow(Date.now()); }
     });
-    return () => subscription.remove();
+    const timer = setInterval(() => setReviewNow(Date.now()), 60_000);
+    return () => { subscription.remove(); clearInterval(timer); };
   }, []);
   const current = meetings.find(item => item.id === route?.meetingId);
   const capturing = recording.phase !== 'idle';
@@ -163,6 +169,7 @@ function Workspace() {
       const recordingNotice = await recoverRecordings();
       setMeetings(listMeetings());
       setTranscriptionLanguage(getTranscriptionLanguage());
+      setRetentionDays(getRetentionDays());
       setContacts(listContacts());
       const existingProfile = getLocalProfile();
       const smokeRequested = await isOfflineSmokeRequested();
@@ -341,6 +348,37 @@ function Workspace() {
     setRoute(undefined);
     setDialog(undefined);
     setUnlocked(false);
+  }
+
+  function openRetention() {
+    setRetentionInput(retentionDays?.toString() ?? '');
+    setReviewNow(Date.now());
+    setDialog({ type: 'retention' });
+  }
+
+  function saveRetention() {
+    const days = parseRetentionDays(retentionInput);
+    if (days === undefined) return Alert.alert('Retention period', 'Enter a whole number from 1 to 3650 days.');
+    try {
+      saveRetentionDays(days);
+      setRetentionDays(days);
+      setReviewNow(Date.now());
+      setError('');
+    } catch (issue) { setError(errorMessage(issue)); }
+  }
+
+  function confirmRetentionDeletion(meeting: Meeting) {
+    if (capturing || processing || recording.busy || meeting.sample) return;
+    Alert.alert('Delete this meeting?', 'This permanently removes its notes and app-managed audio from this device. Shared copies are unaffected.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete meeting', style: 'destructive', onPress: () => {
+        if (recordingActions.current.isSessionActive()) return;
+        mutate(items => {
+          const selected = items.find(item => item.id === meeting.id && !item.sample);
+          if (selected && !removeMeeting(selected)) setError('Meeting removed. Audio cleanup is pending and will be retried when Afterword opens.');
+        });
+      } },
+    ]);
   }
 
   function confirmDeleteAllMeetings() {
@@ -802,6 +840,11 @@ function Workspace() {
             </>}
           </View>}
           {home === 'Meetings' && <>
+            {reviewQueue.length > 0 && !capturing && <Pressable style={[s.card, s.row]} onPress={openRetention} accessibilityRole="button">
+              <View style={s.fill}><Text style={s.fieldLabel}>Retention review</Text>
+                <Text style={s.muted}>{reviewQueue.length} {reviewQueue.length === 1 ? 'meeting is' : 'meetings are'} due for review on this device.</Text></View>
+              <Icon name="chevron-forward" tint={color.purple} />
+            </Pressable>}
             {openCount > 0 && <Pressable style={[s.card, s.row]} onPress={() => setHome('Actions')} accessibilityRole="button">
               <View style={[s.inline, s.fill]}><Icon name="checkbox-outline" tint={color.purple} /><Text style={s.bodyText}>{openCount} open {openCount === 1 ? 'action' : 'actions'}</Text></View>
               <Icon name="chevron-forward" size={18} tint={color.purple} />
@@ -882,7 +925,7 @@ function Workspace() {
         </View>
       </>}
     {dialog && <Sheet close={() => setDialog(undefined)} title={({
-      settings: 'Speech & processing', profile: 'Profile & privacy', participants: 'People in this meeting', consent: 'Before you record', share: 'Share meeting', title: 'Meeting options', turn: 'Transcript turn',
+      settings: 'Speech & processing', retention: 'Retention review', profile: 'Profile & privacy', participants: 'People in this meeting', consent: 'Before you record', share: 'Share meeting', title: 'Meeting options', turn: 'Transcript turn',
       assignment: 'Assign follow-up',
       rename: 'Rename speaker', link: 'Link an earlier moment',
     })[dialog.type]}>
@@ -939,6 +982,29 @@ function Workspace() {
             </>}
           </View>
         </>}
+        {dialog.type === 'retention' && <>
+          <Text style={s.muted}>Use the period approved by your institute. This device flags meetings after that many 24-hour periods from creation. Afterword never deletes them automatically or enforces a central policy.</Text>
+          <View style={s.field}><Text style={s.fieldLabel}>Review after (days)</Text>
+            <TextInput accessibilityLabel="Retention review period in days" style={s.input} value={retentionInput}
+              onChangeText={setRetentionInput} keyboardType="number-pad" maxLength={4} placeholder="Enter 1–3650 days" placeholderTextColor={color.muted} />
+          </View>
+          <Button label="Save review period" action={saveRetention} disabled={parseRetentionDays(retentionInput) === undefined} />
+          {retentionDays !== undefined && <Button label="Clear review period" variant="outline" action={() => {
+            try { saveRetentionDays(undefined); setRetentionDays(undefined); setRetentionInput(''); }
+            catch (issue) { setError(errorMessage(issue)); }
+          }} />}
+          <Text accessibilityRole="header" style={s.sectionTitle}>Due for review</Text>
+          {!retentionDays ? <Text style={s.small}>Set a review period to see due meetings.</Text> :
+            !reviewQueue.length && <Text style={s.small}>No meetings are due for review.</Text>}
+          {reviewQueue.map(meeting => <View key={meeting.id} style={s.card}>
+            <Text style={s.fieldLabel}>{meeting.title}</Text>
+            <Text style={s.small}>Created {new Date(meeting.createdAt).toLocaleDateString()}</Text>
+            <Button label="Review meeting" variant="outline" disabled={capturing || !!processing || recording.busy}
+              action={() => { setDialog(undefined); openMeeting(meeting); }} />
+            <Button label="Delete meeting" variant="danger" disabled={capturing || !!processing || recording.busy}
+              action={() => confirmRetentionDeletion(meeting)} />
+          </View>)}
+        </>}
         {dialog.type === 'profile' && <>
           <Text style={s.muted}>This profile belongs to this device only. It is not a verified institute account and does not grant access to other people’s meetings.</Text>
           <View style={s.field}><Text style={s.fieldLabel}>Your name</Text><TextInput style={s.input} accessibilityLabel="Your name" value={nameInput} onChangeText={setNameInput} maxLength={60} /></View>
@@ -968,6 +1034,11 @@ function Workspace() {
           <View style={s.card}>
             <Text style={s.fieldLabel}>Your meeting data</Text>
             <Text style={s.muted}>Meetings, transcripts, participant names, speaker corrections, and follow-up status are stored in an encrypted database on this device. While recording or paused, the audio is in a temporary file in Afterword's private storage and isn't encrypted yet. Afterword encrypts it when you stop and the save finishes. Playback and processing temporarily decrypt audio into the app cache. Offline speech processing stays here. Nothing leaves this device unless you explicitly share selected text.</Text>
+          </View>
+          <View style={s.card}>
+            <Text style={s.fieldLabel}>Retention review</Text>
+            <Text style={s.muted}>{retentionDays ? `Review after ${retentionDays} days on this device.` : 'No review period is configured.'} Set the period supplied by your institute.</Text>
+            <Button label="Manage retention review" variant="outline" action={openRetention} />
           </View>
           <View style={s.card}>
             <Text style={s.fieldLabel}>Remove saved meetings</Text>

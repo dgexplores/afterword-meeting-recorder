@@ -5,6 +5,7 @@ import { openDatabaseSync } from 'expo-sqlite';
 import { assertEncryptedAudio, encryptAudioFile, removeDecryptedAudioCache } from './secureAudio';
 import type { Meeting } from './model';
 import { earlierSample, sample } from './sample';
+import { parseRetentionDays } from './retention.mjs';
 import { isTemporaryArtifact } from './temporaryArtifacts.mjs';
 
 let database: ReturnType<typeof openDatabaseSync> | undefined;
@@ -483,4 +484,19 @@ export function saveContact(name: string) {
   if (!normalized || normalized.length > 60) throw new Error('Enter a name between 1 and 60 characters.');
   db().runSync('INSERT OR IGNORE INTO local_contacts (name) VALUES (?)', normalized);
   return listContacts();
+}
+
+export function getRetentionDays() {
+  const value = db().getFirstSync<{ value: string }>('SELECT value FROM preferences WHERE key = ?', 'retention_days')?.value;
+  return value ? parseRetentionDays(value) : undefined;
+}
+
+export function saveRetentionDays(days: number | undefined) {
+  if (days === undefined) {
+    db().runSync('DELETE FROM preferences WHERE key = ?', 'retention_days');
+    return;
+  }
+  if (parseRetentionDays(String(days)) !== days) throw new Error('Enter a valid retention period in days.');
+  db().runSync('INSERT INTO preferences VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value',
+    'retention_days', String(days));
 }

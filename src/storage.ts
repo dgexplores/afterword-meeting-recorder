@@ -5,6 +5,7 @@ import { openDatabaseSync } from 'expo-sqlite';
 import { assertEncryptedAudio, encryptAudioFile, removeDecryptedAudioCache } from './secureAudio';
 import type { Meeting } from './model';
 import { earlierSample, sample } from './sample';
+import { isTemporaryArtifact } from './temporaryArtifacts.mjs';
 
 let database: ReturnType<typeof openDatabaseSync> | undefined;
 const databaseKeyStoreKey = 'afterword.database.encryption-key.v1';
@@ -246,11 +247,7 @@ function purgeAbandonedTemporaryArtifacts() {
       // Transcription audio and selected-text exports are intentionally temporary.
       // A prior process can be killed before its finally block deletes them.
       const name = entry.name;
-      if (/^afterword-[a-z0-9-]+-16k\.wav$/i.test(name) ||
-          /^afterword-decrypted-[a-z0-9-]+\.m4a$/i.test(name) ||
-          /^afterword-encrypt-recovery-[a-z0-9-]+\.m4a$/i.test(name) ||
-          /^Afterword-[a-z0-9_-]+-(?:brief|actions|transcript|handoff)\.txt$/i.test(name) ||
-          /^afterword-offline-smoke-result\.txt$/i.test(name)) {
+      if (isTemporaryArtifact(name)) {
         try {
           const file = new File(Paths.cache, name);
           if (file.exists) file.delete();

@@ -23,6 +23,10 @@ case "$audience" in
     [[ "$AFTERWORD_ORG_CERT_SHA256" =~ ^[0-9a-f]{64}$ ]] || { echo 'Invalid certificate digest.' >&2; exit 1; }
     export EXPO_PUBLIC_ACCESS_MODE=organization
     key_store="$AFTERWORD_ORG_KEYSTORE_PATH"
+    # Keep signing passwords out of npm and Expo child-process environments.
+    org_store_password="$AFTERWORD_ORG_KEYSTORE_PASSWORD"
+    org_key_password="$AFTERWORD_ORG_KEY_PASSWORD"
+    unset AFTERWORD_ORG_KEYSTORE_PASSWORD AFTERWORD_ORG_KEY_PASSWORD
     suffix=organization-candidate ;;
   *) echo 'Unknown build audience.' >&2; exit 2 ;;
 esac
@@ -68,10 +72,10 @@ npm audit
 npx expo prebuild --clean --platform android
 export AFTERWORD_KEYSTORE_PATH="$key_store"
 if [[ "$audience" == organization ]]; then
-  export AFTERWORD_KEYSTORE_PASSWORD="$AFTERWORD_ORG_KEYSTORE_PASSWORD"
+  export AFTERWORD_KEYSTORE_PASSWORD="$org_store_password"
   export AFTERWORD_KEY_ALIAS="$AFTERWORD_ORG_KEY_ALIAS"
-  export AFTERWORD_KEY_PASSWORD="$AFTERWORD_ORG_KEY_PASSWORD"
-  unset AFTERWORD_ORG_KEYSTORE_PASSWORD AFTERWORD_ORG_KEY_PASSWORD
+  export AFTERWORD_KEY_PASSWORD="$org_key_password"
+  unset org_store_password org_key_password
 else
   key_password="$(security find-generic-password -a afterword-pilot -s com.afterword.android.keystore-password -w)"
   export AFTERWORD_KEYSTORE_PASSWORD="$key_password"

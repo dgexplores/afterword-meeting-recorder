@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  AccessibilityInfo, ActivityIndicator, Alert, Animated, AppState, BackHandler, Linking, Platform, Pressable, ScrollView, StatusBar, StyleSheet, Text, TextInput, View,
+  AccessibilityInfo, ActivityIndicator, Alert, Animated, AppState, BackHandler, Linking, Modal, Platform, Pressable, ScrollView, StatusBar, StyleSheet, Text, TextInput, View,
 } from 'react-native';
 import type { ScrollViewInstance } from 'react-native';
 import * as LocalAuthentication from 'expo-local-authentication';
@@ -163,6 +163,9 @@ function Workspace({ onWorkActiveChange, accessEnding, identity }: { onWorkActiv
   useEffect(() => {
     onWorkActiveChange(capturing || recording.busy || !!processing);
   }, [capturing, recording.busy, processing, onWorkActiveChange]);
+  useEffect(() => {
+    if (accessEnding) setDialog(undefined);
+  }, [accessEnding]);
   const captureTransition = useTransition(capturing, 210);
   const bars = capturing ? waveform.map((_, index) => recording.levels[index - (waveform.length - recording.levels.length)] ?? 0) : waveform.map(height => height / 60);
 
@@ -769,6 +772,19 @@ function Workspace({ onWorkActiveChange, accessEnding, identity }: { onWorkActiv
     (!filter.trim() || (turn.text + ' ' + clock(turn.start)).toLowerCase().includes(filter.toLowerCase().trim()))) : [];
 
   return <SafeAreaView style={s.body}>
+    <Modal visible={accessEnding && !dialog} animationType="none" presentationStyle="fullScreen" onRequestClose={() => {}}>
+      <SafeAreaView style={s.body} accessibilityViewIsModal>
+        <View style={[s.content, { flex: 1, justifyContent: 'center' }]}>
+          <Text accessibilityRole="header" style={s.title}>Institute access expired</Text>
+          <Text style={s.muted}>Finish the active work to protect your saved data. The library will lock when it finishes.</Text>
+          {!!error && <Text accessibilityRole="alert" style={[s.bodyText, { color: color.red }]}>{error}</Text>}
+          {capturing && <Button label={recording.busy ? 'Saving recording…' : 'Stop & save recording'} variant="danger"
+            disabled={recording.busy} action={() => void recording.finish()} />}
+          {!!processing && <Button label={cancellationPending ? 'Cancelling processing…' : 'Cancel processing'} variant="outline"
+            disabled={cancellationPending} action={cancelProcessing} />}
+        </View>
+      </SafeAreaView>
+    </Modal>
     {error ? <View accessibilityRole="alert" accessibilityLiveRegion="assertive" style={styles.error}>
       <Text style={[s.bodyText, s.fill, { color: color.red }]}>{error}</Text>
       <IconButton icon="close" label="Dismiss message" action={() => setError('')} />

@@ -340,13 +340,22 @@ async function recoverRecordingsOnce(): Promise<string | undefined> {
       let duplicateEncryptedFile = false;
       if (encrypted) {
         if (candidate.uri !== target.uri) {
-          if (!target.exists) await candidate.move(target);
-          else duplicateEncryptedFile = true;
+          if (!target.exists) {
+            await encryptAudioFile(candidate, candidate);
+            await candidate.move(target);
+          } else {
+            // A matching ID alone does not prove these are the same recording.
+            await encryptAudioFile(candidate, target);
+            duplicateEncryptedFile = true;
+          }
         }
         await assertEncryptedAudio(target);
-        if (duplicateEncryptedFile && candidate.exists) candidate.delete();
       } else {
         await encryptAudioFile(candidate, target);
+      }
+      const plaintext = audioFile(plaintextName);
+      if (plaintext.uri !== target.uri && plaintext.exists) {
+        await encryptAudioFile(plaintext, target);
       }
       const meeting = meetingsByFilename.get(encryptedName) ?? meetingsByFilename.get(plaintextName);
       if (meeting) {
@@ -367,7 +376,7 @@ async function recoverRecordingsOnce(): Promise<string | undefined> {
         recoveredAfterInterruption += 1;
         meetingsByFilename.set(encryptedName, recovered);
       }
-      const plaintext = audioFile(plaintextName);
+      if (duplicateEncryptedFile && candidate.exists) candidate.delete();
       if (plaintext.uri !== target.uri && plaintext.exists) plaintext.delete();
       if (!encrypted && candidate.uri !== plaintext.uri && candidate.exists) candidate.delete();
     } catch (error) {

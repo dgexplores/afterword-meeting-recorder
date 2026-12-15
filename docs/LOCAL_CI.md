@@ -8,4 +8,4 @@ The report and command log are saved under `dist/local-ci/<commit>/<timestamp>/`
 
 Native Release builds and artifact verification use `tools/build-local-candidate-v1.2.42.sh` on the configured Mac. Physical device behavior, signing for iPhone distribution and institute approval require separate evidence. Hosted GitHub checks remain useful when the account can run them.
 
-The [recorded source check](evidence/local-ci-9a7b44e.json) passed 44 tests at revision `9a7b44e0d792cfe46b06cbf006d7d2178c554360`. The full command log stays on the build Mac.
+The [recorded source check](evidence/local-ci-acee848.json) passed 46 tests at revision `acee84823c38e21f93999781a89e1cec85276532`. The full command log stays on the build Mac.

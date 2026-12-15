@@ -12,7 +12,7 @@ Android versionCode and iOS build are 54. The organization build checks enrollme
 - GitHub hosted jobs remain blocked before startup by account billing limits. No release was published.
 - Run `tools/verify-v1.2.41-artifacts.sh` before transferring the candidate. See [build provenance](BUILD_PROVENANCE_1.2.41.md) and [historical evidence](VERIFICATION_1.2.36.md).
 
-The [read-only Android evidence collector](ORG_PILOT_READINESS.md#read-only-android-device-evidence) has fixture tests. No physical phone was available for a live report.
+The [read-only Android evidence collector](ORG_PILOT_READINESS.md#read-only-android-device-evidence) has fixture tests. The [read-only iPhone collector](ORG_PILOT_READINESS.md#read-only-iphone-device-evidence) also has fixture tests. No physical phone was available for a live report.
 
 ## Organization gates
 

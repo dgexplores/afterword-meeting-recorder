@@ -127,3 +127,13 @@ node tools/collect-android-device-evidence.mjs --audience organization
 ```
 
 The command refuses network transports, emulators and ambiguous connections. It checks the installed package version and reported device encryption, and exits nonzero if either check fails. It reports model, OS/security patch and battery metadata. It does not output the serial, collect meeting content, install anything or launch the app. Review the output before storing it under institute policy. A successful report does not establish recording or playback quality, consent, lock/background behavior, deletion, accessibility, or update safety. Complete the physical test matrix separately.
+
+## Read-only iPhone device evidence
+
+With Xcode configured, connect and pair one physical iPhone over USB, then run
+
+```sh
+node tools/collect-ios-device-evidence.mjs --audience organization
+```
+
+Use `--audience demo` for the separate demo app. The command checks the installed bundle version and build and exits nonzero if they do not match. It refuses simulated, wireless, unpaired, and ambiguous connected devices. It does not output device identifiers, install or launch apps, or collect meeting content. Review the report before retaining it under institute policy. The physical-device path has fixture coverage and still needs a live check. Verify signing, passcode policy, recording, playback, interruptions, recovery, deletion, accessibility, and updates separately.

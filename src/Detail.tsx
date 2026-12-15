@@ -5,6 +5,7 @@ import { actionId, clock, minutes, speakerName, type Highlight, type Meeting, ty
 import { feedback, ReduceMotion, useTransition } from './motion';
 import { sampleAudio } from './sample';
 import { decryptAudioToCache } from './secureAudio';
+import { preparePlaybackLease } from './playbackLease.mjs';
 import { audioFile } from './storage';
 import { Button, Icon, IconButton, Tag, color, s } from './ui';
 
@@ -64,6 +65,10 @@ export function Detail(props: Props) {
   const [audioPreparing, setAudioPreparing] = useState(false);
   const audio = sampleRecording ?? decryptedAudioUri;
   const player = useAudioPlayer(audio, { updateInterval: 250 });
+  const playerRef = useRef(player);
+  const onErrorRef = useRef(props.onError);
+  playerRef.current = player;
+  onErrorRef.current = props.onError;
   const status = useAudioPlayerStatus(player);
   const scroll = useRef<ScrollViewInstance | null>(null);
   const targetY = useRef<Record<string, number>>({});
@@ -76,6 +81,9 @@ export function Detail(props: Props) {
   const [showAudio, setShowAudio] = useState(false);
   const [voiceClips, setVoiceClips] = useState(false);
   const [clipEnd, setClipEnd] = useState<number>();
+  const hasTranscript = !!meeting.turns?.length;
+  const canShowPlayer = tab === 'Chat' || !hasTranscript;
+  const needsPlaybackAudio = canShowPlayer && (showAudio || voiceClips);
   const activeId = status.playing ? meeting.turns?.find(turn =>
     status.currentTime >= turn.start && status.currentTime < turn.end)?.id : undefined;
   const visible = meeting.turns?.filter(turn => turn.start < minute + 60 &&
@@ -84,31 +92,26 @@ export function Detail(props: Props) {
   const pageStarts = minutes({ ...meeting, duration });
 
   useEffect(() => {
-    if (sampleRecording || !meeting.filename || tab !== 'Chat' || (!showAudio && !voiceClips)) {
+    if (sampleRecording || !meeting.filename || !needsPlaybackAudio) {
       setDecryptedAudioUri(null);
       setAudioPreparing(false);
       return;
     }
-    let active = true;
-    let release = () => {};
+    const filename = meeting.filename;
     setDecryptedAudioUri(null);
     setAudioPreparing(true);
-    void decryptAudioToCache(audioFile(meeting.filename), `afterword-decrypted-${meeting.id}-${Date.now()}.m4a`)
-      .then(lease => {
-        if (!active) { lease.release(); return; }
-        release = lease.release;
-        setDecryptedAudioUri(lease.file.uri);
-      })
-      .catch(issue => {
-        if (active) props.onError(issue instanceof Error ? issue.message : 'The recording could not be prepared for playback.');
-      })
-      .finally(() => { if (active) setAudioPreparing(false); });
-    return () => {
-      active = false;
-      player.pause();
-      release();
-    };
-  }, [meeting.filename, meeting.id, player, props.onError, sampleRecording, showAudio, tab, voiceClips]);
+    return preparePlaybackLease({
+      prepare: () => decryptAudioToCache(audioFile(filename), `afterword-decrypted-${meeting.id}-${Date.now()}.m4a`),
+      onReady: setDecryptedAudioUri,
+      onError: issue => onErrorRef.current(issue instanceof Error ? issue.message : 'The recording could not be prepared for playback.'),
+      onSettled: () => setAudioPreparing(false),
+      pause: () => {
+      // Changing the audio source creates a new Expo player. Its identity
+      // must not restart decryption or release the file while it is in use.
+        playerRef.current.pause();
+      },
+    });
+  }, [meeting.filename, meeting.id, needsPlaybackAudio, sampleRecording]);
 
   useEffect(() => {
     if (clipEnd !== undefined && status.playing && status.currentTime >= clipEnd) {
@@ -238,7 +241,7 @@ export function Detail(props: Props) {
       {!!meeting.participants?.length && <Text style={s.small}>Planned participants · {meeting.participants.join(', ')}</Text>}
       {meeting.recordingNotice && <Text style={s.small}>Recorder notice confirmed · {new Date(meeting.recordingNotice.confirmedAt).toLocaleString()}</Text>}
     </View>
-    {tab === 'Chat' && showAudio && <View style={detail.playerDock} onLayout={({ nativeEvent }) => { playerHeight.current = nativeEvent.layout.height; }}>
+    {canShowPlayer && showAudio && <View style={detail.playerDock} onLayout={({ nativeEvent }) => { playerHeight.current = nativeEvent.layout.height; }}>
     <View style={detail.player}>
       <Pressable accessibilityRole="button" accessibilityLabel={status.playing ? 'Pause audio' : 'Play audio'}
         onPress={() => void playAt()} style={detail.play}>
@@ -252,6 +255,15 @@ export function Detail(props: Props) {
         </View>
       </View>
     </View>
+    </View>}
+    {!hasTranscript && !!(meeting.filename || sampleRecording) && <View style={s.card}>
+      <Text style={s.sectionTitle}>Meeting audio</Text>
+      <Text style={s.muted}>Listen to the saved recording before processing it or while reviewing a processing issue.</Text>
+      <Button label={showAudio ? 'Hide audio player' : 'Show audio player'} icon={showAudio ? 'volume-mute-outline' : 'play'}
+        variant="outline" action={() => {
+          if (showAudio) { player.pause(); setClipEnd(undefined); }
+          setShowAudio(!showAudio);
+        }} />
     </View>}
     {meeting.turns === undefined ? <View style={s.card}>
       <Text style={s.sectionTitle}>{processing ? 'Preparing your notes' : 'Ready to process'}</Text>

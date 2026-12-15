@@ -53,3 +53,13 @@ node tools/issue-enrollment.mjs --key /secure/location/afterword-issuer.pem \\
 There is no online revocation list. A removed member may retain access until the code expires or IT wipes the managed device. The clock check is a local deterrent and cannot protect a compromised device. A reinstall may retain Keychain items on iOS. Secure-store loss can require re-enrollment and can also make the existing encrypted library inaccessible. Follow the institute's device-return and wipe procedure. Enrollment is separate from backup, consent and retention approval.
 
 When rotating the issuer key, ship an approved build with the new public key and reissue codes. Existing builds continue to trust the old key until removed from managed devices. Keep an inventory of deployed versions. The app does not provide central audit, emergency revocation or shared meeting access.
+
+## Signed iPhone export
+
+An authorized Apple team must register `com.afterword.meetings.institute`, install the matching signing identity and provisioning profile, and approve the distribution method. The separate signing script archives and exports locally. It refuses upload destinations and App Store methods. It requires the organization public configuration above plus `AFTERWORD_APPLE_TEAM_ID`, `AFTERWORD_APPLE_PROFILE` and `AFTERWORD_IOS_EXPORT_OPTIONS_PLIST`. The approved export options must explicitly set `destination` to `export`, use the same `teamID`, and select an internal method supported by the installed Xcode.
+
+```sh
+bash tools/sign-organization-iphone-v1.2.40.sh
+```
+
+The script verifies the exported app signature, bundle ID, version and embedded profile team before writing a checksum. It does not upload or install the IPA. The Apple signing and export path needs validation with the institute's real credentials. Keep the archive and IPA in the approved release store.

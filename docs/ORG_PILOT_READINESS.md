@@ -117,3 +117,13 @@ Measure whether users can start/stop safely, recover saved recordings, correct t
 Before adding organization accounts or a shared workspace, the institute must name its identity provider and approve an HTTPS service owner, data-region and retention policy, authorization roles, key custody, account recovery, user/device offboarding, legal hold rules (if any), remote deletion semantics, audit access, export and sharing rules, incident contacts, backup/restore objectives, and support/service availability. These are design inputs, not configuration values to guess. The optional legacy processor in `server/` is not a production service and is not wired into the app.
 
 See [production readiness](PRODUCTION_READINESS.md), [privacy and security](PRIVACY_AND_SECURITY.md), [data lifecycle](DATA_LIFECYCLE.md), [model governance](MODEL_GOVERNANCE.md), [distribution](ANDROID_DISTRIBUTION.md), and [release procedure](RELEASING.md) for implementation evidence and limits.
+
+## Read-only Android device evidence
+
+With one approved physical Android phone connected over USB and its installed build already selected by the institute, collect a metadata report in the approved evidence location.
+
+```sh
+node tools/collect-android-device-evidence.mjs --audience organization
+```
+
+The command refuses network transports, emulators and ambiguous connections. It checks the installed package version and reported device encryption, and exits nonzero if either check fails. It reports model, OS/security patch and battery metadata. It does not output the serial, collect meeting content, install anything or launch the app. Review the output before storing it under institute policy. A successful report does not establish recording or playback quality, consent, lock/background behavior, deletion, accessibility, or update safety. Complete the physical test matrix separately.
